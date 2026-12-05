@@ -29,10 +29,11 @@ const isB2CRoute = (): boolean => {
          path === '/calculator';
 };
 
-const getSupabaseClient = (): Promise<SupabaseClient | null> => {
+const getSupabaseClient = (force = false): Promise<SupabaseClient | null> => {
   // Fuera de B2C solo se crea si la persona ya inició sesión: así la portada
-  // reconoce su sesión, y quien nunca entró no descarga Supabase.
-  if (!isB2CRoute() && !hasStoredB2CSession()) {
+  // reconoce su sesión, y quien nunca entró no descarga Supabase. `force` lo
+  // pide el botón directo de Google, que vive en /login y /register.
+  if (!force && !isB2CRoute() && !hasStoredB2CSession()) {
     return Promise.resolve(null);
   }
 
@@ -197,6 +198,24 @@ class AuthService {
   async loginWithGoogle(redirectUrl?: string): Promise<void> {
     const url = await this.getGoogleAuthUrl(redirectUrl);
     window.location.href = url;
+  }
+
+  /**
+   * Login directo con Google (Google Identity Services): Google entrega un ID
+   * token en esta misma página y Supabase lo canjea por una sesión. No hay
+   * redirección a <proyecto>.supabase.co, así que la ventana de Google muestra
+   * compensatuviaje.com. `rawNonce` es el valor sin hashear; a Google se le
+   * pasó su SHA-256.
+   */
+  async signInWithGoogleIdToken(idToken: string, rawNonce: string): Promise<void> {
+    const supabase = await getSupabaseClient(true);
+    if (!supabase) throw new Error('Supabase no está configurado');
+    const { error } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token: idToken,
+      nonce: rawNonce,
+    });
+    if (error) throw error;
   }
 
   /**

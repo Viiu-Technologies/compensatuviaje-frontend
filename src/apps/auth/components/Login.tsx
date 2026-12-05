@@ -8,6 +8,7 @@ import { Eye, EyeOff, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { motion, type Variants } from 'framer-motion';
 import { BsGoogle } from 'react-icons/bs';
 import { toast } from 'sonner';
+import GoogleDirectButton from '../../b2c/components/GoogleDirectButton';
 import { tripOf, routeOf } from './compensationRoute/model';
 import { POPULAR_AIRPORTS } from '../../public/services/publicApi';
 
@@ -85,6 +86,9 @@ const Login: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Página que pidió el login (p. ej. la calculadora con el vuelo puesto).
+  const googleFrom = (location.state as LocationState | null)?.from;
+  const googleReturnTo = googleFrom?.pathname ? `${googleFrom.pathname}${googleFrom.search ?? ''}` : undefined;
 
   // Vuelo que trae la URL de destino (la calculadora pública manda aquí con
   // /b2c/calculator?origin=…&destination=…). Personaliza el titular y la Fig. 2.
@@ -355,6 +359,7 @@ const Login: React.FC = () => {
             <p className="!text-brand-900/70 !text-sm !mb-5">
               Las personas entran con su cuenta de Google: no necesitas contraseña. La primera vez se crea tu cuenta.
             </p>
+            <GoogleDirectButton returnTo={googleReturnTo} text="signin_with">
             <button
               type="button"
               onClick={async () => {
@@ -384,6 +389,7 @@ const Login: React.FC = () => {
               )}
               <span>{isGoogleSigningIn ? 'Conectando...' : 'Iniciar sesión con Google'}</span>
             </button>
+            </GoogleDirectButton>
             </>
             )}
 
