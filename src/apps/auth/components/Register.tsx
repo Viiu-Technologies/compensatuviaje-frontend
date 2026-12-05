@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { AlertCircle, ArrowLeft, Building2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import GoogleDirectButton from '../../b2c/components/GoogleDirectButton';
 import { useAuth as useB2CAuth } from '../../b2c/context/AuthContext';
 import { DEV_LOGIN_ENABLED } from '../../b2c/services/authService';
 import { POPULAR_AIRPORTS } from '../../public/services/publicApi';
@@ -238,16 +239,22 @@ const Register: React.FC = () => {
             </div>
           )}
 
+          <motion.div {...fadeUp(1.15)}>
+          <GoogleDirectButton
+            returnTo={locationState?.from?.pathname ? `${locationState.from.pathname}${locationState.from.search ?? ''}` : undefined}
+            text="continue_with"
+          >
           <motion.button
             type="button"
             onClick={handleGoogleRegister}
             disabled={busy}
             className="rg-btn rg-btn--google"
-            {...fadeUp(1.15)}
           >
             {googleBusy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <GoogleMark />}
             <span>{googleBusy ? 'Conectando con Google…' : 'Continuar con Google'}</span>
           </motion.button>
+          </GoogleDirectButton>
+          </motion.div>
 
           <motion.div {...fadeUp(1.27)}>
             <Link to="/register/empresa" state={location.state} className="rg-btn rg-btn--ghost">
