@@ -95,9 +95,20 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
             )}
 
             <div className="blog-hero__actions">
-              <Link to="/blog" className="blog-btn">
-                Ir a las noticias
-              </Link>
+              {state === 'ok' && action === 'confirm' ? (
+                <>
+                  <Link to="/calculadora" className="blog-btn">
+                    Calcula y compensa tu viaje
+                  </Link>
+                  <Link to="/blog" className="blog-btn blog-btn--outline">
+                    Ir a las noticias
+                  </Link>
+                </>
+              ) : (
+                <Link to="/blog" className="blog-btn">
+                  Ir a las noticias
+                </Link>
+              )}
               <Link to="/" className="blog-btn blog-btn--outline">
                 Volver a la landing
               </Link>
