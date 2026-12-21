@@ -148,7 +148,7 @@ const NewsDetailPage = () => {
           <section className="blog-list">
             <h2 className="blog-related__title">También te puede interesar</h2>
             {article.related.map((r) => (
-              <article key={r.slug} className="blog-card">
+              <article key={r.slug} className="blog-card blog-card--text">
                 <div className="blog-card__meta">
                   <span className="blog-card__badge">{r.source.name ?? 'Fuente'}</span>
                   <span className="blog-card__date">{formatNewsDate(r.publishedAt)}</span>
