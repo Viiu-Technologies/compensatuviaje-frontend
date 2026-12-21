@@ -90,7 +90,7 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
             {state === 'error' && (
               <p className="blog-hero__lead">
                 Si el problema continúa, escríbenos a{' '}
-                <a href="mailto:baja@compensatuviaje.com">baja@compensatuviaje.com</a>.
+                <a href="mailto:manu@compensatuviaje.com">manu@compensatuviaje.com</a>.
               </p>
             )}
 
@@ -98,7 +98,7 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
               {state === 'ok' && action === 'confirm' ? (
                 <>
                   <Link to="/calculadora" className="blog-btn">
-                    Calcula y compensa tu viaje
+                    Mide tu huella
                   </Link>
                   <Link to="/blog" className="blog-btn blog-btn--outline">
                     Ir a las noticias
