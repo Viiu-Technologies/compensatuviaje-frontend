@@ -13,6 +13,7 @@ const SOURCES: Record<string, string> = {
   b2c_users: 'Invitación (cuenta de la app)',
   b2b_company_users: 'Invitación (empresa)',
   'formulario web /noticias': 'Formulario del blog',
+  cuenta_app: 'Cuenta de la app',
 }
 
 export const sourceLabel = (source: string) => SOURCES[source] ?? source
