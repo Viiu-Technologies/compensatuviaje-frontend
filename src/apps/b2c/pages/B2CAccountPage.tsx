@@ -11,6 +11,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaDownload, FaUserShield, FaTrashAlt, FaEnvelope } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import { NewsletterSetting } from '../components/NewsletterPreference';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
 import { Card, CardHeader, Dialog, btn } from '../ui';
@@ -129,6 +130,8 @@ const B2CAccountPage: React.FC = () => {
             Más detalle en la <a href={LEGAL_ROUTES.privacy} className="text-brand-700 underline">política de privacidad</a>.
           </p>
         </Card>
+
+        <NewsletterSetting />
 
         <Card>
           <CardHeader
