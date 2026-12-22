@@ -249,4 +249,29 @@ export interface SubscriberStats {
   sinConfirmar: number;
   bajas: number;
   suprimidos: number;
+  /** Usuarios de la app que nunca entraron a la lista. null si no se pudo calcular. */
+  sinDecidir?: number | null;
+}
+
+export type SubscriberStatus = 'activo' | 'pendiente' | 'baja' | 'bloqueado';
+
+export interface NewsSubscriberRow {
+  id: string;
+  email: string;
+  name: string | null;
+  status: SubscriberStatus;
+  source: string;
+  lawfulBasis: string;
+  createdAt: string;
+  confirmedAt: string | null;
+  unsubscribedAt: string | null;
+  suppressedAt: string | null;
+  bounceType: string | null;
+}
+
+export interface SubscriberPage {
+  items: NewsSubscriberRow[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
