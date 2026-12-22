@@ -89,6 +89,7 @@ const traceabilityItems: NavItem[] = [
   { path: '/admin/nft-blockchain', icon: Blocks, label: 'NFT Blockchain' },
   { path: '/admin/noticias/fuentes', icon: Rss, label: 'Fuentes de Noticias' },
   { path: '/admin/noticias/boletin', icon: Mail, label: 'Boletín' },
+  { path: '/admin/noticias/suscriptores', icon: Users, label: 'Suscriptores' },
   { path: '/admin/noticias/salud', icon: Activity, label: 'Salud de Noticias' },
   { path: '/admin/settings', icon: Settings, label: 'Configuración' },
 ];
