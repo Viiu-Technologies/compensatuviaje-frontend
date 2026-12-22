@@ -26,6 +26,7 @@ import NewsQueuePage from '../pages/NewsQueuePage';
 import NewsHealthPage from '../pages/NewsHealthPage';
 import NewsArticleDetailPage from '../pages/NewsArticleDetailPage';
 import NewsCampaignsPage from '../pages/NewsCampaignsPage';
+import NewsSubscribersPage from '../pages/NewsSubscribersPage';
 import NewsSourcesPage from '../pages/NewsSourcesPage';
 import RegistroAccesosPage from '../pages/RegistroAccesosPage';
 
@@ -68,6 +69,7 @@ const AdminRoutes = () => {
         {/* /salud y /boletin van ANTES que /:id, o el id capturaria esas rutas */}
         <Route path="noticias/salud" element={<NewsHealthPage />} />
         <Route path="noticias/boletin" element={<NewsCampaignsPage />} />
+        <Route path="noticias/suscriptores" element={<NewsSubscribersPage />} />
         <Route path="noticias/fuentes" element={<NewsSourcesPage />} />
         <Route path="noticias/:id" element={<NewsArticleDetailPage />} />
 

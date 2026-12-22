@@ -16,6 +16,7 @@ import type {
   NewsCampaign,
   CampaignMetrics,
   SubscriberStats,
+  SubscriberPage,
   NewsStatus,
 } from '../../../types/news.types';
 
@@ -153,7 +154,21 @@ export const getSubscriberStats = async () =>
     data: SubscriberStats;
   }>;
 
+export const getSubscribers = async (params: { status?: string; q?: string; page?: number; pageSize?: number }) =>
+  api.get(`${BASE}/subscribers`, { params }) as unknown as Promise<{
+    success: boolean;
+    data: SubscriberPage;
+  }>;
+
+export const unsubscribeSubscriber = async (id: string) =>
+  api.post(`${BASE}/subscribers/${id}/unsubscribe`) as unknown as Promise<{
+    success: boolean;
+    data: { id: string; changed: boolean };
+  }>;
+
 export default {
+  getSubscribers,
+  unsubscribeSubscriber,
   getQueue,
   getArticle,
   updateArticle,
