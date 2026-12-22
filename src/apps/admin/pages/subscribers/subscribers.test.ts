@@ -17,6 +17,7 @@ describe('etiquetas', () => {
   it('traduce los orígenes conocidos y deja pasar los nuevos', () => {
     expect(sourceLabel('b2c_users')).toBe('Invitación (cuenta de la app)')
     expect(sourceLabel('formulario web /noticias')).toBe('Formulario del blog')
+    expect(sourceLabel('cuenta_app')).toBe('Cuenta de la app')
     expect(sourceLabel('algo_nuevo')).toBe('algo_nuevo')
   })
 })

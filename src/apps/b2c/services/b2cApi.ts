@@ -730,4 +730,29 @@ const b2cApi = {
   assistantErrorMessage,
 };
 
+// ── Boletín ─────────────────────────────────────────────────────────────
+
+export interface NewsletterPreference {
+  /** null: nunca entró a la lista. */
+  status: 'activo' | 'pendiente' | 'baja' | 'bloqueado' | null;
+  subscribed: boolean;
+  /** Ya respondió la pregunta del panel: no se le vuelve a mostrar. */
+  prompted: boolean;
+  /** false si su correo rebotó o marcó spam. */
+  canSubscribe: boolean;
+}
+
+export async function getNewsletterPreference(): Promise<NewsletterPreference> {
+  return (await authFetch<{ success: boolean; data: NewsletterPreference }>('/b2c/newsletter')).data;
+}
+
+export async function setNewsletterPreference(subscribe: boolean): Promise<NewsletterPreference> {
+  const res = await authFetch<{ success: boolean; data: NewsletterPreference }>('/b2c/newsletter', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subscribe }),
+  });
+  return res.data;
+}
+
 export default b2cApi;

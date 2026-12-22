@@ -19,6 +19,7 @@ import EmissionEvolutionChart from './dashboard/EmissionEvolutionChart';
 import EmissionBreakdownDonut from './dashboard/EmissionBreakdownDonut';
 import RecentTripsTable from './dashboard/RecentTripsTable';
 import NextActionAndAchievement from './dashboard/NextActionAndAchievement';
+import { NewsletterPrompt } from './NewsletterPreference';
 import { useAuth } from '../context/AuthContext';
 import { Badge, btn, fmtNum, fmtPercent, fmtInt, firstName } from '../ui';
 
@@ -388,6 +389,9 @@ export const B2CDashboard: React.FC = () => {
             </div>
           </div>
         </motion.section>
+
+        {/* Pregunta única por el boletín: desaparece cuando responde. */}
+        <NewsletterPrompt />
 
         {/* ========================================================= */}
         {/* 2. FILA MEDIA: GRÁFICOS ANALÍTICOS (EVOLUCIÓN + DONUT)     */}
