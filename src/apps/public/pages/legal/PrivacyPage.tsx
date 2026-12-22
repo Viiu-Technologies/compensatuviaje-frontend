@@ -83,10 +83,35 @@ const sections: LegalSection[] = [
             <tr><td>Verificar a Empresas y Aliados y prevenir fraude</td><td>Interés legítimo</td></tr>
             <tr><td>Responder consultas y brindar soporte técnico web y móvil</td><td>Ejecución del contrato o interés legítimo</td></tr>
             <tr><td>Enviarte el newsletter y novedades</td><td>Consentimiento (puedes retirarlo en cualquier correo)</td></tr>
+            <tr><td>Enviar, por única vez, a quienes ya tenían cuenta al 22 de diciembre de 2026, un correo con el resumen de su huella de viajes y una invitación a suscribirse al newsletter</td><td>Interés legítimo (ver «Invitación única al newsletter»)</td></tr>
             <tr><td>Mostrar tu perfil público de impacto</td><td>Consentimiento (solo si lo activas)</td></tr>
           </tbody>
         </table>
       </div>
+    ),
+  },
+  {
+    id: 'invitacion',
+    title: 'Invitación única al newsletter',
+    body: (
+      <>
+        <p>
+          Hasta el 22 de diciembre de 2026 el registro no preguntaba si querías recibir nuestro newsletter.
+          Por eso, a quienes ya tenían cuenta en esa fecha les enviamos <strong>un solo correo</strong> con el
+          resumen de la huella de viajes de su cuenta y una invitación a suscribirse.
+        </p>
+        <ul>
+          <li>Solo recibirás el newsletter si confirmas la suscripción con el enlace del correo.</li>
+          <li>
+            Si no confirmas, no te volveremos a invitar por correo. Guardamos únicamente el registro de que te
+            invitamos, para no escribirte de nuevo, y se borra si eliminas tu cuenta.
+          </li>
+          <li>
+            Puedes oponerte a este correo desde el enlace para darte de baja que incluye, o escribiendo a{' '}
+            <a href={`mailto:${LEGAL.emails.privacy}`}>{LEGAL.emails.privacy}</a>.
+          </li>
+        </ul>
+      </>
     ),
   },
   {
@@ -201,7 +226,7 @@ const sections: LegalSection[] = [
           anonimizan de inmediato (o en un máximo de 30 días corridos si lo solicitas por web o correo).
         </li>
         <li>Datos de compras, pagos y documentos tributarios: 6 años, por obligación tributaria.</li>
-        <li>Newsletter: hasta que te des de baja.</li>
+        <li>Newsletter: hasta que te des de baja. Si te invitamos y no confirmaste, solo el registro de la invitación, mientras tengas cuenta.</li>
         <li>Registros técnicos y de seguridad: hasta 12 meses.</li>
         <li>Respaldos de la base de datos: 30 días. Los datos eliminados desaparecen de los respaldos al cumplirse ese plazo.</li>
       </ul>
@@ -323,7 +348,7 @@ const PrivacyPage: React.FC = () => (
     title={PUBLIC_SEO[LEGAL_ROUTES.privacy].title}
     description={PUBLIC_SEO[LEGAL_ROUTES.privacy].description}
     path={LEGAL_ROUTES.privacy}
-    lastUpdated="16 de noviembre de 2026"
+    lastUpdated="22 de diciembre de 2026"
     intro={
       <p>
         Esta política explica cómo tratamos los datos personales de quienes usan la plataforma web y la
