@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './ClipVivo.css';
 
-export type Clip = 'calculadora' | 'proyectos' | 'empresas' | 'metodologia' | 'blog' | 'aliados' | 'contacto';
+export type Clip = 'calculadora' | 'proyectos' | 'empresas' | 'metodologia' | 'blog' | 'aliados' | 'contacto' | 'pagos' | 'soporte' | 'login';
 
 interface ClipVivoProps {
   nombre: Clip;
@@ -21,6 +21,8 @@ const quiereVideo = () =>
 /** Foto que cobra vida: el video se descarga y corre solo mientras está en pantalla. */
 const ClipVivo = ({ nombre, className = '', alt = '', portada = false, unaVez = false }: ClipVivoProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  // El del login es vertical, porque ocupa media pantalla de alto.
+  const [ancho, alto] = nombre === 'login' ? [720, 1280] : [1280, 720];
   const [conVideo] = useState(quiereVideo);
   const [listo, setListo] = useState(false);
   const [pausado, setPausado] = useState(false);
@@ -45,8 +47,8 @@ const ClipVivo = ({ nombre, className = '', alt = '', portada = false, unaVez = 
       <img
         src={`/clips/${nombre}.webp`}
         alt={alt}
-        width={1280}
-        height={720}
+        width={ancho}
+        height={alto}
         loading={portada ? 'eager' : 'lazy'}
         fetchPriority={portada ? 'high' : 'auto'}
       />
@@ -56,8 +58,8 @@ const ClipVivo = ({ nombre, className = '', alt = '', portada = false, unaVez = 
             ref={videoRef}
             className={listo ? 'clip__video clip__video--listo' : 'clip__video'}
             src={`/clips/${nombre}.mp4`}
-            width={1280}
-            height={720}
+            width={ancho}
+            height={alto}
             muted
             playsInline
             loop={!unaVez}

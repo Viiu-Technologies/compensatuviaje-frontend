@@ -1,75 +1,120 @@
-/* ==========================================================================
-   DeleteAccountPage.css — Estilos específicos para /eliminar-cuenta
-   Reutiliza ContactPage.css, SupportPage.css y .lgl-table de LegalLayout.css.
-   ========================================================================== */
-@import '../components/landing/tokens.css';
-
-.da-section {
-  padding: 1.75rem 0 0.75rem;
-}
-
-.da-header {
-  max-width: 64ch;
-  margin-bottom: var(--ctv-space-5);
-}
+.da-inicio { padding: clamp(7.5rem, 13vw, 10rem) 0 0; }
 
 .da-title {
-  font-family: var(--ctv-font-display);
-  font-weight: var(--ctv-display-weight);
-  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
-  line-height: 1.2;
-  color: var(--ctv-brand-deep);
-  margin: 0 0 var(--ctv-space-2);
-}
-
-.da-sub {
-  font-size: 0.96rem;
-  line-height: 1.6;
-  color: var(--ctv-ink-soft);
+  max-width: 15ch;
   margin: 0;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(2.3rem, 6vw, 4.75rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--ctv-brand-deep);
+  overflow-wrap: anywhere;
 }
 
-.da-steps {
-  margin: 0.65rem 0 0;
-  padding-left: 1.25rem;
+.da-inicio .pi-actions { margin-top: var(--ctv-space-6); }
+#solicitar-eliminacion { scroll-margin-top: 4rem; }
+
+.da-via {
   display: grid;
-  gap: 0.55rem;
-  font-size: 0.92rem;
-  line-height: 1.6;
-  color: var(--ctv-ink-soft);
+  gap: var(--ctv-space-3);
+  padding: var(--ctv-space-8) 0;
+  border-top: 1px solid var(--ctv-rule-strong);
 }
 
-.da-steps strong {
+.pi-h2 + .da-via { margin-top: var(--ctv-space-10); }
+
+.da-via h3 {
+  margin: 0;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.15;
   color: var(--ctv-brand-deep);
 }
 
-.da-table-card {
-  background: var(--ctv-glass-bg);
-  border: 1px solid var(--ctv-glass-border);
-  border-radius: var(--ctv-radius-lg);
-  padding: 1.25rem 1.5rem;
-  box-shadow: var(--ctv-shadow-card);
-  backdrop-filter: blur(10px);
-}
-
-.da-table-card .lgl-table-wrap {
-  margin-bottom: 0;
-}
-
-.da-note {
-  margin: 1rem 0 0;
-  font-size: 0.88rem;
-  line-height: 1.6;
+.da-via ol {
+  display: grid;
+  gap: var(--ctv-space-3);
+  max-width: 62ch;
+  margin: 0;
+  padding-left: 1.4rem;
+  list-style: decimal;
+  line-height: 1.65;
   color: var(--ctv-ink-soft);
 }
 
-.da-note a {
-  color: var(--ctv-brand);
+.da-via ol::marker,
+.da-via li::marker { font-weight: 600; color: var(--ctv-brand-deep); }
+.da-via strong { color: var(--ctv-brand-deep); }
+
+.da-via > p {
+  max-width: 62ch;
+  margin: 0;
+  line-height: 1.65;
+  color: var(--ctv-ink-soft);
+}
+
+@media (min-width: 900px) {
+  .da-via { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); column-gap: clamp(3rem, 7vw, 6rem); }
+  .da-via > :not(h3) { grid-column: 2; }
+}
+
+.da-borra { display: grid; gap: var(--ctv-space-8); margin: 0; }
+
+.da-borra dt {
+  margin-bottom: var(--ctv-space-2);
+  font-family: var(--ctv-font-display);
+  font-size: 1.35rem;
   font-weight: 600;
-  text-decoration: none;
+  line-height: 1.25;
+  color: var(--ctv-brand-deep);
 }
 
-.da-note a:hover {
-  text-decoration: underline;
+.da-borra dd {
+  max-width: 62ch;
+  margin: 0;
+  line-height: 1.65;
+  color: var(--ctv-ink-soft);
 }
 
+.da-borra .da-plazo { margin-top: var(--ctv-space-2); font-weight: 600; color: var(--ctv-brand-deep); }
+
+.da-oscuro { background: var(--ctv-teal-950); }
+.da-oscuro .pi-h2 { color: #ffffff; }
+.da-oscuro .ctv-enlace { color: #ffffff; }
+.da-oscuro .ctv-enlace:hover { color: var(--ctv-brand-bright); }
+.da-oscuro .ctv-enlace:focus-visible { outline-color: var(--ctv-brand-bright); }
+
+.da-conserva { list-style: none; margin: var(--ctv-space-10) 0 var(--ctv-space-8); padding: 0; }
+
+.da-conserva li {
+  display: grid;
+  gap: var(--ctv-space-3);
+  padding: var(--ctv-space-6) 0;
+  border-top: 1px solid var(--ctv-rule-strong);
+}
+
+.da-conserva__plazo {
+  margin: 0;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(2.2rem, 5.4vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.da-conserva h3 {
+  margin: 0 0 var(--ctv-space-2);
+  font-family: var(--ctv-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.da-conserva div p { max-width: 52ch; margin: 0; line-height: 1.65; color: var(--ctv-ink-soft); }
+
+@media (min-width: 768px) {
+  .da-conserva li { grid-template-columns: 1fr 1fr; align-items: start; }
+}

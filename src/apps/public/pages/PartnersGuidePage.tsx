@@ -143,7 +143,7 @@ const PartnersGuidePage = () => {
             </div>
             <figure className="pg-tipos__foto">
               <img src="/images/atacama_solar_park.webp" alt="Paneles solares en el desierto, con montañas al fondo" width={1376} height={768} loading="lazy" />
-              <figcaption>Imagen referencial.</figcaption>
+              <figcaption>Imagen referencial, creada con IA.</figcaption>
             </figure>
           </div>
         </section>

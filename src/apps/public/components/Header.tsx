@@ -57,7 +57,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Metodología', href: '/metodologia', clip: 'metodologia', description: 'Los factores DEFRA 2025 y la cuenta completa.', prefetchKey: 'methodology' },
       { label: 'Blog', href: '/blog', clip: 'blog', description: 'Regulación, emisiones y logística.', prefetchKey: 'blog' },
       { label: 'Contacto', href: '/contacto', clip: 'contacto', description: 'Escríbenos y te respondemos por correo.', prefetchKey: 'contact' },
-      { label: 'Métodos de pago', href: '/pagos', clip: 'calculadora', description: 'Webpay Plus, Visa y Mastercard.', prefetchKey: 'payments' },
+      { label: 'Métodos de pago', href: '/pagos', clip: 'pagos', description: 'Webpay Plus, Visa y Mastercard.', prefetchKey: 'payments' },
     ],
   },
 ];

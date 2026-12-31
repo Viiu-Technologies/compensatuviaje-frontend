@@ -1,269 +1,181 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  HiArrowLeft,
-  HiMail,
-  HiOutlineClock,
-  HiOutlineShieldCheck,
-  HiOutlineTrash,
-} from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ContactSection from '../components/ContactSection';
+import { sectionTimeline, useGsapReveal } from '../hooks/useGsapReveal';
+import { enterFrom } from '../hooks/motion';
+import { tituloVivo } from '../hooks/vida';
 import { LEGAL, LEGAL_ROUTES, OWNER_NAME } from '../../../shared/config/legal';
 import { PUBLIC_SEO } from '../../../shared/config/publicSeo';
 import { useSeo } from '../../../shared/utils/useSeo';
-import './ContactPage.css';
-import './SupportPage.css';
-import '../components/legal/LegalLayout.css';
+import '../components/landing/boton.css';
+import './PaginaInterior.css';
 import './DeleteAccountPage.css';
 
-interface RetentionRow {
-  category: string;
-  action: string;
-  retention: string;
-}
-
-const RETENTION_ROWS: RetentionRow[] = [
+// Google Play y App Store exigen que esta página nombre la app y al
+// responsable, dé los pasos y diga qué datos se borran o conservan y cuánto.
+const SE_BORRA = [
   {
-    category: 'Cuenta y credenciales de acceso (correo, Google, Apple ID y Supabase)',
-    action:
-      'Se elimina el usuario de autenticación, se revocan las sesiones y tokens vinculados (incluido Sign in with Apple) y se anonimizan nombre, correo y foto de perfil. También se borra tu suscripción al newsletter.',
-    retention: 'Inmediata desde la app o la web; máx. 30 días corridos si la solicitas por formulario o correo.',
+    dato: 'Tu cuenta y tus accesos',
+    detalle:
+      'Eliminamos el usuario, cerramos las sesiones y revocamos los accesos vinculados, incluido Sign in with Apple. Tu nombre, correo y foto de perfil quedan anónimos, y borramos tu suscripción al boletín.',
+    plazo: 'Inmediato desde la app o la web. Hasta 30 días corridos si lo pides por formulario o correo.',
   },
   {
-    category: 'Trayectos terrestres, ubicación GPS y actividad de movimiento (Android e iOS)',
-    action:
-      'Se eliminan todos los puntos GPS registrados del trayecto (coordenadas, velocidad, altitud, precisión, marcas de tiempo y actividad detectada) y se borran coordenadas de inicio/término y geometrías de ruta.',
-    retention: 'Ninguno (eliminación inmediata al ejecutar la baja).',
+    dato: 'Tus trayectos y tu ubicación',
+    detalle:
+      'Eliminamos los puntos GPS de cada recorrido, con su velocidad, altitud, precisión, hora y actividad detectada. También las coordenadas de inicio y término y el trazado de la ruta.',
+    plazo: 'Inmediato al ejecutar la baja.',
   },
   {
-    category: 'Cálculos sin compensar, viajes guardados, insignias y ranking',
-    action: 'Se eliminan de forma permanente de tu historial y del ranking.',
-    retention: 'Ninguno (eliminación inmediata al ejecutar la baja).',
-  },
-  {
-    category: 'Contribuciones climáticas ya compensadas, pagos y documentos tributarios',
-    action:
-      'Se conservan por obligación legal y tributaria en Chile, desvinculados de tus credenciales activas de acceso.',
-    retention: '6 años desde la compra o emisión.',
-  },
-  {
-    category: 'Registro público de Certificados emitidos (Polygon / IPFS)',
-    action:
-      'Permanece accesible para verificar la validez del Certificado sin incluir nombre, correo electrónico ni RUT.',
-    retention: 'Permanente (registro inmutable sin datos personales).',
-  },
-  {
-    category: 'Registros técnicos y de seguridad del servidor',
-    action: 'Se mantienen exclusivamente para auditoría, prevención de fraude y estabilidad operativa.',
-    retention: 'Hasta 12 meses.',
+    dato: 'Cálculos sin compensar, viajes guardados, insignias y ranking',
+    detalle: 'Desaparecen de tu historial y del ranking de forma permanente.',
+    plazo: 'Inmediato al ejecutar la baja.',
   },
 ];
 
-const DeleteAccountPage: React.FC = () => {
+const SE_CONSERVA = [
+  {
+    dato: 'Compensaciones, pagos y documentos tributarios',
+    plazo: '6 años',
+    detalle: 'Desde la compra o emisión, por obligación legal y tributaria en Chile. Quedan desvinculados de tus accesos.',
+  },
+  {
+    dato: 'Registro público de certificados (Polygon e IPFS)',
+    plazo: 'Permanente',
+    detalle: 'Permite comprobar que el certificado es válido. No incluye tu nombre, correo ni RUT.',
+  },
+  {
+    dato: 'Registros técnicos y de seguridad del servidor',
+    plazo: 'Hasta 12 meses',
+    detalle: 'Solo para auditoría, prevención de fraude y estabilidad del servicio.',
+  },
+];
+
+const DeleteAccountPage = () => {
   useSeo(PUBLIC_SEO['/eliminar-cuenta']);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, []);
+
+  const inicioRef = useGsapReveal<HTMLElement>((root) => {
+    sectionTimeline(root, { scrollTrigger: undefined, delay: 0.1 })
+      .add(tituloVivo(root, '.da-title'), 0)
+      .add(enterFrom('.da-inicio .pi-texto, .da-inicio .pi-actions', 'left', { x: -60, stagger: 0.1 }), 0.3);
+  }, []);
+
+  const conservaRef = useGsapReveal<HTMLElement>((root) => {
+    sectionTimeline(root)
+      .add(tituloVivo(root, '.pi-h2'), 0)
+      .add(enterFrom('.da-conserva li', 'right', { x: 120, stagger: 0.12 }), 0.1);
   }, []);
 
   return (
-    <div className="cp-page">
+    <div className="pi-page">
       <Header />
-
-      <main className="cp-main">
-        <section className="cp-hero">
-          <div className="cp-container">
-            <Link to="/" className="cp-back-link">
-              <HiArrowLeft aria-hidden="true" /> Volver al inicio
-            </Link>
-
-            <span className="cp-eyebrow">
-              <HiOutlineTrash aria-hidden="true" /> Eliminación de cuenta · {OWNER_NAME}
-            </span>
-
-            <h1 className="cp-title">
-              Eliminación de cuenta y datos en {LEGAL.brand}.
-            </h1>
-
-            <p className="cp-lead">
-              Esta página oficial de <strong>{OWNER_NAME}</strong> explica cómo solicitar el borrado de tu
-              cuenta de usuario de <strong>{LEGAL.brand}</strong> (aplicación móvil Android, iOS y
-              plataforma web), qué información se elimina y qué datos se conservan por obligación legal o
-              técnica.
+      <main>
+        <section ref={inicioRef} className="da-inicio">
+          <div className="pi-container">
+            <h1 className="da-title">Elimina tu cuenta de {LEGAL.brand}</h1>
+            <p className="pi-texto">
+              Aquí ves cómo borrar tu cuenta de la app {LEGAL.brand} (Android y iPhone) y de la web, qué datos se eliminan
+              y cuáles debemos conservar. El responsable es {OWNER_NAME}{LEGAL.rut && `, RUT ${LEGAL.rut}`}.
             </p>
+            <div className="pi-actions">
+              <Link to="/b2c/cuenta" className="ctv-boton">Ir a mi cuenta y privacidad</Link>
+              <a href="#solicitar-eliminacion" className="ctv-boton ctv-boton--linea">Pedirlo sin iniciar sesión</a>
+            </div>
+          </div>
+        </section>
 
-            <div className="cp-meta-cards">
-              <div className="cp-meta-card">
-                <HiOutlineShieldCheck className="cp-meta-card__icon" aria-hidden="true" />
-                <div>
-                  <h4>Aplicación y responsable</h4>
-                  <p>
-                    {LEGAL.brand} ({OWNER_NAME}
-                    {LEGAL.rut ? ` · RUT ${LEGAL.rut}` : ''})
-                  </p>
-                </div>
-              </div>
-
-              <div className="cp-meta-card">
-                <HiMail className="cp-meta-card__icon" aria-hidden="true" />
-                <div>
-                  <h4>Correo de privacidad</h4>
-                  <a href={`mailto:${LEGAL.emails.privacy}?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta`}>
+        <section className="pi-section">
+          <div className="pi-container">
+            <h2 className="pi-h2">Tres formas de hacerlo</h2>
+            <div className="da-via">
+              <h3>Desde la app</h3>
+              <ol>
+                <li>Abre {LEGAL.brand} en tu teléfono e inicia sesión.</li>
+                <li>Entra a tu perfil o a los ajustes de la cuenta y toca <strong>Eliminar cuenta</strong>.</li>
+                <li>Confirma. Si entraste con Apple, el teléfono te pedirá tu Apple ID para revocar el acceso.</li>
+              </ol>
+            </div>
+            <div className="da-via">
+              <h3>Desde la web</h3>
+              <ol>
+                <li>
+                  Inicia sesión y entra a <Link to="/b2c/cuenta" className="ctv-enlace">Mi cuenta y privacidad</Link>.
+                </li>
+                <li>Si quieres una copia, toca <strong>Descargar mis datos</strong> antes de seguir.</li>
+                <li>Toca <strong>Eliminar mi cuenta</strong> y escribe <strong>ELIMINAR</strong> para confirmar.</li>
+              </ol>
+              <p>Si entraste con Apple, debes confirmarlo desde la app de iPhone. Si no la tienes, pídelo por formulario.</p>
+            </div>
+            <div className="da-via">
+              <h3>Sin iniciar sesión</h3>
+              <ol>
+                <li>
+                  Completa el <a href="#solicitar-eliminacion" className="ctv-enlace">formulario</a> con el correo de tu
+                  cuenta, o escribe a{' '}
+                  <a href={`mailto:${LEGAL.emails.privacy}?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta`} className="ctv-enlace">
                     {LEGAL.emails.privacy}
-                  </a>
+                  </a>.
+                </li>
+                <li>Comprobamos que la solicitud venga de quien tiene ese correo.</li>
+                <li>Borramos la cuenta y te lo confirmamos por correo en un máximo de 30 días corridos.</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <section className="pi-section pi-section--tinted">
+          <div className="pi-container pi-dos">
+            <h2 className="pi-h2">Lo que borramos</h2>
+            <dl className="da-borra">
+              {SE_BORRA.map((f) => (
+                <div key={f.dato}>
+                  <dt>{f.dato}</dt>
+                  <dd>{f.detalle}</dd>
+                  <dd className="da-plazo">{f.plazo}</dd>
                 </div>
-              </div>
-
-              <div className="cp-meta-card">
-                <HiOutlineClock className="cp-meta-card__icon" aria-hidden="true" />
-                <div>
-                  <h4>Tiempo de procesamiento</h4>
-                  <p>Inmediato en la app o la web · Máx. 30 días por formulario o correo</p>
-                </div>
-              </div>
-            </div>
+              ))}
+            </dl>
           </div>
         </section>
 
-        <section className="da-section" aria-labelledby="da-steps-heading">
-          <div className="cp-container">
-            <div className="da-header">
-              <h2 id="da-steps-heading" className="da-title">
-                Pasos para solicitar la eliminación de tu cuenta
-              </h2>
-              <p className="da-sub">
-                Puedes borrar tu cuenta tú mismo desde la app o desde la web, o enviarnos una solicitud
-                sin necesidad de iniciar sesión.
-              </p>
-            </div>
-
-            <div className="sp-guides-grid">
-              <article className="sp-guide-card sp-guide-card--highlight">
-                <h3>Opción 1: Directamente desde la app (Android e iOS)</h3>
-                <ol className="da-steps">
-                  <li>
-                    Abre la aplicación móvil <strong>{LEGAL.brand}</strong> e inicia sesión con tu cuenta.
-                  </li>
-                  <li>
-                    Ingresa a tu perfil o ajustes de cuenta y toca <strong>Eliminar cuenta</strong>.
-                  </li>
-                  <li>
-                    Confirma la eliminación (si iniciaste sesión con <strong>Sign in with Apple</strong>,
-                    tu dispositivo pedirá reconfirmar con Apple ID para revocar el acceso).
-                  </li>
-                  <li>
-                    Tu acceso quedará cerrado y los datos personales vinculados se eliminarán o anonimizarán
-                    de inmediato.
-                  </li>
-                </ol>
-              </article>
-
-              <article className="sp-guide-card">
-                <h3>Opción 2: Desde la web</h3>
-                <ol className="da-steps">
-                  <li>
-                    Inicia sesión en <a href={LEGAL.site}>{LEGAL.site.replace('https://', '')}</a> y entra a{' '}
-                    <Link to="/b2c/cuenta">Mi cuenta y privacidad</Link>.
-                  </li>
-                  <li>
-                    Si quieres una copia, toca <strong>Descargar mis datos</strong> antes de continuar.
-                  </li>
-                  <li>
-                    Toca <strong>Eliminar mi cuenta</strong> y escribe <strong>ELIMINAR</strong> para confirmar.
-                    La eliminación es inmediata.
-                  </li>
-                  <li>
-                    Si iniciaste sesión con <strong>Sign in with Apple</strong>, Apple exige confirmarlo desde
-                    la app de iOS; si no la tienes, usa la opción 3.
-                  </li>
-                </ol>
-              </article>
-
-              <article className="sp-guide-card">
-                <h3>Opción 3: Formulario o correo (sin iniciar sesión)</h3>
-                <ol className="da-steps">
-                  <li>
-                    Completa el <a href="#solicitar-eliminacion">formulario de abajo</a> indicando{' '}
-                    <strong>el correo electrónico asociado a tu cuenta</strong>, o escribe directamente a{' '}
-                    <a href={`mailto:${LEGAL.emails.privacy}`}>{LEGAL.emails.privacy}</a>.
-                  </li>
-                  <li>
-                    Validaremos que la solicitud proviene del titular del correo registrado para evitar
-                    eliminaciones por terceros.
-                  </li>
-                  <li>
-                    Procesaremos la baja y te enviaremos confirmación por correo en un plazo máximo de{' '}
-                    <strong>30 días corridos</strong>.
-                  </li>
-                </ol>
-              </article>
-            </div>
+        <section ref={conservaRef} className="pi-section da-oscuro" data-tone="dark">
+          <div className="pi-container">
+            <h2 className="pi-h2">Lo que debemos conservar</h2>
+            <ul className="da-conserva">
+              {SE_CONSERVA.map((f) => (
+                <li key={f.dato}>
+                  <p className="da-conserva__plazo">{f.plazo}</p>
+                  <div>
+                    <h3>{f.dato}</h3>
+                    <p>{f.detalle}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="pi-texto">
+              El detalle completo está en la <Link to={LEGAL_ROUTES.privacy} className="ctv-enlace">política de privacidad</Link>.
+            </p>
           </div>
         </section>
 
-        <section className="da-section" aria-labelledby="da-retention-heading">
-          <div className="cp-container">
-            <div className="da-header">
-              <h2 id="da-retention-heading" className="da-title">
-                Datos que se eliminan, datos que se conservan y plazos de retención
-              </h2>
-              <p className="da-sub">
-                Al eliminar tu cuenta en {LEGAL.brand} aplicamos este tratamiento sobre cada categoría de
-                información:
-              </p>
-            </div>
-
-            <div className="da-table-card">
-              <div className="lgl-table-wrap">
-                <table className="lgl-table">
-                  <thead>
-                    <tr>
-                      <th>Tipo de dato</th>
-                      <th>Qué ocurre al eliminar la cuenta</th>
-                      <th>Plazo adicional de conservación</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {RETENTION_ROWS.map((row) => (
-                      <tr key={row.category}>
-                        <td>
-                          <strong>{row.category}</strong>
-                        </td>
-                        <td>{row.action}</td>
-                        <td>{row.retention}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <p className="da-note">
-                Puedes consultar el detalle completo de tratamiento de datos en nuestra{' '}
-                <Link to={LEGAL_ROUTES.privacy}>Política de Privacidad</Link> o escribir a{' '}
-                <Link to="/soporte">Soporte</Link>.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="cp-form-wrapper">
-          <ContactSection
-            defaultSubject="Solicitud de eliminación de cuenta"
-            contactEmail={LEGAL.emails.privacy}
-            sectionId="solicitar-eliminacion"
-            title="Solicita el borrado de tu cuenta desde aquí"
-            lede="Usa el mismo correo asociado a tu cuenta en CompensaTuViaje (web, Android o iOS) para verificar titularidad y procesar tu eliminación."
-            submitLabel="Enviar solicitud de eliminación"
-          />
-        </section>
+        <ContactSection
+          defaultSubject="Solicitud de eliminación de cuenta"
+          contactEmail={LEGAL.emails.privacy}
+          sectionId="solicitar-eliminacion"
+          title="Pide el borrado de tu cuenta"
+          lede="Usa el mismo correo de tu cuenta, para comprobar que es tuya."
+          submitLabel="Enviar solicitud"
+        />
       </main>
-
       <Footer />
     </div>
   );
 };
 
 export default DeleteAccountPage;
-
