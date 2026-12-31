@@ -1,0 +1,232 @@
+/* ==========================================================================
+   Boleto: la cuenta de la huella con la forma de un boleto de avión. Las
+   líneas punteadas son el troquel: separan los términos que se multiplican.
+   ========================================================================== */
+@import '../landing/tokens.css';
+
+.bol {
+  position: relative;
+  font-family: var(--ctv-font-body);
+  color: var(--ctv-brand-deep);
+}
+
+.bol--escena {
+  background: #E9EFEC;
+}
+
+.bol--escena .bol-fija {
+  padding: clamp(64px, 10vh, 120px) clamp(16px, 5vw, 80px);
+}
+
+.bol-titulo {
+  margin: 0 0 clamp(20px, 4.5vh, 48px);
+  font-family: var(--ctv-font-display);
+  font-size: clamp(2.1rem, 5.4vw, 5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-align: center;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.bol-titulo span {
+  display: inline-block;
+}
+
+.bol-talon {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+}
+
+.bol-piezas {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  margin: 0;
+}
+
+.bol-piezas[data-piezas='4'] {
+  grid-template-columns: 1.25fr 1fr 1fr 0.55fr;
+}
+
+.bol-pieza {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(14px, 2.2vw, 30px);
+  background: #ffffff;
+}
+
+.bol-pieza + .bol-pieza:not(.bol-total) {
+  border-left: 2px dashed rgba(7, 61, 61, 0.22);
+}
+
+.bol-pieza:first-child {
+  border-radius: 24px 0 0 0;
+}
+
+.bol-pieza:nth-last-child(2) {
+  border-radius: 0 24px 0 0;
+}
+
+.bol-pieza dt {
+  font-size: 0.95rem;
+  color: var(--ctv-ink-soft);
+}
+
+.bol-pieza dd {
+  margin: 0;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(1.5rem, 3vw, 2.7rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bol-total {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  grid-column: 1 / -1;
+  border-radius: 0 0 24px 24px;
+  background: var(--ctv-brand-deep);
+  color: #ffffff;
+}
+
+.bol-total dt {
+  font-size: 1.05rem;
+  color: #CFE0DA;
+}
+
+.bol-total dd {
+  font-size: clamp(2.6rem, 7.4vw, 6.2rem);
+  line-height: 1;
+}
+
+.bol-total small {
+  margin-left: 0.3em;
+  font-size: 0.32em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.bol-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bol-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 24px;
+  margin-top: 20px;
+}
+
+.bol-accion p {
+  margin: 0;
+  color: var(--ctv-ink-soft);
+}
+
+.bol-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 28px;
+  border-radius: var(--ctv-radius-md);
+  background: var(--ctv-brand-deep);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bol-boton:hover {
+  background: var(--ctv-teal-700);
+}
+
+.bol-boton:active {
+  background: var(--ctv-teal-900);
+}
+
+.bol-boton:focus-visible {
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .bol-piezas,
+  .bol-piezas[data-piezas='4'] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bol-pieza:first-child {
+    grid-column: 1 / -1;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 2px dashed rgba(7, 61, 61, 0.22);
+  }
+
+  .bol-pieza:nth-child(2) {
+    border-left: 0 !important;
+  }
+
+  .bol-pieza:nth-last-child(2) {
+    border-radius: 0;
+  }
+
+  .bol-piezas[data-piezas='4'] .bol-pieza:nth-child(4) {
+    flex-direction: row;
+    align-items: baseline;
+    grid-column: 1 / -1;
+    border-top: 2px dashed rgba(7, 61, 61, 0.22);
+    border-left: 0;
+  }
+
+  .bol-pieza dt {
+    font-size: 0.85rem;
+  }
+
+  .bol-total {
+    border-radius: 0 0 20px 20px;
+  }
+
+  .bol-accion {
+    justify-content: stretch;
+    margin-top: 16px;
+  }
+
+  .bol-boton {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 540px) {
+  .bol--escena {
+    height: 340vh;
+  }
+
+  .bol--escena .bol-fija {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100vh;
+    height: 100svh;
+    padding-block: 76px 16px;
+    overflow: hidden;
+  }
+
+  .bol--escena .bol-pieza {
+    will-change: transform;
+  }
+}
