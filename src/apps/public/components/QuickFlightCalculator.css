@@ -895,7 +895,7 @@
   border-radius: var(--ctv-radius-md);
 }
 
-/* El valor ya se explica solo («Clase Económica», «1 pasajero»): la etiqueta queda para lectores de pantalla. */
+/* El valor ya se explica solo («Económica», «1 pasajero»): la etiqueta queda para lectores de pantalla. */
 .qfc-card--compact .qfc-config-label {
   position: absolute;
   width: 1px;
@@ -937,7 +937,7 @@
 }
 
 .qfc-card--compact .qfc-stepper-display {
-  padding: 0;
+  padding: 0 0.3rem;
   font-size: 0.875rem;
   white-space: nowrap;
 }
@@ -1082,5 +1082,121 @@
 
   .qfc-compact-result {
     min-height: 52px;
+  }
+}
+
+/* ==========================================================================
+   Variante barra: los controles de la compacta, a todo el ancho y sin
+   resultado. En /calculadora el resultado es el boleto que va debajo.
+   ========================================================================== */
+.qfc-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.qfc-card--barra .qfc-route-section {
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  align-items: center;
+}
+
+.qfc-card--barra .qfc-swap-container {
+  display: flex;
+  margin: 0;
+}
+
+.qfc-card--barra .qfc-swap-button,
+.qfc-card--barra .qfc-swap-button:hover {
+  width: 44px;
+  height: 44px;
+  font-size: 1.15rem;
+  border-width: 1px;
+  background: #ffffff;
+  color: var(--ctv-brand-deep);
+  box-shadow: none;
+  transform: none;
+}
+
+.qfc-card--barra .qfc-swap-button:hover {
+  border-color: var(--ctv-brand-deep);
+}
+
+.qfc-card--barra .qfc-quick-routes-bar {
+  gap: var(--ctv-space-2) var(--ctv-space-3);
+  margin: 0;
+  padding: 0;
+}
+
+.qfc-card--barra .qfc-route-chip,
+.qfc-card--barra .qfc-route-chip:hover {
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: var(--ctv-radius-md);
+  box-shadow: none;
+  transform: none;
+}
+
+.qfc-card--barra .qfc-route-chip--active:hover {
+  background: var(--ctv-brand-deep);
+  color: #ffffff;
+}
+
+.qfc-card--barra .qfc-error {
+  margin: var(--ctv-space-3) 0 0;
+}
+
+/* En el celular el código sobra aquí: el boleto de abajo lo muestra en grande. */
+@media (max-width: 800px) {
+  .qfc-card--barra .qfc-airport-code {
+    display: none;
+  }
+
+  .qfc-card--barra .qfc-airport-visual {
+    justify-content: flex-end;
+  }
+
+  .qfc-card--barra .qfc-custom-select {
+    padding: 0 1.5rem 0 0.7rem;
+    font-size: 0.8125rem;
+  }
+
+  .qfc-card--barra .qfc-select-icon {
+    right: 0.45rem;
+  }
+
+  .qfc-card--barra .qfc-routes-label {
+    display: none;
+  }
+
+  .qfc-card--barra .qfc-routes-list {
+    gap: 0.35rem;
+  }
+
+  .qfc-card--barra .qfc-route-chip,
+  .qfc-card--barra .qfc-route-chip:hover {
+    padding: 0 0.7rem;
+  }
+}
+
+@media (min-width: 1000px) {
+  .qfc-card--barra {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: var(--ctv-space-3);
+  }
+
+  .qfc-card--barra > :not(.qfc-route-section, .qfc-config-row) {
+    grid-column: 1 / -1;
+  }
+
+  .qfc-card--barra .qfc-config-row {
+    margin-bottom: var(--ctv-space-2);
+  }
+
+  .qfc-card--barra .qfc-config-block {
+    min-height: 100%;
   }
 }

@@ -53,8 +53,9 @@ export interface QuickFlightCalculatorProps {
    *  respuesta no lo incluye. */
   onEstimate?: (data: EstimateResponse, request: { cabinCode: CabinCode }) => void;
   /** `compact`: card angosta para ir junto a un titular (la ventanilla del
-   *  inicio). Misma lógica y estado; cambia la cabecera y el resultado. */
-  variant?: 'default' | 'compact';
+   *  inicio). `barra`: solo los controles, a todo el ancho; el resultado lo
+   *  muestra quien la usa. Misma lógica y estado en las tres. */
+  variant?: 'default' | 'compact' | 'barra';
   /** Solo en `compact`: el botón principal pasa a ser «Volar esta ruta» y
    *  «Compensar huella» queda como enlace. */
   onFly?: () => void;
@@ -66,7 +67,8 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
   variant = 'default',
   onFly,
 }) => {
-  const compact = variant === 'compact';
+  const barra = variant === 'barra';
+  const compact = variant !== 'default';
   const { user } = useAuth();
   const navigate = useNavigate();
   // En una ref para no recrear `calculate` cada vez que el padre re-renderiza.
@@ -223,7 +225,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
 
   return (
     <div
-      className={`qfc-card${compact ? ' qfc-card--compact' : ''}`}
+      className={`qfc-card${compact ? ' qfc-card--compact' : ''}${barra ? ' qfc-card--barra' : ''}`}
       aria-label="Calculadora de emisiones de vuelos"
     >
       {/* Fondo ambiental sutil con marcas de agua orgánicas no invasivas */}
@@ -238,7 +240,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
       <div className="qfc-header">
         {compact ? (
           <div className="qfc-header-info">
-            <span className="qfc-header-title">Huella de tu vuelo</span>
+            <span className="qfc-header-title">{barra ? 'Tu vuelo' : 'Huella de tu vuelo'}</span>
           </div>
         ) : (
           <div className="qfc-header-info">
@@ -326,10 +328,10 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
               value={cabinCode}
               onChange={handleCabinChange}
             >
-              <option value="economy">Clase Económica</option>
-              <option value="premium_economy">Premium Economy</option>
-              <option value="business">Business / Ejecutiva</option>
-              <option value="first">Primera Clase</option>
+              <option value="economy">Económica</option>
+              <option value="premium_economy">Premium economy</option>
+              <option value="business">Ejecutiva</option>
+              <option value="first">Primera clase</option>
             </select>
             <HiChevronDown className="qfc-select-icon" aria-hidden="true" />
           </div>
@@ -367,9 +369,9 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
       </div>
 
       {/* ── Rutas Frecuentes / Sugeridas (Barra limpia y espaciosa) ── */}
-      {!compact && (
+      {(!compact || barra) && (
       <div className="qfc-quick-routes-bar">
-        <span className="qfc-routes-label">Rutas frecuentes:</span>
+        <span className="qfc-routes-label">{barra ? 'Desde Santiago a' : 'Rutas frecuentes:'}</span>
         <div className="qfc-routes-list">
           {QUICK_ROUTES.map((r) => {
             const isActive = origin === r.origin && destination === r.destination;
@@ -379,8 +381,10 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
                 type="button"
                 className={`qfc-route-chip ${isActive ? 'qfc-route-chip--active' : ''}`}
                 onClick={() => handleQuickRoute(r.origin, r.destination)}
+                aria-label={barra ? r.label.replace('→', 'a') : undefined}
+                aria-pressed={isActive}
               >
-                {r.label}
+                {barra ? r.label.split('→ ')[1] : r.label}
               </button>
             );
           })}
@@ -396,7 +400,13 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
         </div>
       )}
 
-      {compact ? (
+      {barra ? (
+        <p className="qfc-oculto" role="status">
+          {loading
+            ? 'Calculando la huella de tu vuelo'
+            : !error && emissions && `Huella: ${emissions.kgCO2e.toLocaleString('es-CL')} kg CO₂e`}
+        </p>
+      ) : compact ? (
         <>
           {/* ── Resultado compacto: huella y aporte en una fila, botón debajo ── */}
           <div

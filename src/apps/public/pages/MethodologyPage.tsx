@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   HiArrowLeft,
@@ -20,6 +20,9 @@ import { PUBLIC_SEO } from '../../../shared/config/publicSeo';
 import { useSeo } from '../../../shared/utils/useSeo';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import './MethodologyPage.css';
+
+// Anillos de distancia con los asientos de cabina: por qué cambia el factor.
+const FactorRings = lazy(() => import('../components/factorRings/FactorRings'));
 
 /**
  * Página pública /metodologia (decisión D4).
@@ -183,6 +186,10 @@ const MethodologyPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            <Suspense fallback={null}>
+              <FactorRings />
+            </Suspense>
 
             <a
               href={data.source.url}
