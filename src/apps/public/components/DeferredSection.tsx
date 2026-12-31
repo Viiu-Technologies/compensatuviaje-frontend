@@ -35,6 +35,22 @@ export function scrollToSection(id: string, behavior: ScrollBehavior = 'smooth')
   };
   requestAnimationFrame(() => requestAnimationFrame(() => go(behavior)));
   window.setTimeout(() => go(behavior), 700);
+
+  // Con red lenta, lo de arriba termina de crecer después del salto. Se corrige
+  // mientras la persona no haya empezado a moverse por su cuenta.
+  const intents = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  const timers = [1800, 3000, 4500].map((ms) =>
+    window.setTimeout(() => {
+      const top = document.getElementById(id)?.getBoundingClientRect().top;
+      if (top !== undefined && !getSectionScroller(id) && (top < -8 || top > 160)) go('auto');
+      if (ms === 4500) stop();
+    }, ms),
+  );
+  const stop = () => {
+    timers.forEach(clearTimeout);
+    intents.forEach((name) => window.removeEventListener(name, stop));
+  };
+  intents.forEach((name) => window.addEventListener(name, stop, { passive: true }));
 }
 
 let refreshTimer = 0;
