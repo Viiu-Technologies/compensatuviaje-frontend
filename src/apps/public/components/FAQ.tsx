@@ -17,21 +17,6 @@ const FAQS_B2C = [
     a: 'Es invertir en proyectos verificados que reducen o capturan emisiones (reforestación, energías renovables, conservación) para equilibrar tu propio impacto.',
   },
   {
-    id: 3,
-    q: '¿Por qué importa compensar?',
-    a: 'Porque reducir y compensar es la combinación más efectiva contra el cambio climático. Protege biodiversidad, mejora aire y agua, y financia transición energética.',
-  },
-  {
-    id: 4,
-    q: '¿Qué proyectos apoyan?',
-    a: 'Reforestación nativa, energía solar y eólica, conservación de bosques y economía circular. Cada proyecto pasa por Veritas AI, nuestra certificación agéntica, y por una revisión humana antes de publicarse.',
-  },
-  {
-    id: 5,
-    q: '¿Mis datos están seguros?',
-    a: 'Sí. Tus datos viajan cifrados (HTTPS) y los tratamos según la ley chilena de protección de datos personales. Solo los compartimos con quienes necesitamos para operar, como el procesador de pagos. El detalle está en nuestra Política de Privacidad.',
-  },
-  {
     id: 6,
     q: '¿Cuánto cuesta compensar un viaje?',
     a: 'Depende de tu vuelo y del proyecto que elijas: cada proyecto tiene su propio precio por tonelada. La calculadora te muestra el monto exacto antes de pagar.',
@@ -40,6 +25,11 @@ const FAQS_B2C = [
     id: 7,
     q: '¿Recibo un certificado?',
     a: 'Sí, recibes un certificado digital con código único y sello de integridad SHA-256 verificable públicamente al instante. De forma opcional, también puedes registrarlo como NFT en Polygon bajo custodia de CompensaTuViaje y reclamarlo cuando quieras a tu propia wallet. Las empresas reciben certificados corporativos con el detalle del impacto.',
+  },
+  {
+    id: 5,
+    q: '¿Mis datos están seguros?',
+    a: 'Sí. Tus datos viajan cifrados (HTTPS) y los tratamos según la ley chilena de protección de datos personales. Solo los compartimos con quienes necesitamos para operar, como el procesador de pagos. El detalle está en nuestra Política de Privacidad.',
   },
 ];
 

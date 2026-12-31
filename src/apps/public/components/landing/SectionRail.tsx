@@ -10,7 +10,7 @@ import './SectionRail.css';
  * kg CO₂e del vuelo de la calculadora (o del ejemplo, y lo dice).
  *
  * Aparece cuando el centro de la pantalla está dentro de una de sus secciones;
- * sobre el hero y el pie se oculta.
+ * sobre las escenas fijadas del comienzo y el pie se oculta.
  *
  * El riel cruza los cortes entre secciones claras y oscuras, así que cada pieza
  * (cada parada, la línea, el dato) toma el tono de la sección que tiene debajo
@@ -18,14 +18,14 @@ import './SectionRail.css';
  */
 
 const STOPS = [
-  { id: 'como-funciona', label: 'Medir', dark: false },
-  { id: 'app', label: 'App', dark: false },
-  { id: 'verificar', label: 'Verificar', dark: true },
+  { id: 'como-funciona', label: 'La cuenta', dark: false, escena: true },
+  { id: 'entorno-verde', label: 'Árboles', dark: true, escena: true },
   { id: 'proyectos', label: 'Proyectos', dark: false },
-  { id: 'entorno-verde', label: 'Regenerar', dark: true },
+  { id: 'verificar', label: 'Verificar', dark: true },
   { id: 'empresas', label: 'Empresas', dark: false },
+  { id: 'app', label: 'App', dark: false },
   { id: 'faq', label: 'Preguntas', dark: false },
-] as const;
+] satisfies Array<{ id: string; label: string; dark: boolean; escena?: true }>;
 
 /** Debe coincidir con la media query que muestra el riel en SectionRail.css. */
 const SHOWN_QUERY = '(min-width: 1400px) and (min-height: 640px)';
@@ -93,7 +93,8 @@ const SectionRail = () => {
     };
   }, []);
 
-  const visible = active >= 0;
+  // Las escenas fijadas ocupan toda la pantalla y ya muestran la cifra.
+  const visible = active >= 0 && !STOPS[active].escena;
 
   return (
     <nav
