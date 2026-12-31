@@ -8,6 +8,7 @@ import { gsap, useGsapReveal, reveal, sectionTimeline } from '../hooks/useGsapRe
 import { horizontalRail } from '../hooks/motion';
 import { tituloVivo } from '../hooks/vida';
 import { scrollToY } from '../hooks/smoothScroll';
+import ClipVivo from './ClipVivo';
 import ClampText from './landing/ClampText';
 import './ProjectsBento.css';
 
@@ -430,6 +431,10 @@ export const ProjectsBento: React.FC = () => {
           )}
         </div>
       </div>
+      <figure className="pb-clip">
+        <ClipVivo nombre="proyectos" alt="Bosque nativo del sur de Chile con niebla, visto desde el aire" />
+        <figcaption>Imagen referencial, creada con IA.</figcaption>
+      </figure>
       {rail && (
         <div className="pb-rail-progress" aria-hidden="true">
           <span ref={counterRef}>1</span>

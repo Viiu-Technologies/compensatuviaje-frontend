@@ -1,789 +1,414 @@
-/* ==========================================================================
-   Header.css — Barra superior clara, plana y de ancho completo.
-   · Transparente arriba de la landing (sobre el cielo del hero); con fondo
-     claro translúcido al bajar y en el resto de páginas.
-   · --dark: sobre secciones oscuras (escena final del hero), texto claro.
-   · --hidden: se oculta al bajar; vuelve al subir o al acercar el mouse arriba.
-   El cajón móvil (más abajo) sigue siendo oscuro.
-   ========================================================================== */
 @import './landing/tokens.css';
 
-/* --------------------------------------------------------------------------
-   Tokens del cajón móvil (oscuro) y medidas compartidas
-   -------------------------------------------------------------------------- */
 :root {
-  --lq-neon: #9FDDAE;
-  --lq-text-muted: #9DB4B0;
-  --lq-text-sub: #D2DFDC;
-  --lq-icon-bg: rgba(255, 255, 255, 0.05);
-  --lq-icon-border: rgba(255, 255, 255, 0.09);
   --lq-header-h: 68px;
-  --lq-radius-pill: var(--ctv-radius-pill);
-  --lq-transition: 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* --------------------------------------------------------------------------
-   Superficie
-   -------------------------------------------------------------------------- */
-.ctv-liquid-surface {
-  --hd-fg: #0E3B36;
-  --hd-fg-soft: #40605C;
-  --hd-bg: rgba(247, 250, 248, 0.86);
-  --hd-border: rgba(14, 59, 54, 0.08);
-  --hd-hover: rgba(14, 59, 54, 0.06);
-  --hd-cta-bg: #0E3B36;
+.hd,
+.hd-hoja {
+  --hd-fg: var(--ctv-brand-deep);
+  --hd-fg-soft: var(--ctv-ink-soft);
+  --hd-bg: rgba(247, 250, 248, 0.92);
+  --hd-hover: rgba(7, 61, 61, 0.07);
+  --hd-cta-bg: var(--ctv-brand-deep);
   --hd-cta-fg: #ffffff;
-  --hd-cta-hover: #155049;
-  --hd-focus: #0E3B36;
+  --hd-cta-hover: var(--ctv-teal-700);
+  color: var(--hd-fg);
+  font-family: var(--ctv-font-body);
+}
 
+.hd {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 1000;
-  min-height: var(--lq-header-h);
-  color: var(--hd-fg);
   background: var(--hd-bg);
   /* El desenfoque se recalcula en cada cuadro de scroll: 14 px basta. */
   backdrop-filter: blur(14px) saturate(150%);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
-  border-bottom: 1px solid var(--hd-border);
-  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-              background-color var(--lq-transition),
-              border-color var(--lq-transition),
-              color var(--lq-transition),
-              box-shadow var(--lq-transition);
+  transition: transform 0.38s var(--ctv-ease-out), background-color 0.24s ease, color 0.24s ease, box-shadow 0.24s ease;
 }
 
-.ctv-liquid-surface--hidden {
-  transform: translateY(-100%);
-}
+.hd--hidden { transform: translateY(-100%); }
+.hd--scrolled { box-shadow: 0 1px 0 var(--ctv-rule); }
 
-.ctv-liquid-surface--scrolled {
-  box-shadow: 0 10px 28px -18px rgba(14, 59, 54, 0.3);
-}
-
-/* Arriba de la landing: sin fondo, el header flota sobre el cielo del hero. */
-.ctv-liquid-surface--transparent {
+.hd--transparent {
   background: transparent;
-  border-bottom-color: transparent;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-/* Sobre fondo oscuro */
-.ctv-liquid-surface--dark {
+.hd--dark {
   --hd-fg: #F5F8F4;
-  --hd-fg-soft: rgba(245, 248, 244, 0.78);
-  --hd-bg: rgba(11, 47, 43, 0.72);
-  --hd-border: rgba(245, 248, 244, 0.08);
-  --hd-hover: rgba(245, 248, 244, 0.1);
-  --hd-cta-bg: #F5F8F4;
-  --hd-cta-fg: #0E3B36;
-  --hd-cta-hover: #ffffff;
-  --hd-focus: #F5F8F4;
+  --hd-fg-soft: #CFE0DA;
+  --hd-bg: rgba(1, 33, 32, 0.88);
+  --hd-hover: rgba(245, 248, 244, 0.13);
+  --hd-cta-bg: #ffffff;
+  --hd-cta-fg: var(--ctv-brand-deep);
+  --hd-cta-hover: var(--ctv-canvas-2);
 }
 
-.ctv-liquid-surface--dark.ctv-liquid-surface--scrolled {
-  box-shadow: none;
-}
+.hd--dark.hd--scrolled { box-shadow: none; }
 
 /* Con un menú abierto la superficie es sólida y clara, sobre cualquier fondo. */
-.ctv-liquid-surface--expanded {
-  background: #F7FAF8;
-  box-shadow: 0 24px 48px -24px rgba(14, 59, 54, 0.3);
+.hd--expanded {
+  background: var(--ctv-canvas);
+  box-shadow: 0 30px 60px -30px rgba(1, 33, 32, 0.35);
 }
 
-/* La capa de refracción era del cristal oscuro; se conserva el nodo. */
-.ctv-liquid-refraction {
-  display: none;
+.hd-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(1, 33, 32, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
 }
 
-/* --------------------------------------------------------------------------
-   Barra: logo · navegación centrada · acciones
-   -------------------------------------------------------------------------- */
-.ctv-liquid-bar {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+.hd-velo--visible { opacity: 1; }
+
+.hd-bar,
+.hd-hoja__top {
+  display: flex;
   align-items: center;
-  gap: var(--ctv-space-4);
+  gap: clamp(1rem, 3vw, 3rem);
+  width: 100%;
   max-width: 1440px;
   height: var(--lq-header-h);
   margin: 0 auto;
   padding: 0 clamp(1rem, 2.5vw, 2rem);
 }
 
-@media (max-width: 1023.98px) {
-  .ctv-liquid-bar {
-    grid-template-columns: 1fr auto auto;
-    gap: var(--ctv-space-2);
-  }
-}
-
-.ctv-liquid-logo {
-  justify-self: start;
+.hd-logo {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  padding: 0.25rem 0;
+  min-height: 44px;
   color: var(--hd-fg);
-  text-decoration: none;
-  transition: opacity var(--lq-transition);
-}
-
-.ctv-liquid-logo:hover {
-  opacity: 0.8;
 }
 
 /* El logo blanco como máscara: toma el color del texto del header. */
-.ctv-liquid-logo__mark {
+.hd-logo__mark {
   display: block;
-  width: 140px;
-  height: 30px;
+  width: 150px;
+  height: 32px;
   background-color: currentColor;
   -webkit-mask: url('/images/brand/logo-horizontal-white.svg') left center / contain no-repeat;
   mask: url('/images/brand/logo-horizontal-white.svg') left center / contain no-repeat;
 }
 
-/* Compatibilidad: el video de lanzamiento (video/) aún usa la imagen. */
-.ctv-liquid-logo__img {
-  display: block;
-  width: auto;
-  height: 34px;
-  object-fit: contain;
-}
+.hd-nav { display: none; }
 
-.ctv-liquid-nav {
-  display: none;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-@media (min-width: 1024px) {
-  .ctv-liquid-nav {
-    display: flex;
-  }
-}
-
-.ctv-liquid-trigger-wrap {
+.hd-nav__item {
   position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.ctv-liquid-nav__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.45rem 0.8rem;
-  font-family: inherit;
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--hd-fg);
-  text-decoration: none;
-  white-space: nowrap;
-  background: transparent;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 1rem;
   border: 0;
-  border-radius: var(--lq-radius-pill);
-  cursor: pointer;
-  transition: background-color var(--lq-transition), color var(--lq-transition);
-}
-
-.ctv-liquid-nav__trigger:hover,
-.ctv-liquid-nav__trigger--expanded {
-  background: var(--hd-hover);
-}
-
-.ctv-liquid-nav__trigger--active {
-  font-weight: 600;
-}
-
-.ctv-liquid-nav__chevron-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ctv-liquid-nav__chevron {
-  font-size: 0.9rem;
-  color: var(--hd-fg-soft);
-}
-
-/* --------------------------------------------------------------------------
-   Panel desplegable (siempre claro)
-   -------------------------------------------------------------------------- */
-.ctv-liquid-body {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0.25rem clamp(1rem, 2.5vw, 2rem) 1rem;
-  overflow: hidden;
-}
-
-.ctv-liquid-section-title {
-  padding: 0.5rem 0.75rem 0.6rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ctv-ink-mute);
-}
-
-.ctv-liquid-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.4rem;
-}
-
-@media (min-width: 1024px) {
-  .ctv-liquid-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.6rem;
-  }
-}
-
-.ctv-liquid-card__link {
-  display: block;
-  text-decoration: none;
-  border-radius: var(--ctv-radius-md);
-  outline: none;
-}
-
-.ctv-liquid-card {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.7rem 0.8rem;
-  border-radius: var(--ctv-radius-md);
-  cursor: pointer;
-  transition: background-color 0.16s ease;
-}
-
-.ctv-liquid-card:hover {
-  background: rgba(14, 59, 54, 0.05);
-}
-
-.ctv-liquid-card__icon-wrap {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  font-size: 1.25rem;
-  color: #1F8A4C;
-}
-
-.ctv-liquid-card__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.ctv-liquid-card__title {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: #0E3B36;
-}
-
-.ctv-liquid-card__desc {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.35;
-  color: var(--ctv-ink-mute);
-}
-
-/* Fila "Recursos" al pie de cada menú */
-.ctv-liquid-more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1.1rem;
-  margin: 0.75rem 0.75rem 0;
-  padding-top: 0.75rem;
-  font-size: 0.875rem;
-  border-top: 1px solid rgba(14, 59, 54, 0.08);
-}
-
-.ctv-liquid-more__label {
-  font-weight: 600;
-  color: var(--ctv-ink-mute);
-}
-
-.ctv-liquid-more__link {
-  padding: 0.35rem 0;
-  font-weight: 500;
-  color: #0E3B36;
-  text-decoration: none;
-}
-
-.ctv-liquid-more__link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* --------------------------------------------------------------------------
-   Acciones
-   -------------------------------------------------------------------------- */
-.ctv-liquid-actions {
-  justify-self: end;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* En móvil solo queda "Calcula tu huella"; el resto vive en el cajón. */
-@media (max-width: 1023.98px) {
-  .ctv-liquid-actions .ctv-liquid-actions__desk {
-    display: none;
-  }
-}
-
-.ctv-btn-liquid {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.55rem 1.1rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  background: none;
+  color: var(--hd-fg);
+  font: 500 0.9688rem var(--ctv-font-body);
   text-decoration: none;
   white-space: nowrap;
-  border: 1px solid transparent;
-  border-radius: var(--lq-radius-pill);
   cursor: pointer;
-  transition: background-color var(--lq-transition),
-              color var(--lq-transition),
-              border-color var(--lq-transition),
-              transform 0.14s ease;
 }
 
-.ctv-btn-liquid:active {
-  transform: scale(0.97);
+.hd-nav__item > span:not(.hd-nav__marca),
+.hd-nav__flecha { position: relative; }
+
+.hd-nav__item--aqui > span:not(.hd-nav__marca) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
 }
 
-/* Ghost: en la barra toma el color del header; en el cajón, el gris claro. */
-.ctv-btn-liquid--ghost {
-  color: var(--hd-fg, var(--lq-text-sub));
-  background: transparent;
+.hd-nav__item:active { opacity: 0.7; }
+.hd-acciones .hd-nav__item:hover { text-decoration: underline; text-underline-offset: 0.35em; }
+
+/* Una sola marca que viaja de una entrada a otra. */
+.hd-nav__marca {
+  position: absolute;
+  inset: 3px 0;
+  border-radius: var(--ctv-radius-sm);
+  background: var(--hd-hover);
 }
 
-.ctv-btn-liquid--ghost:hover {
-  color: var(--hd-fg, #ffffff);
-  background: var(--hd-hover, rgba(255, 255, 255, 0.08));
+.hd-nav__flecha {
+  font-size: 1rem;
+  color: var(--hd-fg-soft);
+  transition: transform 0.3s var(--ctv-ease-out);
 }
 
-/* "Calcula tu huella" */
-.ctv-btn-liquid--cta {
-  color: var(--hd-cta-fg);
-  background: var(--hd-cta-bg);
-}
+[aria-expanded='true'] > .hd-nav__flecha { transform: rotate(180deg); }
 
-.ctv-btn-liquid--cta:hover {
-  background: var(--hd-cta-hover);
-}
-
-@media (max-width: 479.98px) {
-  .ctv-btn-liquid--cta {
-    padding: 0.5rem 0.85rem;
-    font-size: 0.8rem;
-  }
-}
-
-/* Variantes del cajón móvil (fondo oscuro) */
-.ctv-btn-liquid--outline {
-  color: #ffffff;
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-.ctv-btn-liquid--outline:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.ctv-btn-liquid--primary {
-  color: #ffffff;
-  background: var(--ctv-brand-deep);
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-.ctv-btn-liquid--primary:hover {
-  background: var(--ctv-teal-800);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-/* Verde de marca sólido: #087A06 da 5,4:1 con el texto blanco. */
-.ctv-btn-liquid--glow {
-  color: #ffffff;
-  background: #087A06;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.ctv-btn-liquid--glow:hover {
-  background: #06690A;
-}
-
-.ctv-btn-liquid--full {
-  width: 100%;
-}
-
-.ctv-btn-liquid--half {
-  flex: 1;
-}
-
-/* Usuario con sesión */
-.ctv-liquid-user {
+.hd-acciones {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.8rem 0.3rem 0.35rem;
-  background: var(--hd-hover);
-  border: 1px solid var(--hd-border);
-  border-radius: var(--lq-radius-pill);
+  gap: var(--ctv-space-2);
+  margin-left: auto;
 }
 
-.ctv-liquid-user__avatar {
-  display: flex;
+.hd-solo-escritorio { display: none; }
+
+.hd-cta,
+.hd-menu {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: 12px;
-  color: #ffffff;
-  background: #1F8A4C;
-  border-radius: 50%;
+  min-height: 44px;
+  padding: 0 1.15rem;
+  border: 0;
+  border-radius: var(--ctv-radius-md);
+  font: 600 0.9375rem var(--ctv-font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
-.ctv-liquid-user__avatar--lg {
-  width: 42px;
-  height: 42px;
-  font-size: 18px;
-}
+.hd-cta { background: var(--hd-cta-bg); color: var(--hd-cta-fg); }
+.hd-cta:hover { background: var(--hd-cta-hover); }
+.hd-cta:active { opacity: 0.85; }
 
-.ctv-liquid-user__name {
-  font-size: 0.84rem;
+.hd-menu { background: var(--hd-hover); color: var(--hd-fg); }
+.hd-menu:hover { background: rgba(7, 61, 61, 0.14); }
+.hd--dark .hd-menu:hover { background: rgba(245, 248, 244, 0.24); }
+.hd-menu:active { opacity: 0.7; }
+
+.hd-cuenta {
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 1rem 0 0.4rem;
+  border-radius: var(--ctv-radius-md);
+  color: var(--hd-fg);
   font-weight: 600;
-  color: var(--hd-fg);
+  font-size: 0.9375rem;
+  text-decoration: none;
 }
 
-/* --------------------------------------------------------------------------
-   Botón del menú móvil
-   -------------------------------------------------------------------------- */
-.ctv-liquid-hamburger {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  font-size: 22px;
-  color: var(--hd-fg);
-  background: var(--hd-hover);
-  border: 1px solid var(--hd-border);
-  border-radius: var(--lq-radius-pill);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+.hd-cuenta:hover { background: var(--hd-hover); }
+
+.hd-cuenta__inicial {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ctv-accent-contrast);
+  color: #ffffff;
+  font-size: 0.875rem;
 }
 
-@media (min-width: 1024px) {
-  .ctv-liquid-hamburger {
-    display: none;
-  }
+@media (max-width: 420px) {
+  .hd-bar { gap: var(--ctv-space-2); }
+  .hd-logo__mark { width: 126px; height: 27px; }
+  .hd-cta, .hd-menu { padding: 0 0.8rem; font-size: 0.875rem; }
 }
 
-/* --------------------------------------------------------------------------
-   Mobile Drawer Liquid
-   -------------------------------------------------------------------------- */
-.ctv-liquid-drawer {
+@media (max-width: 359.98px) {
+  .hd-bar .hd-cta { display: none; }
+}
+
+/* Panel */
+.hd-panel { overflow: hidden; }
+
+.hd-panel__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 29rem);
+  gap: clamp(2rem, 5vw, 5rem);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 2.5vw, 2rem) 2.25rem;
+}
+
+.hd-panel__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-panel__link {
+  display: block;
+  padding: 1rem;
+  border-radius: var(--ctv-radius-md);
+  color: var(--ctv-brand-deep);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.hd-panel__link strong {
+  display: block;
+  font-family: var(--ctv-font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.hd-panel__link span {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ctv-ink-soft);
+}
+
+.hd-panel__link:hover { background: var(--ctv-canvas-2); }
+.hd-panel__link:active { background: #dbe8e3; }
+.hd-panel__link[aria-current] strong { text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* Ventana del panel: cada entrada muestra su propio video. */
+.hd-vista {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--ctv-radius-lg);
+  background: var(--ctv-brand-deep);
+}
+
+.hd-vista__capa { position: absolute; inset: 0; }
+.hd-vista .clip { height: 100%; }
+
+.hd-vista__texto {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0.9rem 1.15rem;
+  background: rgba(1, 33, 32, 0.86);
+  color: #CFE0DA;
+  font-size: var(--ctv-text-small);
+}
+
+.hd-vista__texto strong {
+  display: block;
+  margin-top: 0.1rem;
+  color: #ffffff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Menú del teléfono, a pantalla completa. */
+.hd-hoja {
   position: fixed;
   inset: 0;
   z-index: 1100;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.ctv-liquid-drawer--open {
-  visibility: visible;
-  pointer-events: auto;
-}
-
-.ctv-liquid-drawer__overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(2, 14, 13, 0.75);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.ctv-liquid-drawer--open .ctv-liquid-drawer__overlay {
-  opacity: 1;
-}
-
-.ctv-liquid-drawer__panel {
-  /* Sin backdrop-filter: con el fondo casi opaco no se veía y costaba en cada cuadro. */
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(88vw, 360px);
-  background: rgba(4, 24, 22, 0.98);
-  border-left: 1px solid rgba(255, 255, 255, 0.10);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  transform: translateX(100%);
-  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.8);
+  overscroll-behavior: contain;
+  background: var(--ctv-canvas);
+  visibility: hidden;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.45s var(--ctv-ease-out), visibility 0s 0.45s;
 }
 
-.ctv-liquid-drawer--open .ctv-liquid-drawer__panel {
-  transform: translateX(0);
+.hd-hoja--abierta {
+  visibility: visible;
+  clip-path: inset(0);
+  transition: clip-path 0.45s var(--ctv-ease-out), visibility 0s;
 }
 
-.ctv-liquid-drawer__top {
+.hd-hoja__top { flex-shrink: 0; justify-content: space-between; }
+
+.hd-hoja__nav { padding: 1.25rem clamp(1rem, 5vw, 2rem) 2rem; }
+
+.hd-hoja ul { margin: 0; padding: 0; list-style: none; }
+
+.hd-hoja__principal a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 1.25rem 1.25rem 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ctv-liquid-drawer__logo img {
-  height: 32px;
-  width: auto;
-}
-
-.ctv-liquid-drawer__close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  font-size: 20px;
-  cursor: pointer;
-  /* Sin "all": al animar visibility, el botón no puede recibir el foco al abrir. */
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.ctv-liquid-drawer__close:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.ctv-liquid-drawer__nav {
-  padding: 1rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.ctv-liquid-drawer__accordion {
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  overflow: hidden;
-}
-
-.ctv-liquid-drawer__accordion-header {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.85rem 1rem;
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 0.95rem;
+  min-height: 56px;
+  color: var(--ctv-brand-deep);
+  font-family: var(--ctv-font-display);
+  font-size: clamp(1.75rem, 8.4vw, 2.6rem);
   font-weight: 600;
-  cursor: pointer;
-}
-
-.ctv-liquid-drawer__accordion-chevron {
-  font-size: 1.1rem;
-  color: var(--lq-neon);
-  transition: transform 0.25s ease;
-}
-
-.ctv-liquid-drawer__accordion-chevron--rotated {
-  transform: rotate(180deg);
-}
-
-.ctv-liquid-drawer__accordion-body {
-  padding: 0 0.5rem 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.ctv-liquid-drawer__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   text-decoration: none;
-  color: #ffffff;
-  background: transparent;
-  transition: background 0.2s ease;
 }
 
-.ctv-liquid-drawer__item:hover {
-  background: rgba(255, 255, 255, 0.06);
+.hd-hoja__principal li {
+  opacity: 0;
+  transform: translateX(-32px);
 }
 
-.ctv-liquid-drawer__item-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--lq-icon-bg);
-  border: 1px solid var(--lq-icon-border);
-  color: var(--lq-neon);
+.hd-hoja--abierta .hd-hoja__principal li {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.45s ease, transform 0.55s var(--ctv-ease-out);
+  transition-delay: calc(0.1s + var(--i) * 0.05s);
+}
+
+.hd-hoja__mas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1.25rem !important;
+}
+
+.hd-hoja__mas a {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  flex-shrink: 0;
-}
-
-.ctv-liquid-drawer__item-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.ctv-liquid-drawer__item-head {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0.15rem;
-}
-
-.ctv-liquid-drawer__item-head strong {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.ctv-liquid-drawer__item-text small {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--lq-text-muted);
-  line-height: 1.3;
-}
-
-.ctv-liquid-drawer__direct-cta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  background: rgba(8, 174, 6, 0.16);
-  border: 1px solid rgba(159, 221, 174, 0.22);
-  color: #ffffff;
+  min-height: 48px;
+  color: var(--ctv-ink-soft);
+  font-size: 1.0625rem;
   text-decoration: none;
-  font-size: 0.88rem;
-  font-weight: 600;
-  margin-top: 0.25rem;
 }
 
-.ctv-liquid-drawer__footer {
+.hd-hoja nav a:active,
+.hd-hoja nav a:hover { color: var(--ctv-accent-contrast); }
+.hd-hoja nav a[aria-current] { text-decoration: underline; text-underline-offset: 0.2em; }
+
+.hd-hoja__pie {
+  display: grid;
+  gap: var(--ctv-space-3);
   margin-top: auto;
-  padding: 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  padding: 1rem clamp(1rem, 5vw, 2rem) max(1.25rem, env(safe-area-inset-bottom));
 }
 
-.ctv-liquid-drawer__user {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ctv-liquid-drawer__user-name {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: #ffffff;
-  margin: 0;
-}
-
-.ctv-liquid-drawer__user-role {
-  font-size: 0.78rem;
-  color: var(--lq-neon);
-  margin: 0;
-}
-
-.ctv-liquid-drawer__auth-row {
-  display: flex;
-  gap: 0.5rem;
-}
+.hd-hoja__cuenta { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ctv-space-3); }
+.hd-hoja__cuenta .ctv-boton { padding-inline: 0.5rem; }
 
 @media (min-width: 1024px) {
-  .ctv-liquid-drawer {
-    display: none;
-  }
+  .hd-nav { display: flex; }
+  .hd-solo-escritorio { display: inline-flex; }
+  .hd-menu, .hd-hoja { display: none; }
 }
 
-.ctv-liquid-surface :focus-visible {
-  outline: 2px solid var(--hd-focus);
+.hd :focus-visible,
+.hd-hoja :focus-visible {
+  outline: 3px solid var(--hd-fg);
   outline-offset: 2px;
 }
 
-.ctv-liquid-drawer :focus-visible {
-  outline: 2px solid var(--lq-neon);
-  outline-offset: 2px;
-}
+.hd-panel :focus-visible { outline-color: var(--ctv-accent-contrast); }
 
-.ctv-liquid-card__link:focus-visible {
-  outline: none;
-}
-
-.ctv-liquid-card__link:focus-visible .ctv-liquid-card {
-  background: rgba(14, 59, 54, 0.05);
-  box-shadow: 0 0 0 2px #0E3B36;
-}
-
-/* --------------------------------------------------------------------------
-   Accesibilidad: Reduced Motion
-   -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .ctv-liquid-surface {
-    animation: none !important;
-    transition: none !important;
-  }
-  .ctv-liquid-card,
-  .ctv-liquid-card__icon-wrap {
-    transition: none !important;
-    transform: none !important;
-  }
+  .hd,
+  .hd-velo,
+  .hd-hoja,
+  .hd-hoja .hd-hoja__principal li,
+  .hd-nav__flecha { transition: none !important; }
 }
-/* --------------------------------------------------------------------------
-   Modo demostración (DemoModeBanner)
+
+/* Modo demostración (DemoModeBanner).
    El aviso va en el flujo, arriba de todo, y este encabezado es fijo: sin esto
    lo taparía. Se baja la altura del aviso (--ctv-demo-h, la mide el banner) y
    vuelve al borde a medida que el aviso sale de la pantalla, ligado al scroll.
    Sin soporte de animation-timeline queda debajo del aviso: mejor un hueco que
-   ocultar el aviso.
-   -------------------------------------------------------------------------- */
-html[data-demo-mode] .ctv-liquid-surface {
+   ocultar el aviso. */
+html[data-demo-mode] .hd {
   top: var(--ctv-demo-h, 0px);
 }
 
@@ -791,7 +416,7 @@ html[data-demo-mode] .ctv-liquid-surface {
   @keyframes ctv-demo-header-dock {
     to { top: 0; }
   }
-  html[data-demo-mode] .ctv-liquid-surface {
+  html[data-demo-mode] .hd {
     animation: ctv-demo-header-dock auto linear both;
     animation-timeline: scroll(block root);
     animation-range: 0px var(--ctv-demo-h, 0px);
@@ -799,7 +424,7 @@ html[data-demo-mode] .ctv-liquid-surface {
   /* Va 1:1 con el scroll (es la posición, no un efecto), así que se mantiene
      aunque el usuario pida reducir el movimiento. */
   @media (prefers-reduced-motion: reduce) {
-    html[data-demo-mode] .ctv-liquid-surface {
+    html[data-demo-mode] .hd {
       animation: ctv-demo-header-dock auto linear both !important;
       animation-timeline: scroll(block root);
       animation-range: 0px var(--ctv-demo-h, 0px);

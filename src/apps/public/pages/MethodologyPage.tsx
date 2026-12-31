@@ -1,6 +1,8 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
+import ClipVivo from '../components/ClipVivo';
+import { useDarkHeaderOver } from '../hooks/useHeaderTheme';
 import Footer from '../components/Footer';
 import {
   DEFAULT_METHODOLOGY,
@@ -76,6 +78,8 @@ const MethodologyPage: React.FC = () => {
       .from('.mtp-termino', { x: (i: number) => (i % 2 ? 90 : -90), opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.12 }, 0.5);
   }, []);
 
+  useDarkHeaderOver(heroRef);
+
   const tramosRef = useGsapReveal<HTMLElement>((root) => {
     gsap.fromTo('.mtp-tramo__barra', { scaleX: 0 }, {
       scaleX: 1, ease: 'none', stagger: 0.5,
@@ -85,10 +89,11 @@ const MethodologyPage: React.FC = () => {
 
   return (
     <div className="mtp-page">
-      <Header />
+      <Header transparentAtTop />
 
       <main className="mtp-main">
         <section ref={heroRef} className="mtp-hero">
+          <ClipVivo nombre="metodologia" className="clip--fondo mtp-hero__clip" portada />
           <div className="mtp-container">
             <h1 className="mtp-title">Así calculamos la huella de tu vuelo.</h1>
             <p className="mtp-lead">
@@ -96,8 +101,8 @@ const MethodologyPage: React.FC = () => {
               Esta página y su ficha en PDF leen los mismos números que la calculadora.
             </p>
             <div className="mtp-actions">
-              <Link to="/calculadora" className="ctv-boton">Calcular un vuelo</Link>
-              <button type="button" onClick={handleDownloadPdf} disabled={downloadingPdf} className="ctv-boton ctv-boton--linea">
+              <Link to="/calculadora" className="ctv-boton ctv-boton--claro">Calcular un vuelo</Link>
+              <button type="button" onClick={handleDownloadPdf} disabled={downloadingPdf} className="ctv-boton ctv-boton--linea-clara">
                 {downloadingPdf ? 'Generando PDF…' : 'Descargar la ficha en PDF'}
               </button>
             </div>

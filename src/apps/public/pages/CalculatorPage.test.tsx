@@ -89,3 +89,13 @@ test('los anillos de factores viven en metodología', async () => {
   render(<MemoryRouter><MethodologyPage /></MemoryRouter>);
   expect(await screen.findByText('anillos')).toBeInTheDocument();
 });
+
+test.each([
+  ['?destino=MAD', 'MAD'],
+  ['?destino=XXX', 'LIM'],
+])('el enlace %s calcula hacia %s', async (busqueda, destino) => {
+  vi.mocked(estimateEmissions).mockResolvedValue(LIMA as never);
+  render(<MemoryRouter initialEntries={[`/calculadora${busqueda}`]}><CalculatorPage /></MemoryRouter>);
+  await waitFor(() =>
+    expect(estimateEmissions).toHaveBeenLastCalledWith(expect.objectContaining({ destination: destino })));
+});

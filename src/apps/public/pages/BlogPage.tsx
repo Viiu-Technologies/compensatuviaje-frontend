@@ -4,44 +4,17 @@ import {
   fetchNews,
   fetchNewsCategories,
   formatNewsDate,
+  getArticleImageUrl,
   type NewsArticle,
   type NewsCategory,
 } from '../services/newsService';
 import NewsletterSignup from '../components/NewsletterSignup';
 import Header from '../components/Header';
+import ClipVivo from '../components/ClipVivo';
 import Footer from '../components/Footer';
 import { useSeo } from '../../../shared/utils/useSeo';
 import '../components/landing/boton.css';
 import './BlogPage.css';
-
-const FALLBACK_IMAGES = [
-  '/images/blog/regulation.webp',
-  '/images/blog/logistics.webp',
-  '/images/blog/maritime.webp',
-  '/images/blog/forest.webp',
-];
-
-const CATEGORY_FALLBACK_IMAGE: Record<string, string> = {
-  regulacion: '/images/blog/regulation.webp',
-  'esg-reporting': '/images/blog/regulation.webp',
-  financiamiento: '/images/blog/regulation.webp',
-  'transporte-sostenible': '/images/blog/logistics.webp',
-  electromovilidad: '/images/blog/logistics.webp',
-  tecnologia: '/images/blog/logistics.webp',
-  combustibles: '/images/blog/maritime.webp',
-  industria: '/images/blog/maritime.webp',
-  emisiones: '/images/blog/maritime.webp',
-  'mercados-carbono': '/images/blog/forest.webp',
-  'huella-carbono': '/images/blog/forest.webp',
-  descarbonizacion: '/images/blog/forest.webp',
-};
-
-const getArticleImageUrl = (article: NewsArticle, index: number): string => {
-  if (article.image?.url) return article.image.url;
-  const matched = article.categories.find((slug) => CATEGORY_FALLBACK_IMAGE[slug]);
-  if (matched) return CATEGORY_FALLBACK_IMAGE[matched];
-  return FALLBACK_IMAGES[index % FALLBACK_IMAGES.length];
-};
 
 const ArticleMedia = ({
   article,
@@ -126,6 +99,7 @@ const BlogPage = () => {
       <Header />
       <main>
         <section className="blog-masthead">
+          <ClipVivo nombre="blog" className="blog-masthead__clip" portada />
           <h1 className="blog-masthead__title">Noticias que cambian cómo se viaja y se transporta</h1>
           <p className="blog-masthead__lead">
             Regulación, emisiones y logística en resúmenes breves. Los redactamos con IA y una persona los revisa

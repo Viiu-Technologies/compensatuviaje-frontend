@@ -1,32 +1,51 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { gsap, onRevealCleanup, useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
-import { letrasVivas, SplitText } from '../hooks/vida';
+import { enterFrom } from '../hooks/motion';
+import { rodarCifras, tituloVivo } from '../hooks/vida';
+import { useDarkHeaderOver } from '../hooks/useHeaderTheme';
 import { LEGAL, LEGAL_ROUTES, ownerLine } from '../../../shared/config/legal';
 import { subscribeToNewsletter } from '../services/newsService';
+import { POPULAR_AIRPORTS } from '../services/publicApi';
+import { haversine, kgOf } from './factorBench/model';
+import './landing/boton.css';
 import './Footer.css';
 import AppDownload from './AppDownload';
 
-// Rutas absolutas: el pie también se usa fuera de la landing. Las anclas /#… las
-// resuelve el Header.
+const entero = (valor: number) => Math.round(valor).toLocaleString('es-CL');
+const SCL = POPULAR_AIRPORTS[0];
+
+/** Huella por persona, solo ida y en económica, con la misma cuenta de la calculadora. */
+const SALIDAS = ['PUQ', 'LIM', 'GRU', 'MIA', 'MAD'].map((code) => {
+  const { city, lat, lon } = POPULAR_AIRPORTS.find((a) => a.code === code)!;
+  const km = haversine([SCL.lat!, SCL.lon!], [lat!, lon!]);
+  return { code, city, km: entero(km), kg: entero(kgOf(km, 'economy')) };
+});
+
 const SECTIONS = [
   {
-    title: 'Mide y compensa',
+    title: 'Viajeros',
     links: [
       { label: 'Calculadora de vuelos', href: '/calculadora' },
       { label: 'Proyectos', href: '/#proyectos' },
       { label: 'Verificar un certificado', href: '/#verificar' },
-      { label: 'Metodología', href: '/metodologia' },
-      { label: 'Preguntas frecuentes', href: '/#faq' },
-      { label: 'Blog', href: '/blog' },
+      { label: 'Métodos de pago', href: '/pagos' },
     ],
   },
   {
-    title: 'Trabaja con nosotros',
+    title: 'Organizaciones',
     links: [
       { label: 'Empresas', href: '/#empresas' },
       { label: 'Aliados', href: '/aliados' },
       { label: 'Prensa', href: `mailto:${LEGAL.emails.contact}?subject=Prensa` },
+    ],
+  },
+  {
+    title: 'Ayuda',
+    links: [
+      { label: 'Metodología', href: '/metodologia' },
+      { label: 'Preguntas frecuentes', href: '/#faq' },
+      { label: 'Blog', href: '/blog' },
       { label: 'Contacto', href: '/contacto' },
       { label: 'Soporte', href: '/soporte' },
     ],
@@ -42,11 +61,7 @@ const LEGALES = [
 ];
 
 interface FooterProps {
-  /**
-   * Telón: la sección anterior termina en un borde redondeado y, al subir, deja
-   * ver el pie, que llega desde atrás. Solo donde la sección anterior tiene el
-   * fondo claro de la página (la landing).
-   */
+  /** Telón: la sección anterior se levanta y deja ver el pie. Solo si su fondo es el claro de la página. */
   curtain?: boolean;
 }
 
@@ -56,8 +71,6 @@ const Footer = ({ curtain = false }: FooterProps) => {
   const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
 
-  // Misma lista que el boletín del blog: doble opt-in, el backend solo envía
-  // el correo de confirmación.
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
@@ -69,29 +82,22 @@ const Footer = ({ curtain = false }: FooterProps) => {
   };
 
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
-    const tl = sectionTimeline(root);
-    // Las letras del cierre caen y rebotan; después el puntero las empuja.
-    const titulo = root.querySelector<HTMLElement>('.ft-display');
-    if (titulo) {
-      const { chars } = SplitText.create(titulo, { type: 'words,chars' });
-      let soltar = () => {};
-      onRevealCleanup(() => soltar());
-      tl.from(chars, {
-        y: () => gsap.utils.random(-320, -120),
-        rotation: () => gsap.utils.random(-90, 90),
-        autoAlpha: 0, duration: 1.2, ease: 'bounce.out', stagger: { amount: 0.8, from: 'random' },
-        onComplete: () => {
-          soltar();
-          soltar = letrasVivas(titulo, chars as HTMLElement[], true);
-        },
-      }, 0);
-    }
-    if (root.querySelector('.ft-newsletter')) tl.from('.ft-newsletter', { y: 12, opacity: 0 }, 0.15);
-    tl.from('.ft-col', { y: 10, opacity: 0, stagger: 0.05 }, 0.2);
-    tl.from('.ft-bottom > *', { y: 8, autoAlpha: 0, stagger: 0.05, duration: 0.4 }, 0.3);
+    const tl = sectionTimeline(root)
+      .add(tituloVivo(root, '.ft-title'), 0)
+      .add(enterFrom('.ft-salidas__copy > :not(.ft-title)', 'left', { stagger: 0.08 }), 0.2)
+      .add(enterFrom('.ft-salida', 'right', { x: 140, stagger: 0.07 }), 0.1);
+    root.querySelectorAll<HTMLElement>('.ft-salida__kg b').forEach((cifra, i) => {
+      const { giro, devolver } = rodarCifras(cifra);
+      onRevealCleanup(devolver);
+      tl.add(giro, 0.25 + i * 0.07);
+    });
 
-    // Telón: el contenido sube más lento que la página mientras el pie entra,
-    // como si la sección anterior se levantara y lo dejara al descubierto.
+    const marca = root.querySelector('.ft-marca');
+    gsap.fromTo('.ft-marca__nombre', { yPercent: 55, backgroundPosition: '50% 100%' }, {
+      yPercent: 0, backgroundPosition: '50% 25%', ease: 'none',
+      scrollTrigger: { trigger: marca, start: 'top bottom', end: 'bottom bottom', scrub: 0.5 },
+    });
+
     if (curtain) {
       gsap.fromTo(
         '.ft-footer-container',
@@ -100,6 +106,21 @@ const Footer = ({ curtain = false }: FooterProps) => {
       );
     }
   }, [curtain]);
+  useDarkHeaderOver(scopeRef);
+
+  // La foto de las letras se descarga solo si alguien se acerca al final.
+  const [conFoto, setConFoto] = useState(false);
+  useEffect(() => {
+    const el = scopeRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([aviso]) => {
+      if (!aviso.isIntersecting) return;
+      setConFoto(true);
+      io.disconnect();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [scopeRef]);
 
   // El blog ya trae su propio formulario del boletín.
   const enBlog = useLocation().pathname.startsWith('/blog');
@@ -108,111 +129,99 @@ const Footer = ({ curtain = false }: FooterProps) => {
     <footer ref={scopeRef} className={`ft-footer ${curtain ? 'ft-footer--curtain' : ''}`}>
       {curtain && <div className="ft-curtain" aria-hidden="true" />}
       <div className="ft-footer-container">
+        <section className="ft-salidas" aria-labelledby="ft-title">
+          <div className="ft-salidas__copy">
+            <h2 id="ft-title" className="ft-title">¿A dónde vuelas ahora?</h2>
+            <p>Huella por persona desde Santiago, solo ida y en clase económica. Elige un destino y ajusta tu viaje.</p>
+            <Link to="/calculadora" className="ctv-boton ctv-boton--claro">Calcular otra ruta</Link>
+          </div>
+          <ul className="ft-salidas__lista">
+            {SALIDAS.map(({ code, city, km, kg }) => (
+              <li key={code} className="ft-salida">
+                <Link to={`/calculadora?destino=${code}`} aria-label={`${city}: ${km} km, ${kg} kg de CO₂e. Calcular`}>
+                  <span className="ft-salida__ciudad">{city}</span>
+                  <span className="ft-salida__km">{km} km</span>
+                  <span className="ft-salida__kg"><b>{kg}</b> kg CO₂e</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <div className="ft-display-block">
-          <h2 className="ft-display">
-            <span className="hero-line"><span className="hero-line__inner">La sostenibilidad</span></span>
-            <span className="hero-line"><span className="hero-line__inner">es posible.</span></span>
-          </h2>
-
-          <Link to="/calculadora" className="ft-display-cta" data-magnetic>
-            Calcula tu huella
-          </Link>
-        </div>
-
-        {!enBlog && <div className="ft-newsletter">
-          <h3 className="ft-newsletter__title">Recibe novedades de sostenibilidad en tu correo.</h3>
-
-          <div className="ft-newsletter__row">
-            {status === 'done' ? (
-              <p className="ft-newsletter__msg" role="status">{message}</p>
+        <div className="ft-mapa">
+          <div className="ft-mapa__marca">
+            {enBlog ? (
+              <p className="ft-tagline">Mide la huella de tus viajes y compénsala con proyectos ambientales evaluados.</p>
             ) : (
-            <form onSubmit={handleSubscribe}>
-              <label htmlFor="ft-correo" className="ft-newsletter__label">Correo electrónico</label>
-              <div className="ft-newsletter__form">
-              <input
-                id="ft-correo"
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="nombre@correo.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="ft-newsletter__input"
-                disabled={status === 'sending'}
-              />
-              <button type="submit" className="ft-newsletter__btn" disabled={status === 'sending'}>
-                {status === 'sending' ? 'Enviando…' : 'Suscribirme'}
-              </button>
-              </div>
-            </form>
+              <>
+                <h3 className="ft-boletin__title">Las noticias de la semana, en tu correo</h3>
+                {status === 'done' ? (
+                  <p className="ft-boletin__msg" role="status">{message}</p>
+                ) : (
+                  <form onSubmit={handleSubscribe}>
+                    <label htmlFor="ft-correo">Correo electrónico</label>
+                    <div className="ft-boletin__form">
+                      <input
+                        id="ft-correo"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        placeholder="nombre@correo.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={status === 'sending'}
+                      />
+                      <button type="submit" className="ctv-boton ctv-boton--claro" disabled={status === 'sending'}>
+                        {status === 'sending' ? 'Enviando…' : 'Suscribirme'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+                {status === 'error' && <p className="ft-boletin__msg ft-boletin__msg--error" role="alert">{message}</p>}
+                <p className="ft-boletin__legal">
+                  Te enviaremos un correo para confirmar. Puedes darte de baja cuando quieras.
+                  Lee la <Link to={LEGAL_ROUTES.privacy}>política de privacidad</Link>.
+                </p>
+              </>
             )}
-            {status === 'error' && <p className="ft-newsletter__msg ft-newsletter__msg--error" role="alert">{message}</p>}
-            <p className="ft-newsletter__legal">
-              Te enviaremos un correo para confirmar. Puedes darte de baja cuando quieras.
-              Lee la <Link to={LEGAL_ROUTES.privacy}>política de privacidad</Link>.
-            </p>
-          </div>
-        </div>}
-
-        <div className="ft-esg-banner">
-          <div className="ft-esg-banner__copy">
-            <h3 className="ft-esg-banner__title">¿Tienes un proyecto de sostenibilidad?</h3>
-            <p className="ft-esg-banner__text">
-              Postúlalo por correo con su ficha técnica. Si lo aprobamos, personas y empresas podrán compensar en él.
-            </p>
-          </div>
-          <a href={`mailto:${LEGAL.emails.contact}?subject=Postulacion%20Proyecto%20ESG`} className="ft-esg-banner__btn">
-            Postular un proyecto
-          </a>
-        </div>
-
-        <div className="ft-cols">
-          <div className="ft-col ft-col--brand">
-            <img
-              src="/images/brand/logo-horizontal-white.svg"
-              alt="CompensaTuViaje"
-              className="ft-logo"
-              width={1117}
-              height={240}
-            />
-            <p className="ft-tagline">
-              Mide la huella de tus viajes y compénsala con proyectos ambientales
-              evaluados.
-            </p>
             <AppDownload variant="compact" />
           </div>
 
-          {SECTIONS.map((section) => (
-            <div key={section.title} className="ft-col">
-              <h4 className="ft-col__title">{section.title}</h4>
-              <ul className="ft-col__list">
-                {section.links.map((link) => (
-                  <li key={link.label}>
-                    {link.href.startsWith('/') ? (
-                      <Link to={link.href} className="ft-col__link">{link.label}</Link>
-                    ) : (
-                      <a href={link.href} className="ft-col__link">{link.label}</a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <nav className="ft-cols" aria-label="Pie de página">
+            {SECTIONS.map((section) => (
+              <div key={section.title} className="ft-col">
+                <h3 className="ft-col__title">{section.title}</h3>
+                <ul>
+                  {section.links.map((link) => (
+                    <li key={link.label}>
+                      {link.href.startsWith('/') ? (
+                        <Link to={link.href} className="ft-link">{link.label}</Link>
+                      ) : (
+                        <a href={link.href} className="ft-link">{link.label}</a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
-
-        <ul className="ft-legales" aria-label="Información legal">
-          {LEGALES.map(({ label, href }) => (
-            <li key={href}><Link to={href} className="ft-col__link">{label}</Link></li>
-          ))}
-        </ul>
 
         <div className="ft-bottom">
-          <p className="ft-bottom__copy">
+          <ul aria-label="Información legal">
+            {LEGALES.map(({ label, href }) => (
+              <li key={href}><Link to={href} className="ft-link">{label}</Link></li>
+            ))}
+          </ul>
+          <p>
             © {year} CompensaTuViaje. Todos los derechos reservados.
+            {ownerLine() && <> {ownerLine().replace(/ · /g, ', ')}.</>}
           </p>
-          {ownerLine() && <p className="ft-bottom__legal">{ownerLine()}</p>}
         </div>
+      </div>
+
+      <div className="ft-marca" aria-hidden="true">
+        <span className={`ft-marca__nombre${conFoto ? ' ft-marca__nombre--foto' : ''}`}>compensatuviaje</span>
       </div>
     </footer>
   );

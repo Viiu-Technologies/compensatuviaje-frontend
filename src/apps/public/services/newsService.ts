@@ -149,3 +149,33 @@ export const formatNewsDate = (iso: string | null): string => {
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
 };
+
+// Fotos propias para las notas que llegan sin imagen.
+const FALLBACK_IMAGES = [
+  '/images/blog/regulation.webp',
+  '/images/blog/logistics.webp',
+  '/images/blog/maritime.webp',
+  '/images/blog/forest.webp',
+];
+
+const CATEGORY_FALLBACK_IMAGE: Record<string, string> = {
+  regulacion: '/images/blog/regulation.webp',
+  'esg-reporting': '/images/blog/regulation.webp',
+  financiamiento: '/images/blog/regulation.webp',
+  'transporte-sostenible': '/images/blog/logistics.webp',
+  electromovilidad: '/images/blog/logistics.webp',
+  tecnologia: '/images/blog/logistics.webp',
+  combustibles: '/images/blog/maritime.webp',
+  industria: '/images/blog/maritime.webp',
+  emisiones: '/images/blog/maritime.webp',
+  'mercados-carbono': '/images/blog/forest.webp',
+  'huella-carbono': '/images/blog/forest.webp',
+  descarbonizacion: '/images/blog/forest.webp',
+};
+
+export const getArticleImageUrl = (article: NewsArticle, index: number): string => {
+  if (article.image?.url) return article.image.url;
+  const matched = article.categories.find((slug) => CATEGORY_FALLBACK_IMAGE[slug]);
+  if (matched) return CATEGORY_FALLBACK_IMAGE[matched];
+  return FALLBACK_IMAGES[index % FALLBACK_IMAGES.length];
+};

@@ -5,6 +5,7 @@ import { gsap, onRevealCleanup, useGsapReveal, sectionTimeline } from '../hooks/
 import { enterFrom } from '../hooks/motion';
 import { rodarCifras, tituloVivo } from '../hooks/vida';
 import { boletoDe, useFlight } from './howItWorks/flight';
+import ClipVivo from './ClipVivo';
 import ClampText from './landing/ClampText';
 import './EnterpriseSuite.css';
 
@@ -68,6 +69,7 @@ export const EnterpriseSuite: React.FC = () => {
   return (
     <section ref={scopeRef} className="es-section" id="empresas" aria-label="Soluciones corporativas de compensación para empresas">
       <div className="es-container">
+        <ClipVivo nombre="empresas" className="es-clip" />
         <div className="es-grid">
           <div className="es-content">
             <h2 className="es-title">

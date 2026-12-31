@@ -229,3 +229,9 @@
     flex: 1 1 100%;
   }
 }
+
+.es-clip {
+  height: clamp(220px, 38vw, 460px);
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  border-radius: var(--ctv-radius-xl);
+}

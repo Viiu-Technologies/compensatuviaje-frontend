@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
+import ClipVivo from '../components/ClipVivo';
+import { useDarkHeaderOver } from '../hooks/useHeaderTheme';
 import Footer from '../components/Footer';
 import { gsap, onRevealCleanup, sectionTimeline, useGsapReveal } from '../hooks/useGsapReveal';
 import { enterFrom, parallax } from '../hooks/motion';
@@ -76,11 +78,13 @@ const PartnersGuidePage = () => {
       .add(tituloVivo(root, '.pg-hero__title'), 0)
       .add(enterFrom('.pg-hero__lead', 'left', { x: -60 }), 0.3)
       .add(enterFrom('.pg-hero__actions', 'left', { x: -60 }), 0.45);
-    gsap.fromTo('.pg-hero__foto img', { scale: 1.12 }, {
+    gsap.fromTo('.pg-hero__foto .clip', { scale: 1.12 }, {
       scale: 1, yPercent: 6, ease: 'none',
       scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true },
     });
   }, []);
+
+  useDarkHeaderOver(heroRef);
 
   const tiposRef = useGsapReveal<HTMLElement>((root) => {
     sectionTimeline(root)
@@ -110,7 +114,7 @@ const PartnersGuidePage = () => {
 
   return (
     <div className="pg-page">
-      <Header />
+      <Header transparentAtTop />
       <main>
         <section ref={heroRef} className="pg-hero">
           <div className="pg-hero__copy">
@@ -125,7 +129,7 @@ const PartnersGuidePage = () => {
             </div>
           </div>
           <div className="pg-hero__foto">
-            <img src="/images/realistic_forest_canopy.webp" alt="" width={1024} height={1024} fetchPriority="high" />
+            <ClipVivo nombre="aliados" portada />
           </div>
         </section>
 

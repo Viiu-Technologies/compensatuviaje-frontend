@@ -59,7 +59,7 @@
   overflow: hidden;
 }
 
-.pg-hero__foto img {
+.pg-hero__foto .clip {
   display: block;
   width: 100%;
   height: 100%;
@@ -83,7 +83,7 @@
     clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
   }
 
-  .pg-hero__foto img {
+  .pg-hero__foto .clip {
     position: absolute;
     inset: 0;
   }
@@ -372,4 +372,20 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-pasos__cuenta span { animation: none; }
   .pg-paso__num { transition: none; }
+}
+
+/* El header transparente pasa sobre la foto, que arriba es clara. */
+.pg-hero__foto { position: relative; }
+
+.pg-hero__foto::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 150px;
+  background: linear-gradient(rgba(1, 33, 32, 0.88) 45%, transparent);
+  pointer-events: none;
+}
+
+@media (max-width: 899.98px) {
+  .pg-hero__foto::after { display: none; }
 }

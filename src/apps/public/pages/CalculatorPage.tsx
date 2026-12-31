@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Header from '../components/Header';
+import ClipVivo from '../components/ClipVivo';
 import Footer from '../components/Footer';
 import QuickFlightCalculator, { type CabinCode } from '../components/QuickFlightCalculator';
 import Boleto from '../components/viaje/Boleto';
 import { flightFromEstimate, fmt, setFlight } from '../components/howItWorks/flight';
-import type { EstimateResponse } from '../services/publicApi';
+import { POPULAR_AIRPORTS, type EstimateResponse } from '../services/publicApi';
 import './CalculatorPage.css';
 import { useSeo } from '../../../shared/utils/useSeo';
 import { PUBLIC_SEO } from '../../../shared/config/publicSeo';
@@ -19,9 +20,13 @@ import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 const CalculatorPage: React.FC = () => {
   const [emissions, setEmissions] = useState<EstimateResponse['emissions']>();
 
+  // Los destinos del pie de página llegan con ?destino=MAD.
+  const pedido = useSearchParams()[0].get('destino')?.toUpperCase();
+  const destino = POPULAR_AIRPORTS.some((a) => a.code === pedido && a.code !== 'SCL') ? pedido : undefined;
+
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, []);
+  }, [destino]);
 
   useSeo(PUBLIC_SEO['/calculadora']);
   useForceLightTheme();
@@ -38,11 +43,12 @@ const CalculatorPage: React.FC = () => {
 
   return (
     <div className="calcp">
-      <Header />
+      <Header transparentAtTop />
+      <ClipVivo nombre="calculadora" className="clip--fondo calcp-cielo" portada />
 
       <main className="calcp-main">
         <h1 className="calcp-titulo">¿Cuánto emite tu vuelo?</h1>
-        <QuickFlightCalculator variant="barra" onEstimate={handleEstimate} onError={handleError} />
+        <QuickFlightCalculator key={destino} initialDestination={destino} variant="barra" onEstimate={handleEstimate} onError={handleError} />
         <Boleto animado="cifra" />
 
         <details className="calcp-detalle">

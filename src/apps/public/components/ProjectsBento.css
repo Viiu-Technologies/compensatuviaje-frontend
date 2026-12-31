@@ -576,3 +576,31 @@
     overflow: hidden;
   }
 }
+
+.pb-clip { margin: var(--ctv-space-5) 0 0; }
+
+.pb-clip .clip {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--ctv-radius-lg);
+}
+
+.pb-clip figcaption {
+  margin-top: var(--ctv-space-2);
+  font-size: var(--ctv-text-small);
+  color: var(--ctv-ink-mute);
+}
+
+/* La sección fija mide una pantalla: si es baja, el video cede su lugar. */
+@media (max-height: 779.98px) {
+  .pb-section--rail .pb-clip { display: none; }
+}
+
+@media (min-width: 1024px) {
+  .pb-section:not(.pb-section--rail) .pb-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: center;
+    max-width: none;
+  }
+}

@@ -210,3 +210,28 @@
   color: var(--ctv-brand);
   transform: translateY(-2px);
 }
+
+.cp-main {
+  position: relative;
+  isolation: isolate;
+  background: var(--ctv-teal-950);
+}
+
+.cp-clip::after {
+  content: '';
+  background: rgba(1, 33, 32, 0.68);
+}
+
+.cp-main .contact-title { color: #ffffff; }
+.cp-main .contact-lede,
+.cp-main .contact-ayuda,
+.cp-main .contact-correo span { color: #DCE9E5; }
+.cp-main .contact-intro .ctv-enlace { color: #ffffff; }
+.cp-main .contact-intro .ctv-enlace:hover { color: var(--ctv-brand-bright); }
+.cp-main .contact-intro .ctv-enlace:focus-visible { outline-color: var(--ctv-brand-bright); }
+
+@media (max-width: 959.98px) {
+  .cp-clip { bottom: auto; height: 760px; }
+  .cp-clip::after { background: linear-gradient(rgba(1, 33, 32, 0.68) 60%, var(--ctv-teal-950)); }
+  .cp-clip .clip__pausa { top: 84px; bottom: auto; }
+}

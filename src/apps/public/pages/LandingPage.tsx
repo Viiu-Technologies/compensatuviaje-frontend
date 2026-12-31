@@ -52,13 +52,13 @@ const LandingPage: React.FC = () => {
         <CintaDestinos />
         {/* Lo demás se monta al acercarse (DeferredSection). Altos reservados
             medidos en móvil (390), tablet (768) y escritorio (1440). */}
-        <DeferredSection id="proyectos" heights={[1985, 1666, 1780]}>
+        <DeferredSection id="proyectos" heights={[2240, 2120, 1840]}>
           <ProjectsBento />
         </DeferredSection>
         <DeferredSection id="verificar" heights={[680, 1090, 625]}>
           <CertificateSearch />
         </DeferredSection>
-        <DeferredSection id="empresas" heights={[1304, 1113, 772]}>
+        <DeferredSection id="empresas" heights={[1564, 1475, 1296]}>
           <EnterpriseSuite />
         </DeferredSection>
         <DeferredSection id="app" heights={[520, 440, 400]}>

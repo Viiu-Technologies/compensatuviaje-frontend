@@ -499,3 +499,28 @@
   gap: var(--ctv-space-3);
   margin-top: var(--ctv-space-8);
 }
+
+.blog-masthead__clip {
+  height: clamp(200px, 34vw, 300px);
+  margin: 0 0 var(--ctv-space-8);
+  border-radius: var(--ctv-radius-lg);
+}
+
+/* En pantallas anchas, el puerto ocupa la esquina hasta el borde. */
+@media (min-width: 960px) {
+  .blog-masthead {
+    position: relative;
+    min-height: min(560px, 74vh);
+    padding-right: 41%;
+  }
+
+  .blog-masthead__clip {
+    position: absolute;
+    top: 0;
+    right: calc((min(100vw, var(--ctv-page-max)) - 100vw) / 2);
+    width: calc(37% + (100vw - min(100vw, var(--ctv-page-max))) / 2);
+    height: 100%;
+    margin: 0;
+    border-radius: 0 0 0 40px;
+  }
+}

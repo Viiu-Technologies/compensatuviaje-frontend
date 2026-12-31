@@ -14,7 +14,10 @@
 }
 
 .mtp-hero {
-  padding: clamp(7rem, 12vw, 9rem) 0 clamp(3rem, 7vw, 5rem);
+  position: relative;
+  isolation: isolate;
+  background: var(--ctv-teal-950);
+  padding: clamp(7rem, 12vw, 9rem) 0 6rem;
 }
 
 .mtp-title {
@@ -25,7 +28,7 @@
   font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.02em;
-  color: var(--ctv-brand-deep);
+  color: #ffffff;
   text-wrap: balance;
 }
 
@@ -34,7 +37,7 @@
   margin: 0 0 var(--ctv-space-6);
   font-size: var(--ctv-text-body-lg);
   line-height: 1.6;
-  color: var(--ctv-ink-soft);
+  color: #DCE9E5;
 }
 
 .mtp-actions {
@@ -296,4 +299,18 @@
   footer { display: none !important; }
 
   .mtp-hero { padding-top: 0; }
+}
+
+/* Oscurece el lado del texto: el horizonte es claro. */
+.mtp-hero__clip::after {
+  content: '';
+  background: linear-gradient(90deg, rgba(1, 33, 32, 0.72), rgba(1, 33, 32, 0.12) 75%);
+}
+
+@media print {
+  .mtp-hero__clip { display: none; }
+}
+
+@media (max-width: 767.98px) {
+  .mtp-hero__clip::after { background: rgba(1, 33, 32, 0.5); }
 }

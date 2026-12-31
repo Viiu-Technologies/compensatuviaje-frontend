@@ -46,6 +46,8 @@ const EcoWatermarkLeaf: React.FC<{ className?: string }> = ({ className = '' }) 
 export type CabinCode = 'economy' | 'premium_economy' | 'business' | 'first';
 
 export interface QuickFlightCalculatorProps {
+  /** Código IATA con el que parte el destino; tiene que estar en POPULAR_AIRPORTS. */
+  initialDestination?: string;
   onCompensationSelect?: (data: EstimateResponse) => void;
   /** Avisa cada cálculo exitoso. La página /calculadora lo usa para mostrar
    *  la versión de la metodología que devolvió el backend; el hero, para que
@@ -70,6 +72,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
   onError,
   variant = 'default',
   onFly,
+  initialDestination = 'LIM',
 }) => {
   const barra = variant === 'barra';
   const compact = variant !== 'default';
@@ -82,7 +85,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
   onErrorRef.current = onError;
 
   const [origin, setOrigin] = useState('SCL');
-  const [destination, setDestination] = useState('LIM');
+  const [destination, setDestination] = useState(initialDestination);
   const [cabinCode, setCabinCode] = useState<CabinCode>('economy');
   const [passengers, setPassengers] = useState(1);
   const [roundTrip, setRoundTrip] = useState(false);
