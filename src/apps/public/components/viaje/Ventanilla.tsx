@@ -65,6 +65,8 @@ const Ventanilla = () => {
     setFlight(flightFromEstimate(data, request.cabinCode));
     calculadoraLista.current();
   }, []);
+  // Vuelve al vuelo de ejemplo, que se muestra como tal.
+  const alFallar = useCallback(() => setFlight(null), []);
 
   useEffect(
     () =>
@@ -78,7 +80,8 @@ const Ventanilla = () => {
     const pista = seccion.current;
     if (!pista || !escena.current || !lectura.current) return;
     if (!fija) {
-      scrollToY(lectura.current.getBoundingClientRect().top + window.scrollY - HEADER_HEIGHT);
+      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollToY(lectura.current.getBoundingClientRect().top + window.scrollY - HEADER_HEIGHT, quieto ? 'auto' : 'smooth');
       return;
     }
     const y = pista.getBoundingClientRect().top + window.scrollY + (pista.offsetHeight - escena.current.offsetHeight) * LLEGADA;
@@ -301,7 +304,7 @@ const Ventanilla = () => {
               </span>
             ))}
           </h1>
-          <QuickFlightCalculator variant="compact" onEstimate={alCalcular} onFly={volar} />
+          <QuickFlightCalculator variant="compact" onEstimate={alCalcular} onError={alFallar} onFly={volar} />
         </div>
 
         {fija && (
@@ -323,7 +326,8 @@ const Ventanilla = () => {
               {vuelo.example && ' (ejemplo)'}
             </p>
             <p className="vt-kg">
-              <span ref={cifra}>{entero(vuelo.kg)}</span>
+              {/* La clave recrea el texto al salir del modo fijado: el conteo lo escribe el ciclo, no React. */}
+              <span key={String(fija)} ref={cifra}>{entero(vuelo.kg)}</span>
               {' '}
               <small>kg CO₂e</small>
             </p>

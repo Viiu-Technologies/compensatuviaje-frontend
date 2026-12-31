@@ -788,6 +788,27 @@
   box-shadow: none;
 }
 
+/* La lista de aeropuertos sale de la tarjeta y ocupa el ancho de las dos casillas. */
+.qfc-card--compact {
+  overflow: visible;
+}
+
+.qfc-card--compact .ap-card {
+  position: static;
+}
+
+.qfc-card--compact .ap-popover {
+  max-height: min(22rem, 42vh);
+}
+
+/* En la ventanilla, en el celular, debajo no hay lugar: se abre hacia arriba. */
+@media (max-width: 800px) {
+  .qfc-card--compact:not(.qfc-card--barra) .ap-popover {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+  }
+}
+
 .qfc-card--compact .qfc-header {
   flex-wrap: nowrap;
   gap: var(--ctv-space-3);
@@ -816,6 +837,7 @@
 .qfc-card--compact .qfc-route-section {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--ctv-space-2);
+  align-items: stretch;
   margin-bottom: var(--ctv-space-2);
 }
 
@@ -874,8 +896,8 @@
   font-family: var(--ctv-font-display);
   font-size: 1.15rem;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  white-space: normal;
   color: var(--ctv-brand-deep);
 }
 
@@ -1100,7 +1122,6 @@
 
 .qfc-card--barra .qfc-route-section {
   grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
-  align-items: center;
 }
 
 .qfc-card--barra .qfc-swap-container {
@@ -1148,13 +1169,13 @@
   margin: var(--ctv-space-3) 0 0;
 }
 
-/* En el celular el código sobra aquí: el boleto de abajo lo muestra en grande. */
+/* En el celular el código sobra: el nombre necesita el ancho y el boleto lo muestra en grande. */
 @media (max-width: 800px) {
-  .qfc-card--barra .qfc-airport-code {
+  .qfc-card--compact .qfc-airport-code {
     display: none;
   }
 
-  .qfc-card--barra .qfc-airport-visual {
+  .qfc-card--compact .qfc-airport-visual {
     justify-content: flex-end;
   }
 

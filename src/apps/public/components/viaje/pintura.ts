@@ -16,7 +16,9 @@ export interface Marco {
 
 const caja = (c: CanvasRenderingContext2D, m: Marco, r: number) => {
   c.beginPath();
-  c.roundRect(m.x, m.y, m.w, m.h, Math.min(r, m.w / 2, m.h / 2));
+  // Safari anterior a 16 no tiene roundRect.
+  if (c.roundRect) c.roundRect(m.x, m.y, m.w, m.h, Math.min(r, m.w / 2, m.h / 2));
+  else c.rect(m.x, m.y, m.w, m.h);
 };
 
 let nubeLista: HTMLCanvasElement | null = null;

@@ -184,7 +184,7 @@ export const AirportPicker: React.FC<AirportPickerProps> = ({ label, icon, value
 
           {!isSearching && <p className="ap-hint">Destinos frecuentes</p>}
 
-          <ul id={listId} role="listbox" className="ap-list" aria-label={`Aeropuertos de ${label.toLowerCase()}`}>
+          <ul id={listId} role="listbox" className="ap-list" data-lenis-prevent aria-label={`Aeropuertos de ${label.toLowerCase()}`}>
             {!loading && options.map((a, i) => (
               <li
                 key={a.code}

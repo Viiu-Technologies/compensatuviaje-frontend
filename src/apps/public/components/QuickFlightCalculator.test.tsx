@@ -35,3 +35,22 @@ test('sin conexión se explica el error y no se puede volar', async () => {
   expect(await screen.findByRole('alert')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Volar esta ruta' })).toBeDisabled();
 });
+
+test('si un cálculo falla no queda en pantalla el vuelo anterior', async () => {
+  const onError = vi.fn();
+  vi.mocked(estimateEmissions).mockResolvedValueOnce(respuesta(309) as never).mockRejectedValueOnce(new Error('sin red'));
+  render(<MemoryRouter><QuickFlightCalculator variant="compact" onFly={() => {}} onError={onError} /></MemoryRouter>);
+  expect(await screen.findByText('309')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('radio', { name: 'Ida y vuelta' }));
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(screen.queryByText('309')).toBeNull();
+  expect(onError).toHaveBeenCalledTimes(1);
+});
+
+test('mientras calcula no se puede volar', async () => {
+  vi.mocked(estimateEmissions).mockResolvedValueOnce(respuesta(309) as never).mockReturnValueOnce(new Promise(() => {}));
+  montar();
+  await screen.findByText('309');
+  fireEvent.click(screen.getByRole('radio', { name: 'Ida y vuelta' }));
+  expect(screen.getByRole('button', { name: 'Volar esta ruta' })).toBeDisabled();
+});

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { boletoDe, compensationUrl, flightKey, fmt, useFlight } from '../howItWorks/flight';
 import { frena, mezcla, pesoDeKg, suave, tramo } from './escenas';
 import { FIJA } from './fija';
-import { useAvance } from './useAvance';
+import { useAnclaDeEscena, useAvance } from './useAvance';
 import { useMedia } from './useMedia';
 import './Boleto.css';
 
@@ -36,6 +36,7 @@ const Boleto = ({ animado = false, id }: Props) => {
     if (cifra.current) cifra.current.textContent = fmt.kgNumber(kg);
   };
 
+  useAnclaDeEscena(seccion, fija, id);
   useAvance(seccion, fija, flightKey(vuelo), (q) => {
     const el = seccion.current;
     if (!el || animado !== 'scroll') return;

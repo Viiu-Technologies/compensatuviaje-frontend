@@ -4,7 +4,7 @@ import { useDarkHeaderOver } from '../../hooks/useHeaderTheme';
 import { cuantosDibujar, dibujarArboleda } from './arbol';
 import { frena, tramo } from './escenas';
 import { FIJA } from './fija';
-import { useAvance } from './useAvance';
+import { useAnclaDeEscena, useAvance } from './useAvance';
 import { useMedia } from './useMedia';
 import './Arboleda.css';
 
@@ -27,6 +27,7 @@ const Escena = ({ arboles, clave }: { arboles: number; clave: string }) => {
 
   const dibujados = cuantosDibujar(arboles, chica ? 390 : 1440);
 
+  useAnclaDeEscena(seccion, fija, 'entorno-verde');
   useAvance(seccion, fija, `${clave}|${dibujados}`, (q) => {
     const llega = (a: number, b: number) => 100 * (1 - frena(tramo(q, a, b)));
     if (primera.current) primera.current.style.transform = `translateX(${-llega(0, 0.22)}vw)`;

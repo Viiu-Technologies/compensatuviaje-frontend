@@ -1,5 +1,25 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { registerSectionScroller, scrollToY } from '../../hooks/smoothScroll';
 import { limitar } from './escenas';
+
+/** Avance al que llega un enlace a la escena: con sus piezas ya en su lugar. */
+const LLEGADA_ANCLA = 0.9;
+
+/**
+ * En una escena fijada, el comienzo está vacío porque las piezas todavía no
+ * llegan. Un enlace a `id` lleva al punto donde ya se puede leer.
+ */
+export function useAnclaDeEscena(seccion: RefObject<HTMLElement | null>, activa: boolean, id?: string) {
+  useEffect(() => {
+    if (!activa || !id) return;
+    return registerSectionScroller(id, (behavior) => {
+      const el = seccion.current;
+      if (!el) return;
+      const recorrido = Math.max(0, el.offsetHeight - window.innerHeight);
+      scrollToY(el.getBoundingClientRect().top + window.scrollY + recorrido * LLEGADA_ANCLA, behavior);
+    });
+  }, [seccion, activa, id]);
+}
 
 /**
  * Llama a `pintar(q)` con el avance (0 a 1) de una sección fijada, solo

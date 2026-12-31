@@ -31,13 +31,18 @@ const CalculatorPage: React.FC = () => {
     setFlight(flightFromEstimate(res, request.cabinCode));
   };
 
+  const handleError = () => {
+    setEmissions(undefined);
+    setFlight(null);
+  };
+
   return (
     <div className="calcp">
       <Header />
 
       <main className="calcp-main">
         <h1 className="calcp-titulo">¿Cuánto emite tu vuelo?</h1>
-        <QuickFlightCalculator variant="barra" onEstimate={handleEstimate} />
+        <QuickFlightCalculator variant="barra" onEstimate={handleEstimate} onError={handleError} />
         <Boleto animado="cifra" />
 
         <details className="calcp-detalle">

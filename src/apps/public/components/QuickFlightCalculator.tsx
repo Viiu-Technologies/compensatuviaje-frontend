@@ -52,6 +52,9 @@ export interface QuickFlightCalculatorProps {
    *  "Cómo funciona" cuente el mismo vuelo. `cabinCode` va aparte porque la
    *  respuesta no lo incluye. */
   onEstimate?: (data: EstimateResponse, request: { cabinCode: CabinCode }) => void;
+  /** Avisa que el último cálculo falló: quien muestre el vuelo debe dejar de
+   *  presentarlo como el de la persona. */
+  onError?: () => void;
   /** `compact`: card angosta para ir junto a un titular (la ventanilla del
    *  inicio). `barra`: solo los controles, a todo el ancho; el resultado lo
    *  muestra quien la usa. Misma lógica y estado en las tres. */
@@ -64,6 +67,7 @@ export interface QuickFlightCalculatorProps {
 export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
   onCompensationSelect,
   onEstimate,
+  onError,
   variant = 'default',
   onFly,
 }) => {
@@ -74,6 +78,8 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
   // En una ref para no recrear `calculate` cada vez que el padre re-renderiza.
   const onEstimateRef = useRef(onEstimate);
   onEstimateRef.current = onEstimate;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   const [origin, setOrigin] = useState('SCL');
   const [destination, setDestination] = useState('LIM');
@@ -112,9 +118,15 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
     async (orig: string, dest: string, cabin: typeof cabinCode, pax: number, isRound: boolean) => {
       const request = ++lastRequest.current;
       const outdated = () => request !== lastRequest.current;
+      // Sin resultado para esta ruta, la cifra de la anterior confundiría.
+      const fail = (message: string) => {
+        setEstimate(null);
+        setError(message);
+        onErrorRef.current?.();
+      };
       if (orig === dest) {
         setLoading(false);
-        setError('El origen y destino no pueden ser el mismo aeropuerto');
+        fail('El origen y destino no pueden ser el mismo aeropuerto');
         return;
       }
       setError(null);
@@ -135,11 +147,11 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
           setEstimate(res);
           onEstimateRef.current?.(res, { cabinCode: cabin });
         } else {
-          setError(getErrorMessage(res, 'No pudimos calcular las emisiones de este vuelo. Prueba con otra ruta.'));
+          fail(getErrorMessage(res,'No pudimos calcular las emisiones de este vuelo. Prueba con otra ruta.'));
         }
       } catch (err: any) {
         if (outdated()) return;
-        setError(getErrorMessage(err, 'No pudimos conectar con la calculadora. Revisa tu conexión e inténtalo de nuevo.'));
+        fail(getErrorMessage(err,'No pudimos conectar con la calculadora. Revisa tu conexión e inténtalo de nuevo.'));
       } finally {
         if (!outdated()) setLoading(false);
       }
@@ -149,6 +161,10 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
 
   useEffect(() => {
     calculate(origin, destination, cabinCode, passengers, roundTrip);
+    // Al salir de la página, una respuesta pendiente ya no debe cambiar el vuelo.
+    return () => {
+      lastRequest.current++;
+    };
   }, []);
 
   const handleSwapAirports = () => {
@@ -443,7 +459,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
 
           {onFly ? (
             <div className="qfc-compact-actions">
-              <button type="button" className="qfc-compensate-btn" onClick={onFly} disabled={!estimate || !!error}>
+              <button type="button" className="qfc-compensate-btn" onClick={onFly} disabled={loading || !estimate}>
                 Volar esta ruta
               </button>
               <Link className="qfc-compact-link" to={buildCompensationUrl()}>Compensar huella</Link>
