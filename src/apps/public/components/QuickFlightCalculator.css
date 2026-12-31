@@ -7,7 +7,7 @@
 .qfc-card {
   /* Sin backdrop-filter: con el fondo casi opaco no se veía y costaba en cada cuadro. */
   position: relative;
-  background: rgba(255, 255, 255, 0.98);
+  background: rgba(255, 255, 255, 0.98);
   border: 1px solid rgba(7, 61, 61, 0.12);
   border-radius: var(--ctv-radius-xl);
   padding: clamp(2rem, 3.8vw, 3rem);
@@ -774,51 +774,47 @@
 }
 
 /* ==========================================================================
-   Variante compacta — escena final del hero de la landing (HeroScroll).
-   Card angosta junto al titular: mismas piezas, menos aire y cifras en mono.
+   Variante compacta: junto al titular, en la ventanilla del inicio.
+   Un solo contenedor. Los controles miden 44px y las cifras usan Outfit.
    ========================================================================== */
-.qfc-card--compact {
-  --qfc-mono: 'Geist Mono', var(--ctv-font-mono);
+.qfc-card--compact,
+.qfc-card--compact:hover {
   padding: 1.25rem;
   background: #ffffff;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border: 1px solid rgba(14, 59, 54, 0.08);
+  border: 0;
   border-radius: var(--ctv-radius-xl);
-  box-shadow: 0 30px 80px -32px rgba(0, 0, 0, 0.5);
-}
-
-.qfc-card--compact:hover {
-  border-color: rgba(14, 59, 54, 0.08);
-  box-shadow: 0 30px 80px -32px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
 }
 
 .qfc-card--compact .qfc-header {
   flex-wrap: nowrap;
   gap: var(--ctv-space-3);
-  margin-bottom: var(--ctv-space-4);
+  margin-bottom: var(--ctv-space-3);
   padding-bottom: 0;
   border-bottom: 0;
 }
 
 .qfc-card--compact .qfc-header-title {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .qfc-card--compact .qfc-trip-toggle {
-  padding: 3px;
-  border-radius: var(--ctv-radius-pill);
+  padding: 0;
+  border-radius: var(--ctv-radius-md);
 }
 
 .qfc-card--compact .qfc-toggle-btn {
-  padding: 0.35rem 0.8rem;
-  font-size: 0.75rem;
-  border-radius: var(--ctv-radius-pill);
+  min-height: 44px;
+  padding: 0 0.85rem;
+  font-size: 0.85rem;
+  border-radius: var(--ctv-radius-md);
 }
 
 /* Origen y destino lado a lado, sin el botón de invertir */
 .qfc-card--compact .qfc-route-section {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--ctv-space-2);
   margin-bottom: var(--ctv-space-2);
 }
@@ -826,12 +822,13 @@
 .qfc-card--compact .qfc-swap-container,
 .qfc-card--compact .qfc-tag-icon,
 .qfc-card--compact .qfc-chevron,
+.qfc-card--compact .qfc-airport-country,
 .qfc-card--compact .qfc-airport-name {
   display: none;
 }
 
 .qfc-card--compact .qfc-airport-card {
-  padding: 0.7rem 0.85rem;
+  padding: 0.6rem 0.85rem;
   background: #ffffff;
   border-width: 1px;
   border-radius: var(--ctv-radius-md);
@@ -841,43 +838,49 @@
 .qfc-card--compact .qfc-airport-card:hover,
 .qfc-card--compact .qfc-airport-card:focus-within {
   transform: none;
-  border-color: #1F8A4C;
-  box-shadow: 0 0 0 3px rgba(31, 138, 76, 0.14);
+  border-color: var(--ctv-brand-deep);
+  box-shadow: none;
 }
 
 .qfc-card--compact .qfc-card-top {
-  margin-bottom: 0.2rem;
+  margin-bottom: 0;
 }
 
 .qfc-card--compact .qfc-card-tag {
-  font-family: var(--qfc-mono);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
+/* La ciudad manda; el código acompaña. */
 .qfc-card--compact .qfc-airport-visual {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
 }
 
 .qfc-card--compact .qfc-airport-code {
-  font-family: var(--qfc-mono);
-  font-size: 1.35rem;
+  font-family: var(--ctv-font-body);
+  font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: 0;
-}
-
-.qfc-card--compact .qfc-airport-city {
-  font-size: 0.74rem;
-  font-weight: 500;
   color: var(--ctv-ink-soft);
 }
 
-/* Cabina y pasajeros como filas "etiqueta · valor" */
+.qfc-card--compact .qfc-airport-city {
+  overflow: hidden;
+  font-family: var(--ctv-font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ctv-brand-deep);
+}
+
 .qfc-card--compact .qfc-config-row {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--ctv-space-2);
   margin-bottom: var(--ctv-space-3);
 }
@@ -885,19 +888,20 @@
 .qfc-card--compact .qfc-config-block {
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--ctv-space-2);
-  padding: 0.4rem 0.5rem 0.4rem 0.85rem;
+  gap: 0;
+  min-height: 46px;
+  padding: 0;
   background: #ffffff;
   border-radius: var(--ctv-radius-md);
 }
 
+/* El valor ya se explica solo («Clase Económica», «1 pasajero»): la etiqueta queda para lectores de pantalla. */
 .qfc-card--compact .qfc-config-label {
-  font-size: 0.78rem;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--ctv-ink);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -907,41 +911,40 @@
 }
 
 .qfc-card--compact .qfc-custom-select {
-  padding: 0.35rem 1.3rem 0.35rem 0.25rem;
-  font-size: 0.78rem;
-  text-align: right;
-  text-align-last: right;
+  min-height: 44px;
+  padding: 0 1.8rem 0 0.85rem;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
   background: transparent;
   border: 0;
 }
 
 .qfc-card--compact .qfc-select-icon {
-  right: 0;
-  font-size: 0.9rem;
+  right: 0.7rem;
+  font-size: 0.95rem;
 }
 
 .qfc-card--compact .qfc-stepper {
-  gap: 0.1rem;
+  gap: 0;
   padding: 0;
   border: 0;
 }
 
 .qfc-card--compact .qfc-stepper-btn {
-  width: 28px;
-  height: 28px;
-  font-size: 1rem;
+  width: 44px;
+  height: 44px;
+  font-size: 1.1rem;
 }
 
-/* Solo el número; la palabra "pasajero(s)" sigue en el árbol de accesibilidad. */
 .qfc-card--compact .qfc-stepper-display {
-  padding: 0 0.3rem;
-  font-size: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 
 .qfc-card--compact .qfc-stepper-display strong {
-  font-family: var(--qfc-mono);
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: inherit;
+  font-weight: 600;
 }
 
 /* Resultado: huella a la izquierda, aporte a la derecha */
@@ -950,18 +953,14 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--ctv-space-4);
+  min-height: 60px;
   margin-bottom: var(--ctv-space-3);
-  padding: 0.85rem 1rem;
-  background: #F3F7F5;
-  border: 1px solid rgba(14, 59, 54, 0.06);
-  border-radius: var(--ctv-radius-lg);
 }
 
 .qfc-compact-metric,
 .qfc-compact-price {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
   min-width: 0;
 }
 
@@ -970,91 +969,118 @@
   text-align: right;
 }
 
-.qfc-compact-caption {
-  font-family: var(--qfc-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ctv-ink-mute);
-}
-
 .qfc-card--compact .qfc-metric-value-row {
   align-items: baseline;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 
 .qfc-card--compact .qfc-metric-number {
-  font-family: var(--qfc-mono);
-  font-size: 1.85rem;
-  font-weight: 500;
+  font-family: var(--ctv-font-display);
+  font-size: 2.4rem;
+  font-weight: 600;
+  line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: #0E3B36;
+  color: var(--ctv-brand-deep);
 }
 
 .qfc-card--compact .qfc-metric-unit {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--ctv-ink-soft);
 }
 
 .qfc-compact-sub {
-  font-family: var(--qfc-mono);
-  font-size: 0.64rem;
-  color: var(--ctv-ink-mute);
+  font-size: 0.8rem;
+  color: var(--ctv-ink-soft);
 }
 
 .qfc-card--compact .qfc-price-amount {
-  font-family: var(--qfc-mono);
-  font-size: 1.15rem;
-  font-weight: 500;
+  font-family: var(--ctv-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
 
-.qfc-card--compact .qfc-price-currency {
-  font-family: var(--qfc-mono);
-  font-size: 0.62rem;
+.qfc-compact-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ctv-space-2);
 }
 
 .qfc-card--compact .qfc-compensate-btn {
-  padding: 0.85rem 1rem;
-  background: #0E3B36;
+  min-height: 48px;
+  padding: 0 1rem;
   border-radius: var(--ctv-radius-md);
+  box-shadow: none;
+}
+
+.qfc-card--compact .qfc-compensate-btn:hover:not(:disabled) {
+  background: var(--ctv-teal-700);
+  transform: none;
+  box-shadow: none;
+}
+
+.qfc-card--compact .qfc-compensate-btn:active:not(:disabled) {
+  background: var(--ctv-teal-900);
+}
+
+.qfc-card--compact .qfc-compensate-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.qfc-compact-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--ctv-brand-deep);
+}
+
+.qfc-compact-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.qfc-card--compact :is(button, a, select):focus-visible {
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 2px;
 }
 
 .qfc-compact-note {
-  margin: var(--ctv-space-3) 0 0;
-  font-family: var(--qfc-mono);
-  font-size: 0.62rem;
-  text-align: center;
-  color: var(--ctv-ink-mute);
+  margin: var(--ctv-space-2) 0 0;
+  font-size: 0.8rem;
+  color: var(--ctv-ink-soft);
 }
 
-@media (max-width: 400px) {
-  .qfc-card--compact .qfc-config-row {
-    grid-template-columns: 1fr;
-  }
+.qfc-compact-note a {
+  color: inherit;
+  text-decoration: underline;
 }
 
-/* Móvil: las etiquetas en mono medían menos de 10px. Piso de 11px. */
-@media (max-width: 767.98px) {
-  .qfc-card--compact .qfc-card-tag,
-  .qfc-card--compact .qfc-price-currency,
-  .qfc-compact-caption,
-  .qfc-compact-note {
-    font-size: 0.69rem;
+@media (max-width: 800px) {
+  .qfc-card--compact,
+  .qfc-card--compact:hover {
+    padding: 0.875rem;
   }
 
-  .qfc-card--compact .qfc-airport-city,
-  .qfc-compact-sub {
-    font-size: 0.75rem;
+  .qfc-card--compact .qfc-header,
+  .qfc-card--compact .qfc-config-row,
+  .qfc-compact-result {
+    margin-bottom: var(--ctv-space-2);
   }
 
-  /* El enlace del pie mide una línea de 11px: se le agranda la zona de toque
-     sin mover el texto. */
-  .qfc-compact-note a {
-    display: inline-block;
-    padding: 0.8rem 0.4rem;
-    margin: -0.8rem -0.4rem;
+  .qfc-card--compact .qfc-metric-number {
+    font-size: 2rem;
+  }
+
+  .qfc-compact-result {
+    min-height: 52px;
   }
 }

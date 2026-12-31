@@ -153,7 +153,7 @@ export const AirportPicker: React.FC<AirportPickerProps> = ({ label, icon, value
         <div className="qfc-airport-visual">
           <span className="qfc-airport-code">{value.code}</span>
           <div className="qfc-airport-meta">
-            <span className="qfc-airport-city">{value.city}, {value.country}</span>
+            <span className="qfc-airport-city">{value.city}<span className="qfc-airport-country">, {value.country}</span></span>
             <span className="qfc-airport-name">{value.name}</span>
           </div>
         </div>
