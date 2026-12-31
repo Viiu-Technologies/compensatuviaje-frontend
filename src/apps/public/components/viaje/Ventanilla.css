@@ -44,7 +44,7 @@
   font-weight: 400;
   line-height: 1.02;
   letter-spacing: -0.025em;
-  text-wrap: balance;
+  white-space: nowrap;
   color: inherit;
 }
 
@@ -173,7 +173,6 @@
     position: absolute;
     bottom: 100%;
     left: 34px;
-    max-width: 11ch;
     margin: 0;
     padding-bottom: 24px;
     font-size: 2rem;

@@ -292,6 +292,8 @@ const Ventanilla = () => {
             {TITULAR.map(([palabra, x, y, r], i) => (
               <span key={palabra}>
                 {i > 0 && ' '}
+                {/* Corte fijo: si dependiera del ancho, el titular saltaría al cargar la letra. */}
+                {palabra === 'próximo' && <br />}
                 <span
                   className="vt-llega"
                   style={{ '--i': i, '--x': x, '--y': y, '--r': r } as React.CSSProperties}
