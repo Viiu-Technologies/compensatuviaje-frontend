@@ -232,3 +232,7 @@
 .faq-cta__link:hover svg {
   transform: translateX(3px);
 }
+/* Las preguntas entran desde los costados sin ensanchar la página. */
+.faq-section {
+  overflow-x: clip;
+}

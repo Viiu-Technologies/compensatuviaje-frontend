@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { HiPlus, HiMinus, HiArrowRight } from 'react-icons/hi';
-import { useGsapReveal, reveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { tituloVivo } from '../hooks/vida';
 import './FAQ.css';
 
 const FAQS_B2C = [
@@ -87,12 +88,17 @@ const FAQ = () => {
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
     const tl = sectionTimeline(root);
 
-    tl.add(reveal(root, '.faq-title'), 0.05);
-    tl.from('.faq-tabs', { y: 12, autoAlpha: 0 }, 0.12);
-    // Las preguntas suben en una cascada corta
-    tl.from('.faq-item', { y: 16, autoAlpha: 0, stagger: 0.04, clearProps: 'transform,opacity' }, 0.18);
-    tl.from('.faq-cta', { y: 12, autoAlpha: 0 }, 0.3);
+    tl.add(tituloVivo(root, '.faq-title'), 0.05);
+    tl.from('.faq-tabs', { x: -120, autoAlpha: 0, duration: 0.7 }, 0.2);
+    // Las preguntas llegan por turnos desde un lado y del otro.
+    tl.from('.faq-item', {
+      x: (i: number) => (i % 2 ? 1 : -1) * Math.min(420, window.innerWidth * 0.6),
+      skewX: (i: number) => (i % 2 ? -10 : 10),
+      autoAlpha: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, clearProps: 'transform,opacity,visibility',
+    }, 0.25);
+    tl.from('.faq-cta', { y: 60, autoAlpha: 0, duration: 0.7, ease: 'back.out(1.6)' }, 0.7);
   }, []);
+  const pestanaPrevia = useRef(activeTab);
 
   const currentFaqs = activeTab === 'b2c' ? FAQS_B2C : activeTab === 'b2b' ? FAQS_B2B : FAQS_PARTNER;
 
@@ -101,8 +107,10 @@ const FAQ = () => {
       setOpenId(currentFaqs[0].id);
     }
 
-    // Animación fluida de entrada al alternar entre pestañas
-    if (scopeRef.current) {
+    // Solo al cambiar de pestaña: al montar ya corre la entrada de la sección.
+    const cambio = pestanaPrevia.current !== activeTab;
+    pestanaPrevia.current = activeTab;
+    if (cambio && scopeRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const items = scopeRef.current.querySelectorAll('.faq-item');
       if (items.length > 0) {
         gsap.fromTo(

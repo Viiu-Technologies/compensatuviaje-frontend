@@ -20,6 +20,11 @@ type Cleanup = () => void;
 // Limpiezas de lo que crea sectionTimeline fuera de GSAP, mientras corre un setup.
 let cleanups: Cleanup[] | null = null;
 
+/** Dentro de un setup de useGsapReveal: qué deshacer al desmontar, además de lo de GSAP. */
+export const onRevealCleanup = (fn: Cleanup) => {
+  cleanups?.push(fn);
+};
+
 /**
  * Entrada de los elementos que coinciden con `selector` dentro de `root`, para
  * ponerla en la línea de tiempo de la sección:

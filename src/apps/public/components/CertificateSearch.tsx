@@ -6,8 +6,9 @@ import {
 } from 'react-icons/fa';
 import { searchCertificateByNumber, publicVerifyCertificate } from '../../../shared/services/blockchainApi';
 import type { PublicVerification } from '../../../types/blockchain.types';
-import { useGsapReveal, reveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
 import { enterFrom, expandPlate, parallax, scrubThrough } from '../hooks/motion';
+import { tituloVivo } from '../hooks/vida';
 import { useDarkHeaderOver } from '../hooks/useHeaderTheme';
 import { Button, Input } from '../../../shared/components/ui';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
@@ -56,11 +57,11 @@ const CertificateSearch: React.FC = () => {
     // izquierda, el recorrido de la verificación por la derecha, girando.
     const tl = sectionTimeline(root);
     tl.add(enterFrom('.cs-eyebrow', 'left', { x: -24, duration: 0.5 }), 0);
-    tl.add(reveal(root, '.cs-title'), 0.05);
-    tl.add(enterFrom('.cs-sub', 'left', { x: -24, duration: 0.5 }), 0.15);
-    tl.add(enterFrom('.cs-form', 'left'), 0.22);
-    tl.from('.cs-trust > *', { y: 8, autoAlpha: 0, stagger: 0.06, duration: 0.4 }, 0.4);
-    tl.add(enterFrom('.cs-visual', 'right', { x: 72, rotationY: -16, duration: 0.9 }), 0.15);
+    tl.add(tituloVivo(root, '.cs-title'), 0.05);
+    tl.add(enterFrom('.cs-sub', 'left', { x: -60 }), 0.25);
+    tl.from('.cs-form', { clipPath: 'inset(0% 100% 0% 0% round 999px)', duration: 0.9, ease: 'power3.inOut', clearProps: 'clipPath' }, 0.35);
+    tl.from('.cs-trust > *', { y: 40, autoAlpha: 0, stagger: 0.1, duration: 0.6 }, 0.7);
+    tl.add(enterFrom('.cs-visual', 'right', { x: 260, rotationY: -55, rotation: 8, duration: 1.2 }), 0.15);
   }, []);
   // Sección oscura: el header pasa a texto claro mientras está encima.
   useDarkHeaderOver(scopeRef);

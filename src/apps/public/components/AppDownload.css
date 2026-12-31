@@ -183,3 +183,12 @@
 .ad-compact .ad-other:hover {
   color: #ffffff;
 }
+
+/* Las piezas del QR llegan desde fuera de la tarjeta. */
+.ad-section {
+  overflow: clip;
+}
+
+.ad-qr {
+  position: relative;
+}

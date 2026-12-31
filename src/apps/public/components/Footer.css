@@ -410,3 +410,8 @@
 .ft-esg-banner__btn:hover svg {
   transform: translateX(4px);
 }
+
+/* Las letras caen desde arriba y el puntero las empuja: la línea no las recorta. */
+.ft-display .hero-line {
+  overflow: visible;
+}

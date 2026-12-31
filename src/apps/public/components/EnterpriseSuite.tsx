@@ -2,8 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { HiArrowRight, HiOutlineDocumentReport, HiOutlineCloudUpload, HiOutlineCode, HiCheck } from 'react-icons/hi';
 import { FaShieldAlt } from 'react-icons/fa';
-import { useGsapReveal, reveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { gsap, onRevealCleanup, useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
 import { enterFrom } from '../hooks/motion';
+import { rodarCifras, tituloVivo } from '../hooks/vida';
 import ClampText from './landing/ClampText';
 import './EnterpriseSuite.css';
 
@@ -15,20 +16,30 @@ const B2B_BENEFITS = [
 
 export const EnterpriseSuite: React.FC = () => {
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
-    // El texto entra por la izquierda; el panel se arma pieza por pieza: sube
-    // la tarjeta, baja la barra de ventana, y métricas y capacidades llegan
-    // desde los lados.
-    sectionTimeline(root)
+    // El panel está acostado y se levanta con el scroll mientras sus cifras
+    // ruedan; el texto entra por la izquierda y las capacidades por la derecha.
+    gsap.fromTo(
+      '.es-mockup-wrapper',
+      { rotationX: 48, y: 160, scale: 0.84, transformPerspective: 1200, transformOrigin: '50% 100%' },
+      {
+        rotationX: 0, y: 0, scale: 1, ease: 'power1.out',
+        scrollTrigger: { trigger: '.es-grid', start: 'top 100%', end: 'top 30%', scrub: 0.6 },
+      },
+    );
+    const tl = sectionTimeline(root)
       .from('.es-eyebrow', { y: 10, autoAlpha: 0 }, 0)
-      .add(reveal(root, '.es-title'), 0.05)
-      .add(enterFrom('.es-lede', 'left', { x: -24, duration: 0.5 }), 0.15)
-      .add(enterFrom('.es-benefit-item', 'left', { x: -24, duration: 0.5, stagger: 0.06 }), 0.2)
-      .add(enterFrom('.es-actions', 'left', { x: -24, duration: 0.5 }), 0.38)
-      .from('.es-mockup-card', { y: 28, autoAlpha: 0, duration: 0.6 }, 0.1)
-      .from('.es-mockup-bar', { yPercent: -100, duration: 0.5 }, 0.3)
-      .from('.es-m-card', { x: (i: number) => [-36, 0, 36][i] ?? 0, y: (i: number) => (i === 1 ? 24 : 0), autoAlpha: 0, duration: 0.55, stagger: 0.07 }, 0.5)
-      .add(enterFrom('.es-feature-item', 'right', { x: 32, duration: 0.5, stagger: 0.07 }), 0.7)
-      .from('.es-mockup-footer', { autoAlpha: 0, duration: 0.4 }, 0.95);
+      .add(tituloVivo(root, '.es-title'), 0.05)
+      .add(enterFrom('.es-lede', 'left', { x: -60 }), 0.25)
+      .add(enterFrom('.es-benefit-item', 'left', { x: -120, stagger: 0.1 }), 0.35)
+      .add(enterFrom('.es-actions', 'left', { x: -60 }), 0.6)
+      .from('.es-m-card', { x: (i: number) => [-120, 0, 120][i] ?? 0, y: (i: number) => (i === 1 ? -90 : 0), rotation: (i: number) => [-10, 0, 10][i] ?? 0, autoAlpha: 0, duration: 0.8, ease: 'back.out(1.5)', stagger: 0.08 }, 0.4)
+      .add(enterFrom('.es-feature-item', 'right', { x: 110, stagger: 0.1 }), 0.6)
+      .from('.es-mockup-footer', { autoAlpha: 0, duration: 0.4 }, 1);
+    root.querySelectorAll<HTMLElement>('.es-m-val').forEach((cifra, i) => {
+      const { giro, devolver } = rodarCifras(cifra);
+      onRevealCleanup(devolver);
+      tl.add(giro, 0.6 + i * 0.12);
+    });
   }, []);
 
   return (

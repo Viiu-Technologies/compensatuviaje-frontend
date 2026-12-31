@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HiArrowRight } from 'react-icons/hi';
-import { gsap, useGsapReveal, reveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { gsap, onRevealCleanup, useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { letrasVivas, SplitText } from '../hooks/vida';
 import { LEGAL, LEGAL_ROUTES, ownerLine } from '../../../shared/config/legal';
 import { subscribeToNewsletter } from '../services/newsService';
 import './Footer.css';
@@ -80,7 +81,22 @@ const Footer = ({ curtain = false }: FooterProps) => {
 
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
     const tl = sectionTimeline(root);
-    tl.add(reveal(root, '.ft-display'), 0);
+    // Las letras del cierre caen y rebotan; después el puntero las empuja.
+    const titulo = root.querySelector<HTMLElement>('.ft-display');
+    if (titulo) {
+      const { chars } = SplitText.create(titulo, { type: 'words,chars' });
+      let soltar = () => {};
+      onRevealCleanup(() => soltar());
+      tl.from(chars, {
+        y: () => gsap.utils.random(-320, -120),
+        rotation: () => gsap.utils.random(-90, 90),
+        autoAlpha: 0, duration: 1.2, ease: 'bounce.out', stagger: { amount: 0.8, from: 'random' },
+        onComplete: () => {
+          soltar();
+          soltar = letrasVivas(titulo, chars as HTMLElement[], true);
+        },
+      }, 0);
+    }
     tl.from('.ft-newsletter', { y: 12, autoAlpha: 0 }, 0.15);
     tl.from('.ft-col', { y: 10, autoAlpha: 0, stagger: 0.05 }, 0.2);
     tl.from('.ft-bottom > *', { y: 8, autoAlpha: 0, stagger: 0.05, duration: 0.4 }, 0.3);

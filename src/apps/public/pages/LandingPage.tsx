@@ -4,6 +4,7 @@ import Ventanilla from '../components/viaje/Ventanilla';
 import Boleto from '../components/viaje/Boleto';
 import Arboleda from '../components/viaje/Arboleda';
 import DeferredSection from '../components/DeferredSection';
+import CintaDestinos from '../components/landing/CintaDestinos';
 import SectionRail from '../components/landing/SectionRail';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useSeo } from '../../../shared/utils/useSeo';
@@ -48,6 +49,7 @@ const LandingPage: React.FC = () => {
         <Ventanilla />
         <Boleto id="como-funciona" animado="scroll" />
         <Arboleda />
+        <CintaDestinos />
         {/* Lo demás se monta al acercarse (DeferredSection). Altos reservados
             medidos en móvil (390), tablet (768) y escritorio (1440). */}
         <DeferredSection id="proyectos" heights={[1985, 1666, 1780]}>

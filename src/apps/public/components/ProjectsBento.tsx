@@ -6,6 +6,7 @@ import { getPublicProjects, type B2CProject } from '../../b2c/services/b2cApi';
 import { formatCLPPerTon } from '../../../utils/currency';
 import { gsap, useGsapReveal, reveal, sectionTimeline } from '../hooks/useGsapReveal';
 import { horizontalRail } from '../hooks/motion';
+import { tituloVivo } from '../hooks/vida';
 import { scrollToY } from '../hooks/smoothScroll';
 import ClampText from './landing/ClampText';
 import './ProjectsBento.css';
@@ -309,8 +310,8 @@ export const ProjectsBento: React.FC = () => {
   // Solo la cabecera: las tarjetas llegan después, cuando responde la API.
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
     sectionTimeline(root)
-      .add(reveal(root, '.pb-title'), 0.05)
-      .add(reveal(root, '.pb-lede', 'text'), 0.15);
+      .add(tituloVivo(root, '.pb-title'), 0.05)
+      .add(reveal(root, '.pb-lede', 'text'), 0.35);
   }, []);
 
   const featured = projects?.[0];
@@ -324,6 +325,38 @@ export const ProjectsBento: React.FC = () => {
   const counterRef = useRef<HTMLSpanElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
   const railCount = projects?.length ?? 3;
+
+  // Sin recorrido horizontal: cada foto se abre como la ventanilla del comienzo
+  // y el texto de la tarjeta llega desde el lado.
+  useLayoutEffect(() => {
+    const section = scopeRef.current;
+    if (rail || !projects || !section) return;
+    const mm = gsap.matchMedia(section);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.utils.toArray<HTMLElement>('.pb-card').forEach((card) => {
+        const media = card.querySelector('.pb-card-media, .pb-side-media');
+        const trigger = { trigger: card, start: 'top 95%', end: 'top 25%', scrub: 0.5 };
+        if (media) {
+          gsap.fromTo(
+            media,
+            { clipPath: 'inset(16% 34% 16% 34% round 240px)' },
+            { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power1.inOut', scrollTrigger: trigger },
+          );
+          gsap.fromTo(
+            media.querySelector('img'),
+            { objectPosition: '50% 0%' },
+            { objectPosition: '50% 100%', ease: 'none', scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: true } },
+          );
+        }
+        gsap.fromTo(
+          card.querySelectorAll('.pb-card-body > *, .pb-side-content > *'),
+          { x: 90, autoAlpha: 0 },
+          { x: 0, autoAlpha: 1, ease: 'power2.out', stagger: 0.12, scrollTrigger: { ...trigger, end: 'top 35%' } },
+        );
+      });
+    });
+    return () => mm.revert();
+  }, [rail, projects, scopeRef]);
 
   // El scroll vertical desliza las tarjetas de lado y mueve el indicador.
   useLayoutEffect(() => {

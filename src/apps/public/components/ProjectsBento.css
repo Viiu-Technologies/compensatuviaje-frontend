@@ -450,9 +450,34 @@
   }
 }
 
-.pb-grid--solo {
-  max-width: 760px;
-  margin-inline: auto;
+/* Un solo proyecto ocupa todo el ancho: la foto a un lado y el texto al otro. */
+@media (min-width: 1024px) {
+  .pb-grid--solo {
+    grid-template-columns: 1fr;
+  }
+
+  .pb-grid--solo .pb-card {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    min-height: min(620px, 78vh);
+  }
+
+  .pb-grid--solo .pb-card .pb-card-media {
+    height: 100%;
+  }
+
+  .pb-grid--solo .pb-card-body {
+    justify-content: center;
+    padding: clamp(1.75rem, 3.4vw, 3.25rem);
+  }
+
+  .pb-grid--solo .pb-card-title {
+    font-size: var(--ctv-text-h2);
+  }
+
+  .pb-grid--solo .pb-card-footer {
+    flex-wrap: wrap;
+  }
 }
 
 /* ── Recorrido horizontal ────────────────────────────────
