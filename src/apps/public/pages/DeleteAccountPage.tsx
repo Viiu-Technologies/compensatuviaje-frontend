@@ -253,11 +253,8 @@ const DeleteAccountPage: React.FC = () => {
             defaultSubject="Solicitud de eliminación de cuenta"
             contactEmail={LEGAL.emails.privacy}
             sectionId="solicitar-eliminacion"
-            eyebrow="Solicitud de Eliminación"
-            titleTop="Solicita el borrado"
-            titleAccent="de tu cuenta desde aquí"
+            title="Solicita el borrado de tu cuenta desde aquí"
             lede="Usa el mismo correo asociado a tu cuenta en CompensaTuViaje (web, Android o iOS) para verificar titularidad y procesar tu eliminación."
-            messagePlaceholder="Indica el correo electrónico de tu cuenta de CompensaTuViaje y si ingresabas con correo, Google o Apple ID..."
             submitLabel="Enviar solicitud de eliminación"
           />
         </section>

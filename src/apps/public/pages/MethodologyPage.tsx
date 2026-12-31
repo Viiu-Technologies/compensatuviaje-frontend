@@ -1,13 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  HiArrowLeft,
-  HiArrowRight,
-  HiDocumentDownload,
-  HiExternalLink,
-  HiInformationCircle,
-  HiShieldCheck,
-} from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import {
@@ -19,22 +11,28 @@ import {
 import { PUBLIC_SEO } from '../../../shared/config/publicSeo';
 import { useSeo } from '../../../shared/utils/useSeo';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
+import { boletoDe, useFlight } from '../components/howItWorks/flight';
+import { gsap, sectionTimeline, useGsapReveal } from '../hooks/useGsapReveal';
+import { enterFrom } from '../hooks/motion';
+import { tituloVivo } from '../hooks/vida';
+import '../components/landing/boton.css';
 import './MethodologyPage.css';
 
 // Anillos de distancia con los asientos de cabina: por qué cambia el factor.
 const FactorRings = lazy(() => import('../components/factorRings/FactorRings'));
 
-/**
- * Página pública /metodologia (decisión D4).
- *
- * Muestra la fórmula, distancia Haversine, tramos de vuelo y tabla oficial
- * DEFRA 2025 (con y sin forzamiento radiativo), hidratados desde el backend
- * (calculatorConstants.js) para garantizar que la documentación coincida siempre
- * con lo que calcula la plataforma.
- */
+const factor = (valor: number) =>
+  valor.toLocaleString('es-CL', { minimumFractionDigits: 5, maximumFractionDigits: 5 });
+
+/** El backend escribe "3699 km" sin separador de miles. */
+const conMiles = (texto: string) => texto.replace(/\b(\d)(\d{3})\b/g, '$1.$2');
+
+/** Los factores llegan del backend, así la página coincide con lo que cobra la calculadora. */
 const MethodologyPage: React.FC = () => {
   const [data, setData] = useState<MethodologyData>(DEFAULT_METHODOLOGY);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const vuelo = useFlight();
+  const { ruta, km, factor: factorVuelo, pasajeros, total } = boletoDe(vuelo);
 
   useSeo(PUBLIC_SEO['/metodologia']);
   useForceLightTheme();
@@ -63,194 +61,178 @@ const MethodologyPage: React.FC = () => {
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch {
-      // Si el servicio PDF no responde en ese instante, ofrece impresión limpia A4 del navegador.
+      // Sin servicio de PDF, se imprime esta misma página.
       window.print();
     } finally {
       setDownloadingPdf(false);
     }
   };
 
+  const heroRef = useGsapReveal<HTMLElement>((root) => {
+    sectionTimeline(root, { scrollTrigger: undefined, delay: 0.1 })
+      .add(tituloVivo(root, '.mtp-title'), 0)
+      .add(enterFrom('.mtp-lead', 'left', { x: -60 }), 0.3)
+      .add(enterFrom('.mtp-actions', 'left', { x: -60 }), 0.4)
+      .from('.mtp-termino', { x: (i: number) => (i % 2 ? 90 : -90), opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.12 }, 0.5);
+  }, []);
+
+  const tramosRef = useGsapReveal<HTMLElement>((root) => {
+    gsap.fromTo('.mtp-tramo__barra', { scaleX: 0 }, {
+      scaleX: 1, ease: 'none', stagger: 0.5,
+      scrollTrigger: { trigger: root.querySelector('.mtp-tramos'), start: 'top 90%', end: 'top 45%', scrub: 0.4 },
+    });
+  }, []);
+
   return (
     <div className="mtp-page">
       <Header />
 
       <main className="mtp-main">
-        {/* Hero */}
-        <section className="mtp-hero">
+        <section ref={heroRef} className="mtp-hero">
           <div className="mtp-container">
-            <Link to="/calculadora" className="mtp-back-link">
-              <HiArrowLeft aria-hidden="true" /> Volver a la calculadora
-            </Link>
-
-            <span className="mtp-eyebrow">
-              <HiShieldCheck aria-hidden="true" /> Transparencia científica · {data.factorsVersion}
-            </span>
-
-            <h1 className="mtp-title">
-              Cómo calculamos la huella de carbono de tus vuelos.
-            </h1>
-
+            <h1 className="mtp-title">Así calculamos la huella de tu vuelo.</h1>
             <p className="mtp-lead">
-              Cada cálculo emitido por CompensaTuViaje utiliza las tablas oficiales de{' '}
-              <strong>{data.source.organization} ({data.methodology})</strong> y sigue las directrices del{' '}
-              <strong>{data.standard}</strong>. Esta página y su ficha descargable leen directamente los mismos
-              factores que usa nuestra calculadora.
+              Usamos los factores oficiales {data.methodology} del Reino Unido ({data.source.organization}).
+              Esta página y su ficha en PDF leen los mismos números que la calculadora.
             </p>
-
             <div className="mtp-actions">
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                disabled={downloadingPdf}
-                className="mtp-btn-primary"
-              >
-                <HiDocumentDownload aria-hidden="true" />
-                {downloadingPdf ? 'Generando PDF…' : 'Descargar ficha en PDF (A4)'}
+              <Link to="/calculadora" className="ctv-boton">Calcular un vuelo</Link>
+              <button type="button" onClick={handleDownloadPdf} disabled={downloadingPdf} className="ctv-boton ctv-boton--linea">
+                {downloadingPdf ? 'Generando PDF…' : 'Descargar la ficha en PDF'}
               </button>
-              <Link to="/calculadora" className="mtp-btn-secondary">
-                Ir a la calculadora <HiArrowRight aria-hidden="true" />
-              </Link>
+            </div>
+
+            <div className="mtp-cuenta">
+              <p className="mtp-cuenta__titulo">
+                {vuelo.example ? 'Un vuelo de ejemplo' : 'El último vuelo que calculaste'}: {ruta}
+              </p>
+              <dl className="mtp-cuenta__terminos">
+                <div className="mtp-termino">
+                  <dt>Distancia{vuelo.roundTrip ? ', ida y vuelta' : ''}</dt>
+                  <dd>{km}</dd>
+                </div>
+                <div className="mtp-termino">
+                  <dt>kg CO₂e por km y pasajero</dt>
+                  <dd>{factorVuelo}</dd>
+                </div>
+                {pasajeros && (
+                  <div className="mtp-termino">
+                    <dt>Pasajeros</dt>
+                    <dd>{pasajeros}</dd>
+                  </div>
+                )}
+                <div className="mtp-termino mtp-termino--total">
+                  <dt>Huella del viaje</dt>
+                  <dd>= {total} kg CO₂e</dd>
+                </div>
+              </dl>
             </div>
           </div>
         </section>
 
-        {/* Fórmula y distancia */}
-        <section className="mtp-section">
+        <section ref={tramosRef} className="mtp-section">
+          <div className="mtp-container mtp-dos">
+            <h2 className="mtp-section-title">Primero, la distancia</h2>
+            <div className="mtp-texto">
+              <p>
+                {data.distance.method}, con un radio terrestre de {data.distance.earthRadiusKm.toLocaleString('es-CL')} km.{' '}
+                {data.formula.roundTripNote}
+              </p>
+              <p>{data.distance.routeUpliftNote}</p>
+            </div>
+          </div>
           <div className="mtp-container">
-            <h2 className="mtp-section-title">1. Fórmula base y distancia ortodrómica</h2>
-            <p className="mtp-section-sub">
-              {data.distance.method} (radio terrestre R = {data.distance.earthRadiusKm.toLocaleString('es-CL')} km).{' '}
-              {data.formula.roundTripNote}
-            </p>
-
-            <div className="mtp-formula-box">
-              <div className="mtp-formula-label">Fórmula aplicada ({data.formula.unit})</div>
-              <div className="mtp-formula-code">
-                Emisiones ({data.formula.unit}) = {data.formula.expression}
-              </div>
-            </div>
-
-            <div className="mtp-grid-3">
+            <p className="mtp-tramos__intro">Según los kilómetros de cada tramo, el vuelo usa una de estas tres tablas:</p>
+            <ol className="mtp-tramos">
               {data.hauls.map((haul) => (
-                <article key={haul.code} className="mtp-card">
-                  <span className="mtp-card__badge">{haul.code}</span>
-                  <h3 className="mtp-card__title">{haul.label}</h3>
-                  <p className="mtp-card__text">{haul.rule}</p>
-                </article>
+                <li key={haul.code} className="mtp-tramo">
+                  <div className="mtp-tramo__barra" aria-hidden="true" />
+                  <h3>{haul.label}</h3>
+                  <p>{conMiles(haul.rule)}</p>
+                </li>
               ))}
-            </div>
-
-            <div className="mtp-callout">
-              <HiInformationCircle className="mtp-callout__icon" aria-hidden="true" />
-              <div>
-                <strong>Desvíos de ruta y espera en vuelo (+8%):</strong> {data.distance.routeUpliftNote}
-              </div>
-            </div>
+            </ol>
           </div>
         </section>
 
-        {/* Tabla oficial DEFRA 2025 */}
         <section className="mtp-section mtp-section--tinted">
           <div className="mtp-container">
-            <h2 className="mtp-section-title">
-              2. Factores oficiales {data.factorsVersion} (kg CO₂e por pasajero-km)
-            </h2>
-            <p className="mtp-section-sub">{data.radiativeForcing.summary}</p>
-
-            <div className="mtp-table-wrap">
-              <table className="mtp-table">
-                <thead>
-                  <tr>
-                    <th>Tramo (solo ida)</th>
-                    <th>Clase de cabina</th>
-                    <th className="mtp-num">Con RF (usado en cobro)</th>
-                    <th className="mtp-num">Sin RF (línea base GHG)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.hauls.map((haul) =>
-                    haul.cabins.map((cabin, idx) => (
-                      <tr key={`${haul.code}-${cabin.code}`}>
-                        {idx === 0 && (
-                          <td rowSpan={haul.cabins.length} className="mtp-haul-cell">
-                            <span className="mtp-haul-name">{haul.label}</span>
-                            <span className="mtp-haul-rule">{haul.rule}</span>
-                          </td>
-                        )}
-                        <td>{cabin.label}</td>
-                        <td className="mtp-num">{cabin.withRf.toFixed(5)}</td>
-                        <td className="mtp-num">{cabin.withoutRf.toFixed(5)}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+            <div className="mtp-dos">
+              <h2 className="mtp-section-title">Después, el factor de tu cabina</h2>
+              <div className="mtp-texto">
+                <p>{data.radiativeForcing.summary}</p>
+              </div>
             </div>
 
-            <Suspense fallback={null}>
+            <table className="mtp-table">
+              <caption>
+                Factores {data.factorsVersion}, en kg CO₂e por pasajero y kilómetro. RF es el forzamiento radiativo.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Cabina</th>
+                  <th scope="col" className="mtp-num">Con RF, el que usamos</th>
+                  <th scope="col" className="mtp-num">Sin RF</th>
+                </tr>
+              </thead>
+              {data.hauls.map((haul) => (
+                <tbody key={haul.code}>
+                  <tr>
+                    <th scope="rowgroup" colSpan={3} className="mtp-table__tramo">
+                      {haul.label} <span>{conMiles(haul.rule)}</span>
+                    </th>
+                  </tr>
+                  {haul.cabins.map((cabin) => (
+                    <tr key={cabin.code}>
+                      <td>{cabin.label}</td>
+                      <td className="mtp-num mtp-num--usado">{factor(cabin.withRf)}</td>
+                      <td className="mtp-num">{factor(cabin.withoutRf)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+
+            <p className="mtp-fuente">
+              Fuente:{' '}
+              <a href={data.source.url} target="_blank" rel="noopener noreferrer" className="ctv-enlace">
+                {data.source.documentTitle}
+              </a>
+              . Seguimos el {data.standard.replace(' — ', ', ')}.
+            </p>
+
+            <h3 className="mtp-simulador">Compruébalo volando</h3>
+            <Suspense fallback={<p className="mtp-cargando">Cargando el simulador…</p>}>
               <FactorRings />
             </Suspense>
-
-            <a
-              href={data.source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mtp-source-link"
-            >
-              Consultar fuente oficial: {data.source.documentTitle} <HiExternalLink aria-hidden="true" />
-            </a>
           </div>
         </section>
 
-        {/* Equivalencias y alcance */}
         <section className="mtp-section">
           <div className="mtp-container">
-            <h2 className="mtp-section-title">3. Equivalencias informativas y alcance</h2>
-            <p className="mtp-section-sub">
-              Para ayudar a comprender la magnitud de cada tonelada compensada, mostramos únicamente
-              equivalencias respaldadas por fuentes públicas verificables.
-            </p>
-
-            <div className="mtp-grid-2">
-              <article className="mtp-card">
-                <span className="mtp-card__badge">Equivalencia forestal urbana</span>
-                <h3 className="mtp-card__title">
-                  ~{data.equivalencies.trees.treesPerTonYear} árboles urbanos por tCO₂e al año
-                </h3>
-                <p className="mtp-card__text">
-                  Basado en {data.equivalencies.trees.tCo2PerTreeYear} t CO₂ ({data.equivalencies.trees.kgPerTreeYear}{' '}
-                  kg) absorbidas por un árbol urbano promedio durante sus primeros 10 años de crecimiento.
+            <h2 className="mtp-section-title">Cuánto es una tonelada de CO₂e</h2>
+            <div className="mtp-equivale">
+              <div>
+                <p className="mtp-equivale__cifra">{data.equivalencies.trees.treesPerTonYear} árboles</p>
+                <p>
+                  Los árboles urbanos que la absorben en un año, a {data.equivalencies.trees.kgPerTreeYear} kg de CO₂
+                  por árbol en promedio durante sus primeros 10 años.
                 </p>
-                <a
-                  href={data.equivalencies.trees.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mtp-source-link"
-                >
-                  {data.equivalencies.trees.source} <HiExternalLink aria-hidden="true" />
+                <a href={data.equivalencies.trees.url} target="_blank" rel="noopener noreferrer" className="ctv-enlace">
+                  {data.equivalencies.trees.source}
                 </a>
-              </article>
-
-              <article className="mtp-card">
-                <span className="mtp-card__badge">Equivalencia terrestre</span>
-                <h3 className="mtp-card__title">
-                  ~{data.equivalencies.car.kmPerTon.toLocaleString('es-CL')} km en auto promedio por tCO₂e
-                </h3>
-                <p className="mtp-card__text">
-                  Basado en {data.equivalencies.car.kgCo2ePerKm.toFixed(5)} kg CO₂e por kilómetro recorrido en un
-                  automóvil promedio (combustible mixto/desconocido).
+              </div>
+              <div>
+                <p className="mtp-equivale__cifra">{data.equivalencies.car.kmPerTon.toLocaleString('es-CL')} km</p>
+                <p>
+                  Lo que recorre un auto promedio hasta emitirla, a {factor(data.equivalencies.car.kgCo2ePerKm)} kg
+                  de CO₂e por kilómetro.
                 </p>
-                <a
-                  href={data.equivalencies.car.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mtp-source-link"
-                >
-                  {data.equivalencies.car.source} <HiExternalLink aria-hidden="true" />
+                <a href={data.equivalencies.car.url} target="_blank" rel="noopener noreferrer" className="ctv-enlace">
+                  {data.equivalencies.car.source}
                 </a>
-              </article>
+              </div>
             </div>
-
             <p className="mtp-note">{data.note}</p>
           </div>
         </section>
@@ -262,4 +244,3 @@ const MethodologyPage: React.FC = () => {
 };
 
 export default MethodologyPage;
-

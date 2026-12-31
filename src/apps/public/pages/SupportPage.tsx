@@ -173,9 +173,7 @@ const SupportPage: React.FC = () => {
             defaultSubject="soporte_tecnico"
             contactEmail={LEGAL.emails.support}
             sectionId="formulario-soporte"
-            eyebrow="Soporte Técnico"
-            titleTop="¿Necesitas ayuda"
-            titleAccent="con tu cuenta o la app?"
+            title="¿Necesitas ayuda con tu cuenta o la app?"
             lede="Cuéntanos qué ocurrió en la app móvil (Android o iOS) o en la web (si puedes, indica el correo de tu cuenta y tu dispositivo) y nuestro equipo te responderá en menos de 24 horas hábiles."
           />
         </section>

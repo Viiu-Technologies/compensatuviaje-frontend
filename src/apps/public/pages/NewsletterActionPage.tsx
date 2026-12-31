@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { confirmSubscription, unsubscribeFromNewsletter } from '../services/newsService';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import '../components/landing/boton.css';
 import './BlogPage.css';
 
 type Action = 'confirm' | 'unsubscribe';
@@ -70,7 +71,7 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
       <Header />
       <main>
         <section className="blog-hero">
-          <div className="blog-hero__panel">
+          <div>
             <h1 className="blog-hero__title">{titles[action][state]}</h1>
             <p className="blog-hero__lead">{message}</p>
 
@@ -97,19 +98,19 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
             <div className="blog-hero__actions">
               {state === 'ok' && action === 'confirm' ? (
                 <>
-                  <Link to="/calculadora" className="blog-btn">
+                  <Link to="/calculadora" className="ctv-boton">
                     Mide tu huella
                   </Link>
-                  <Link to="/blog" className="blog-btn blog-btn--outline">
+                  <Link to="/blog" className="ctv-boton ctv-boton--linea">
                     Ir a las noticias
                   </Link>
                 </>
               ) : (
-                <Link to="/blog" className="blog-btn">
+                <Link to="/blog" className="ctv-boton">
                   Ir a las noticias
                 </Link>
               )}
-              <Link to="/" className="blog-btn blog-btn--outline">
+              <Link to="/" className="ctv-boton ctv-boton--linea">
                 Volver a la landing
               </Link>
             </div>

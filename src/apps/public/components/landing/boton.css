@@ -1,0 +1,68 @@
+@import './tokens.css';
+
+.ctv-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ctv-space-2);
+  min-height: 48px;
+  padding: 0.6rem 1.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--ctv-radius-md);
+  background: var(--ctv-brand-deep);
+  color: #ffffff;
+  font-family: var(--ctv-font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ctv-boton:hover { background: var(--ctv-teal-700); }
+.ctv-boton:active { background: var(--ctv-teal-950); }
+.ctv-boton:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.ctv-boton:focus-visible {
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 2px;
+}
+
+.ctv-boton--linea {
+  background: transparent;
+  border-color: var(--ctv-ink-mute);
+  color: var(--ctv-brand-deep);
+}
+
+.ctv-boton--linea:hover { background: rgba(7, 61, 61, 0.05); border-color: var(--ctv-brand-deep); }
+.ctv-boton--linea:active { background: rgba(7, 61, 61, 0.12); }
+
+/* Sobre las placas oscuras. */
+.ctv-boton--claro { background: #ffffff; color: var(--ctv-brand-deep); }
+.ctv-boton--claro:hover { background: var(--ctv-canvas-2); }
+.ctv-boton--claro:active { background: #cfe0da; }
+
+.ctv-boton--linea-clara { background: transparent; border-color: #8FB3AD; color: #ffffff; }
+.ctv-boton--linea-clara:hover { background: rgba(255, 255, 255, 0.1); border-color: #ffffff; }
+.ctv-boton--linea-clara:active { background: rgba(255, 255, 255, 0.2); }
+
+.ctv-boton--claro:focus-visible,
+.ctv-boton--linea-clara:focus-visible { outline-color: var(--ctv-brand-bright); }
+
+.ctv-enlace {
+  color: var(--ctv-accent-contrast);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.ctv-enlace:hover { color: var(--ctv-brand-deep); }
+
+.ctv-enlace:focus-visible {
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

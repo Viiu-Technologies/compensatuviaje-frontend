@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { gsap, onRevealCleanup, useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
 import { letrasVivas, SplitText } from '../hooks/vida';
 import { LEGAL, LEGAL_ROUTES, ownerLine } from '../../../shared/config/legal';
@@ -86,7 +86,7 @@ const Footer = ({ curtain = false }: FooterProps) => {
         },
       }, 0);
     }
-    tl.from('.ft-newsletter', { y: 12, opacity: 0 }, 0.15);
+    if (root.querySelector('.ft-newsletter')) tl.from('.ft-newsletter', { y: 12, opacity: 0 }, 0.15);
     tl.from('.ft-col', { y: 10, opacity: 0, stagger: 0.05 }, 0.2);
     tl.from('.ft-bottom > *', { y: 8, autoAlpha: 0, stagger: 0.05, duration: 0.4 }, 0.3);
 
@@ -100,6 +100,9 @@ const Footer = ({ curtain = false }: FooterProps) => {
       );
     }
   }, [curtain]);
+
+  // El blog ya trae su propio formulario del boletín.
+  const enBlog = useLocation().pathname.startsWith('/blog');
 
   return (
     <footer ref={scopeRef} className={`ft-footer ${curtain ? 'ft-footer--curtain' : ''}`}>
@@ -117,7 +120,7 @@ const Footer = ({ curtain = false }: FooterProps) => {
           </Link>
         </div>
 
-        <div className="ft-newsletter">
+        {!enBlog && <div className="ft-newsletter">
           <h3 className="ft-newsletter__title">Recibe novedades de sostenibilidad en tu correo.</h3>
 
           <div className="ft-newsletter__row">
@@ -150,7 +153,7 @@ const Footer = ({ curtain = false }: FooterProps) => {
               Lee la <Link to={LEGAL_ROUTES.privacy}>política de privacidad</Link>.
             </p>
           </div>
-        </div>
+        </div>}
 
         <div className="ft-esg-banner">
           <div className="ft-esg-banner__copy">
