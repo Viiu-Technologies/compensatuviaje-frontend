@@ -1,7 +1,3 @@
-/* ==========================================================================
-   CalculatorPage: formulario arriba y boleto debajo, en una sola columna del
-   mismo ancho. El formulario y el boleto traen su propio CSS.
-   ========================================================================== */
 @import '../components/landing/tokens.css';
 
 .calcp {

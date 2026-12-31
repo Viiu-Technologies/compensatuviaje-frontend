@@ -1,8 +1,5 @@
-// ==========================================================================
-// Header.tsx — Barra superior clara, plana y de ancho completo.
-// Se oculta al bajar y reaparece al subir o al acercar el mouse al borde
-// superior. Sobre secciones oscuras (escena final del hero) pasa a texto claro.
-// ==========================================================================
+// Se oculta al bajar y reaparece al subir o al acercar el mouse al borde superior.
+// Sobre secciones oscuras pasa a texto claro.
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -21,7 +18,6 @@ import {
 import { 
   HiMenu, 
   HiX, 
-  HiArrowRight, 
   HiChevronDown, 
   HiCalculator, 
   HiOfficeBuilding, 
@@ -53,22 +49,22 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Soluciones',
     items: [
       {
-        label: 'Calculadora de Vuelos',
+        label: 'Calculadora de vuelos',
         href: '/calculadora',
-        description: 'Calcula tu huella de vuelo y contribuye a compensarla.',
+        description: 'Mide el CO₂ de tu vuelo y cuánto cuesta compensarlo.',
         icon: HiCalculator,
         prefetchKey: 'calculator',
       },
       {
-        label: 'Proyectos de Impacto',
+        label: 'Proyectos',
         href: '/#proyectos',
-        description: 'Conservación en Patagonia y Amazonía.',
+        description: 'A dónde va el aporte de cada viaje.',
         icon: FaTree,
       },
       {
-        label: 'Empresas & B2B',
+        label: 'Empresas',
         href: '/#empresas',
-        description: 'Gestión Scope 3 y API corporativa.',
+        description: 'Mide los viajes de tu equipo (alcance 3).',
         icon: HiOfficeBuilding,
       },
     ],
@@ -78,22 +74,22 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Transparencia',
     items: [
       {
-        label: 'Verificación Blockchain',
+        label: 'Verificar un certificado',
         href: '/#verificar',
-        description: 'Certificados NFT trazables en Polygon.',
+        description: 'Búscalo por su número.',
         icon: FaCube,
       },
       {
-        label: 'Metodología & Estándares',
+        label: 'Metodología',
         href: '/metodologia',
-        description: 'Fórmula, distancia Haversine y factores DEFRA 2025.',
+        description: 'Cómo medimos la distancia y los factores DEFRA 2025.',
         icon: FaShieldAlt,
         prefetchKey: 'methodology',
       },
       {
-        label: 'Métodos de Pago',
+        label: 'Métodos de pago',
         href: '/pagos',
-        description: 'Webpay Plus, Visa y Mastercard seguros.',
+        description: 'Webpay Plus, Visa y Mastercard.',
         icon: HiCreditCard,
         prefetchKey: 'payments',
       },
@@ -104,23 +100,23 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Recursos',
     items: [
       {
-        label: 'Blog de Impacto',
+        label: 'Blog',
         href: '/blog',
-        description: 'Guías de ecología y viajes conscientes.',
+        description: 'Guías sobre ecología y viajes.',
         icon: FaNewspaper,
         prefetchKey: 'blog',
       },
       {
-        label: 'Aliados & Partners',
+        label: 'Aliados',
         href: '/aliados',
-        description: 'Programa para agencias, aerolíneas y hoteles.',
+        description: 'Publica tu proyecto ambiental.',
         icon: FaHandshake,
         prefetchKey: 'partners',
       },
       {
-        label: 'Atención y Soporte',
+        label: 'Contacto',
         href: '/contacto',
-        description: 'Centro oficial de ayuda y consultas.',
+        description: 'Escríbenos tus dudas.',
         icon: HiSupport,
         prefetchKey: 'contact',
       },
@@ -526,7 +522,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
               <>
                 <Link to={dashboardPath} className="ctv-btn-liquid ctv-btn-liquid--ghost ctv-liquid-actions__desk">
                   <FaChartBar />
-                  <span>Dashboard</span>
+                  <span>Mi panel</span>
                 </Link>
 
                 <div className="ctv-liquid-user ctv-liquid-actions__desk">
@@ -571,7 +567,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
             aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={isMenuOpen}
           >
-            {isMenuOpen ? <HiX /> : <HiMenu />}
+            {isMenuOpen ? <HiX aria-hidden="true" /> : <HiMenu aria-hidden="true" />}
           </button>
         </div>
 
@@ -709,6 +705,8 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
               return (
                 <div key={group.id} className="ctv-liquid-drawer__accordion">
                   <button
+                    type="button"
+                    aria-expanded={isExpandedMob}
                     className="ctv-liquid-drawer__accordion-header"
                     onClick={() => setMobileExpandedGroup(isExpandedMob ? null : group.id)}
                   >
@@ -759,8 +757,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
               className="ctv-liquid-drawer__direct-cta"
             >
               <HiCalculator />
-              <span>Calculadora de Vuelos</span>
-              <HiArrowRight />
+              <span>Calculadora de vuelos</span>
             </Link>
           </nav>
 
@@ -786,13 +783,13 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
                   className="ctv-btn-liquid ctv-btn-liquid--glow ctv-btn-liquid--full"
                 >
                   <FaChartBar />
-                  <span>Mi Dashboard</span>
+                  <span>Mi panel</span>
                 </Link>
                 <button 
                   onClick={handleLogout} 
                   className="ctv-btn-liquid ctv-btn-liquid--ghost ctv-btn-liquid--full"
                 >
-                  Cerrar Sesión
+                  Cerrar sesión
                 </button>
               </>
             ) : (
@@ -806,7 +803,6 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
                   className="ctv-btn-liquid ctv-btn-liquid--glow ctv-btn-liquid--full"
                 >
                   <span>Calcula tu huella</span>
-                  <HiArrowRight />
                 </Link>
                 <div className="ctv-liquid-drawer__auth-row">
                   <Link
@@ -814,7 +810,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
                     onClick={closeMenu}
                     className="ctv-btn-liquid ctv-btn-liquid--outline ctv-btn-liquid--half"
                   >
-                    Iniciar Sesión
+                    Iniciar sesión
                   </Link>
                   <Link
                     to="/register"

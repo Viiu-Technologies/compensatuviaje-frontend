@@ -1,7 +1,4 @@
-/* ==========================================================================
-   Boleto: la cuenta de la huella con la forma de un boleto de avión. Las
-   líneas punteadas son el troquel: separan los términos que se multiplican.
-   ========================================================================== */
+/* Las líneas punteadas son el troquel del boleto: separan los términos que se multiplican. */
 @import '../landing/tokens.css';
 
 .bol {

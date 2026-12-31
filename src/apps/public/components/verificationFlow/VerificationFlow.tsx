@@ -7,17 +7,8 @@ import './VerificationFlow.css';
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
 /**
- * VerificationFlow — cómo se verifica un certificado, en cuatro piezas unidas:
- * el certificado → su huella (hash) → el bloque en la cadena → el registro
- * público en Polygon.
- *
- * Al entrar en pantalla se arma una vez, pieza por pieza; después queda viva
- * con pulsos que recorren las conexiones. Con prefers-reduced-motion se ve el
- * estado final, quieto.
- *
- * Sin búsqueda es un esquema con datos de ejemplo (y lo dice). Con un
- * certificado verificado muestra los datos reales: kg, token, red y
- * transacción; si no se encontró, el recorrido se detiene en el certificado.
+ * Certificado, huella (hash), bloque en la cadena y registro en Polygon.
+ * Sin búsqueda usa datos de ejemplo y lo dice; si no se encontró, se detiene en el certificado.
  */
 
 export type FlowData =
@@ -113,13 +104,13 @@ const VerificationFlow: React.FC<{ data: FlowData }> = ({ data }) => {
         tl.from('.vf-registry__tx', { autoAlpha: 0, x: -6, duration: 0.4 }, 4.45);
       }
 
-      // Después, pulsos que recorren las conexiones sin reiniciar nada.
+      // Al final, un pulso recorre cada conexión una sola vez, en orden.
       const pulses = invalid
         ? []
         : LINKS.map((_, i) => {
             const pulse = `.vf-pulse-${i}`;
             return gsap
-              .timeline({ paused: true, repeat: -1, repeatDelay: 2.4, delay: i * 1.1 })
+              .timeline({ paused: true, delay: i * 1.1 })
               .to(pulse, { motionPath: { path: `.vf-link-${i}`, align: `.vf-link-${i}`, alignOrigin: [0.5, 0.5] }, duration: 1.6, ease: 'none' }, 0)
               .to(pulse, { opacity: 1, duration: 0.2 }, 0)
               .to(pulse, { opacity: 0, duration: 0.25 }, 1.35);
@@ -263,10 +254,10 @@ const VerificationFlow: React.FC<{ data: FlowData }> = ({ data }) => {
       </svg>
       <figcaption className="vf__caption">
         {valid
-          ? `Tu certificado · Token #${data.tokenId} · registrado en ${data.network}`
+          ? `Tu certificado, token #${data.tokenId}, registrado en ${data.network}.`
           : invalid
             ? 'No encontramos ese certificado en el registro.'
-            : 'Así se verifica un certificado · datos de ejemplo'}
+            : 'Así se verifica un certificado (datos de ejemplo).'}
       </figcaption>
     </figure>
   );

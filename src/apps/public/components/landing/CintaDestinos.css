@@ -2,6 +2,7 @@
 
 .cd {
   position: relative;
+  z-index: calc(var(--ctv-z-sticky) + 1); /* tapa el riel lateral, que aquí se confundiría con las letras */
   overflow: clip;
   padding: clamp(28px, 5vw, 64px) 0 76px;
   background: var(--ctv-brand-bright);

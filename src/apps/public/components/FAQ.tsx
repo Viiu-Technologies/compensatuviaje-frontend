@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
-import { HiPlus, HiMinus, HiArrowRight } from 'react-icons/hi';
+import { HiPlus, HiMinus } from 'react-icons/hi';
 import { useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
 import { tituloVivo } from '../hooks/vida';
 import './FAQ.css';
@@ -29,8 +29,8 @@ const FAQS_B2C = [
   },
   {
     id: 5,
-    q: '¿Mis datos están seguros?',
-    a: 'Sí. Tus datos viajan cifrados (HTTPS) y los tratamos según la ley chilena de protección de datos personales. Solo los compartimos con quienes necesitamos para operar, como el procesador de pagos. El detalle está en nuestra Política de Privacidad.',
+    q: '¿Qué hacen con mis datos?',
+    a: 'Tus datos viajan cifrados (HTTPS) y los tratamos según la ley chilena de protección de datos personales. Solo los compartimos con quienes necesitamos para operar, como el procesador de pagos. El detalle está en nuestra Política de Privacidad.',
   },
 ];
 
@@ -38,7 +38,7 @@ const FAQS_B2B = [
   {
     id: 101,
     q: '¿Cómo calculo la huella corporativa?',
-    a: 'Nuestra plataforma B2B permite cargar datos masivos de vuelos de sus colaboradores para obtener un cálculo agregado según el GHG Protocol.',
+    a: 'Sube a la plataforma los vuelos de tu equipo y obtienes el cálculo agregado según el GHG Protocol.',
   },
   {
     id: 102,
@@ -76,12 +76,18 @@ const FAQS_PARTNER = [
   {
     id: 204,
     q: '¿Qué costo tiene para el desarrollador del proyecto?',
-    a: 'No cobramos costos de incorporación ni cuotas anuales. Trabajamos bajo un modelo de comisión por volumen transado en la plataforma, alineando incentivos en beneficio de la restauración ecológica.',
+    a: 'No cobramos costos de incorporación ni cuotas anuales. Cobramos una comisión según el volumen transado en la plataforma.',
   },
 ];
 
+const PESTANAS = [
+  { id: 'b2c', nombre: 'Viajeros' },
+  { id: 'b2b', nombre: 'Empresas' },
+  { id: 'partner', nombre: 'Partners' },
+] as const;
+
 const FAQ = () => {
-  const [activeTab, setActiveTab] = useState<'b2c' | 'b2b' | 'partner'>('b2c');
+  const [activeTab, setActiveTab] = useState<(typeof PESTANAS)[number]['id']>('b2c');
   const [openId, setOpenId] = useState<number | null>(1);
   const panelsRef = useRef<Map<number, HTMLDivElement>>(new Map());
 
@@ -89,14 +95,14 @@ const FAQ = () => {
     const tl = sectionTimeline(root);
 
     tl.add(tituloVivo(root, '.faq-title'), 0.05);
-    tl.from('.faq-tabs', { x: -120, autoAlpha: 0, duration: 0.7 }, 0.2);
+    tl.from('.faq-tabs', { x: -120, opacity: 0, duration: 0.7 }, 0.2);
     // Las preguntas llegan por turnos desde un lado y del otro.
     tl.from('.faq-item', {
       x: (i: number) => (i % 2 ? 1 : -1) * Math.min(420, window.innerWidth * 0.6),
       skewX: (i: number) => (i % 2 ? -10 : 10),
-      autoAlpha: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, clearProps: 'transform,opacity,visibility',
+      opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, clearProps: 'transform,opacity',
     }, 0.25);
-    tl.from('.faq-cta', { y: 60, autoAlpha: 0, duration: 0.7, ease: 'back.out(1.6)' }, 0.7);
+    tl.from('.faq-cta', { y: 60, opacity: 0, duration: 0.7, ease: 'back.out(1.6)' }, 0.7);
   }, []);
   const pestanaPrevia = useRef(activeTab);
 
@@ -144,46 +150,53 @@ const FAQ = () => {
 
   const toggle = (id: number) => setOpenId((curr) => (curr === id ? null : id));
 
+  const moverPestana = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const actual = PESTANAS.findIndex((p) => p.id === activeTab);
+    const destino = { ArrowRight: actual + 1, ArrowLeft: actual - 1, Home: 0, End: PESTANAS.length - 1 }[e.key];
+    if (destino === undefined) return;
+    e.preventDefault();
+    const { id } = PESTANAS[(destino + PESTANAS.length) % PESTANAS.length];
+    setActiveTab(id);
+    e.currentTarget.querySelector<HTMLElement>(`#faq-tab-${id}`)?.focus();
+  };
+
   return (
     <section ref={scopeRef} className="faq-section" id="faq">
       <div className="faq-container">
         <header className="faq-header">
-          <h2 className="faq-title">
-            <span className="hero-line"><span className="hero-line__inner">Lo que más preguntan,</span></span>
-            <span className="hero-line"><span className="hero-line__inner">respondido.</span></span>
-          </h2>
+          <h2 className="faq-title">Preguntas frecuentes</h2>
         </header>
 
-        <div className="faq-tabs ctv-reveal">
-          <button
-            className={`faq-tab ${activeTab === 'b2c' ? 'faq-tab--active' : ''}`}
-            onClick={() => setActiveTab('b2c')}
-          >
-            Viajeros
-          </button>
-          <button
-            className={`faq-tab ${activeTab === 'b2b' ? 'faq-tab--active' : ''}`}
-            onClick={() => setActiveTab('b2b')}
-          >
-            Empresas
-          </button>
-          <button
-            className={`faq-tab ${activeTab === 'partner' ? 'faq-tab--active' : ''}`}
-            onClick={() => setActiveTab('partner')}
-          >
-            Partners
-          </button>
+        <div className="faq-tabs ctv-reveal" role="tablist" aria-label="Preguntas según quién eres" onKeyDown={moverPestana}>
+          {PESTANAS.map(({ id, nombre }) => (
+            <button
+              key={id}
+              id={`faq-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              aria-controls="faq-panel"
+              tabIndex={activeTab === id ? 0 : -1}
+              className={`faq-tab ${activeTab === id ? 'faq-tab--active' : ''}`}
+              onClick={() => setActiveTab(id)}
+            >
+              {nombre}
+            </button>
+          ))}
         </div>
 
+        <div id="faq-panel" role="tabpanel" aria-labelledby={`faq-tab-${activeTab}`}>
         <ul className="faq-list">
           {currentFaqs.map((f) => {
             const isOpen = openId === f.id;
             return (
               <li key={f.id} className={`faq-item ${isOpen ? 'faq-item--open' : ''}`}>
                 <button
+                  type="button"
                   className="faq-item__head"
                   onClick={() => toggle(f.id)}
                   aria-expanded={isOpen}
+                  aria-controls={`faq-respuesta-${f.id}`}
                 >
                   <span className="faq-item__q">{f.q}</span>
                   <span className="faq-item__icon" aria-hidden="true">
@@ -192,6 +205,7 @@ const FAQ = () => {
                 </button>
 
                 <div
+                  id={`faq-respuesta-${f.id}`}
                   className="faq-item__panel"
                   ref={(el) => {
                     if (el) panelsRef.current.set(f.id, el);
@@ -205,12 +219,12 @@ const FAQ = () => {
             );
           })}
         </ul>
+        </div>
 
         <div className="faq-cta">
-          <p className="faq-cta__text">¿Te queda otra duda? Estamos a un mensaje.</p>
+          <p className="faq-cta__text">¿Te queda otra duda?</p>
           <Link to="/contacto" className="faq-cta__link" data-magnetic>
-            Contáctanos
-            <HiArrowRight aria-hidden="true" />
+            Escríbenos
           </Link>
         </div>
       </div>

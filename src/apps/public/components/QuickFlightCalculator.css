@@ -1,7 +1,3 @@
-/* ==========================================================================
-   QuickFlightCalculator.css — Calculadora de huella aérea amplia y espaciosa
-   Diseño premium, aireado, con tarjetas de vuelo generosas y panel de impacto
-   ========================================================================== */
 @import './landing/tokens.css';
 
 .qfc-card {
@@ -773,10 +769,7 @@
   }
 }
 
-/* ==========================================================================
-   Variante compacta: junto al titular, en la ventanilla del inicio.
-   Un solo contenedor. Los controles miden 44px y las cifras usan Outfit.
-   ========================================================================== */
+/* Variante compacta: junto al titular, en la ventanilla del inicio. */
 .qfc-card--compact,
 .qfc-card--compact:hover {
   padding: 1.25rem;
@@ -828,8 +821,9 @@
 
 .qfc-card--compact .qfc-toggle-btn {
   min-height: 44px;
-  padding: 0 0.85rem;
+  padding: 0 clamp(0.5rem, 1.4vw, 0.85rem);
   font-size: 0.85rem;
+  white-space: nowrap;
   border-radius: var(--ctv-radius-md);
 }
 
@@ -852,7 +846,7 @@
 .qfc-card--compact .qfc-airport-card {
   padding: 0.6rem 0.85rem;
   background: #ffffff;
-  border-width: 1px;
+  border: 1px solid #7C9A97; /* 3:1 sobre blanco: el borde es lo que marca el campo */
   border-radius: var(--ctv-radius-md);
   box-shadow: none;
 }
@@ -908,17 +902,32 @@
 }
 
 .qfc-card--compact .qfc-config-block {
+  position: relative;
   flex-direction: row;
   align-items: center;
   gap: 0;
   min-height: 46px;
   padding: 0;
   background: #ffffff;
+  border: 1px solid #7C9A97;
   border-radius: var(--ctv-radius-md);
 }
 
-/* El valor ya se explica solo («Económica», «1 pasajero»): la etiqueta queda para lectores de pantalla. */
-.qfc-card--compact .qfc-config-label {
+/* Sobre el selector y sin capturar el clic: todo el bloque abre la lista. */
+.qfc-card--compact .qfc-config-block--cabin .qfc-config-label {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.85rem;
+  z-index: 1;
+  pointer-events: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* «1 pasajero» ya nombra el contador: aquí la etiqueta queda para lectores de pantalla. */
+.qfc-card--compact .qfc-config-block--pax .qfc-config-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -933,9 +942,9 @@
 }
 
 .qfc-card--compact .qfc-custom-select {
-  min-height: 44px;
-  padding: 0 1.8rem 0 0.85rem;
-  font-size: 0.875rem;
+  min-height: 56px;
+  padding: 1.25rem 1.8rem 0 0.85rem;
+  font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
   text-overflow: ellipsis;
   background: transparent;
   border: 0;
@@ -1107,10 +1116,8 @@
   }
 }
 
-/* ==========================================================================
-   Variante barra: los controles de la compacta, a todo el ancho y sin
-   resultado. En /calculadora el resultado es el boleto que va debajo.
-   ========================================================================== */
+/* Variante barra: la compacta a todo el ancho y sin resultado, que en /calculadora
+   es el boleto de abajo. */
 .qfc-oculto {
   position: absolute;
   width: 1px;
@@ -1177,11 +1184,6 @@
 
   .qfc-card--compact .qfc-airport-visual {
     justify-content: flex-end;
-  }
-
-  .qfc-card--barra .qfc-custom-select {
-    padding: 0 1.5rem 0 0.7rem;
-    font-size: 0.8125rem;
   }
 
   .qfc-card--barra .qfc-select-icon {

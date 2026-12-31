@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { HiArrowRight, HiShieldCheck, HiLocationMarker } from 'react-icons/hi';
+import { HiShieldCheck, HiLocationMarker } from 'react-icons/hi';
 import { FaTree, FaCheck } from 'react-icons/fa';
 import { getPublicProjects, type B2CProject } from '../../b2c/services/b2cApi';
 import { formatCLPPerTon } from '../../../utils/currency';
@@ -59,7 +59,7 @@ const REFERENCE_PROJECTS: ProjectData[] = [
     description: 'Restauración ecológica con especies nativas (lenga, coihue y ñirre) en cuencas degradadas, protegiendo biodiversidad y capturando carbono de largo plazo.',
     imageUrl: '/images/projects/ref-patagonia.webp',
     href: '/calculadora',
-    ctaLabel: 'Simular impacto',
+    ctaLabel: 'Calcular mi vuelo',
   },
   {
     id: 'ref-atacama',
@@ -74,11 +74,9 @@ const REFERENCE_PROJECTS: ProjectData[] = [
     description: 'Generación solar de alta radiación que reemplaza generación térmica a carbón en la red eléctrica.',
     imageUrl: '/images/projects/ref-atacama.webp',
     href: '/calculadora',
-    ctaLabel: 'Simular impacto',
+    ctaLabel: 'Calcular mi vuelo',
   },
   {
-    // Antes "Turberas de Magallanes" con una foto de una higuera tropical:
-    // la imagen no correspondía al proyecto.
     id: 'ref-bosque-nativo',
     title: 'Conservación de bosque nativo',
     location: 'Sur de Chile',
@@ -91,7 +89,7 @@ const REFERENCE_PROJECTS: ProjectData[] = [
     description: 'Protección de bosque nativo frente a la tala y los incendios, manteniendo el carbono almacenado y el hábitat de especies endémicas.',
     imageUrl: '/images/projects/ref-bosque-nativo.webp',
     href: '/calculadora',
-    ctaLabel: 'Simular impacto',
+    ctaLabel: 'Calcular mi vuelo',
   },
 ];
 
@@ -135,7 +133,7 @@ const toProjectData = (p: B2CProject): ProjectData => ({
   title: p.name,
   location: [p.region, p.country].filter(Boolean).join(', '),
   category: TYPE_LABELS[p.projectType] ?? p.projectType,
-  badge: p.veritasAI ? 'Verificado · Veritas AI' : 'Proyecto aprobado',
+  badge: p.veritasAI ? 'Verificado por Veritas AI' : 'Proyecto aprobado',
   sdgs: coBenefitChips(p.coBenefits).slice(0, 2),
   priceLabel: formatCLPPerTon(p.pricePerTonCLP),
   metricLabel: p.isSoldOut ? 'Disponibilidad' : 'Disponible este mes',
@@ -150,7 +148,7 @@ const toProjectData = (p: B2CProject): ProjectData => ({
 
 const ProjectImage: React.FC<{ src: string | null; alt: string; className: string }> = ({ src, alt, className }) =>
   src ? (
-    <img src={src} alt={alt} className={className} loading="lazy" />
+    <img src={src} alt={alt} className={className} width={1200} height={800} loading="lazy" decoding="async" />
   ) : (
     <div className={`${className} pb-media-placeholder`} aria-hidden="true">
       <FaTree />
@@ -163,7 +161,6 @@ const FeaturedCard: React.FC<CardProps> = ({ project, isReference }) => (
   <article className="pb-card pb-card--featured" data-spotlight="card">
     <div className="pb-card-media">
       <ProjectImage src={project.imageUrl} alt={project.title} className="pb-card-img" />
-      <div className="pb-card-overlay" />
       <div className="pb-card-badges">
         <span className={`pb-badge ${isReference ? 'pb-badge--reference' : 'pb-badge--standard'}`}>
           {!isReference && <HiShieldCheck aria-hidden="true" />}
@@ -211,9 +208,7 @@ const FeaturedCard: React.FC<CardProps> = ({ project, isReference }) => (
         </div>
 
         <Link to={project.href} className="pb-action-btn">
-          <FaTree aria-hidden="true" />
-          <span>{project.ctaLabel}</span>
-          <HiArrowRight aria-hidden="true" />
+          {project.ctaLabel}
         </Link>
       </div>
     </div>
@@ -254,8 +249,7 @@ const SideCard: React.FC<CardProps> = ({ project, isReference }) => (
         <div className="pb-side-price">
           <span className="pb-side-price-tag">{project.priceLabel}</span>
           <Link to={project.href} className="pb-side-link">
-            <span>{isReference ? 'Simular impacto' : 'Elegir proyecto'}</span>
-            <HiArrowRight aria-hidden="true" />
+            {isReference ? project.ctaLabel : 'Elegir proyecto'}
           </Link>
         </div>
       </div>
@@ -277,8 +271,6 @@ const subscribeRail = (notify: () => void) => {
 };
 const useRailLayout = () =>
   useSyncExternalStore(subscribeRail, () => window.matchMedia(RAIL_QUERY).matches, () => false);
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export const ProjectsBento: React.FC = () => {
   // null = cargando
@@ -350,8 +342,8 @@ export const ProjectsBento: React.FC = () => {
         }
         gsap.fromTo(
           card.querySelectorAll('.pb-card-body > *, .pb-side-content > *'),
-          { x: 90, autoAlpha: 0 },
-          { x: 0, autoAlpha: 1, ease: 'power2.out', stagger: 0.12, scrollTrigger: { ...trigger, end: 'top 35%' } },
+          { x: 90, opacity: 0 },
+          { x: 0, opacity: 1, ease: 'power2.out', stagger: 0.12, scrollTrigger: { ...trigger, end: 'top 35%' } },
         );
       });
     });
@@ -370,7 +362,7 @@ export const ProjectsBento: React.FC = () => {
       track,
       (progress) => {
         if (fillRef.current) fillRef.current.style.transform = `scaleX(${progress})`;
-        if (counterRef.current) counterRef.current.textContent = pad2(Math.round(progress * (railCount - 1)) + 1);
+        if (counterRef.current) counterRef.current.textContent = String(Math.round(progress * (railCount - 1)) + 1);
       },
       // La foto de cada tarjeta se descubre de izquierda a derecha mientras la
       // tarjeta entra por el borde de la pantalla. Se recorta el marco de la
@@ -428,8 +420,8 @@ export const ProjectsBento: React.FC = () => {
             palabras, y React no puede insertar después un hijo dentro de él. */}
         <div>
           <ClampText className="pb-lede" lines={2}>
-            Cada proyecto pasa por Veritas AI, nuestra certificación agéntica que evalúa su
-            evidencia documental, y por una revisión humana antes de poder recibir compensaciones.
+            Veritas AI revisa los documentos y la evidencia de cada proyecto. Después los valida
+            una persona de nuestro equipo, y recién entonces puede recibir compensaciones.
           </ClampText>
           {isReference && (
             <p className="pb-reference-note">
@@ -440,11 +432,11 @@ export const ProjectsBento: React.FC = () => {
       </div>
       {rail && (
         <div className="pb-rail-progress" aria-hidden="true">
-          <span ref={counterRef}>01</span>
+          <span ref={counterRef}>1</span>
           <span className="pb-rail-progress__bar">
             <span ref={fillRef} className="pb-rail-progress__fill" />
           </span>
-          <span>{pad2(railCount)}</span>
+          <span>{railCount}</span>
         </div>
       )}
     </header>
@@ -488,10 +480,7 @@ export const ProjectsBento: React.FC = () => {
             </div>
           </div>
         ) : (
-        /* Layout según la cantidad de proyectos: el bento (1 destacado + 2
-           laterales) solo con 3. Con 2, una tarjeta lateral sola se estiraba
-           hasta la altura de la destacada y quedaba un hueco; ahora van dos
-           tarjetas iguales. Con 1, una sola tarjeta centrada. */
+        /* Con 3, un destacado y dos laterales; con 2, dos iguales; con 1, a todo el ancho. */
         count >= 3 ? (
           <div className="pb-grid">
             <FeaturedCard project={featured} isReference={isReference} />

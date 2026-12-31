@@ -19,8 +19,7 @@
 
 .vf__caption {
   margin-top: var(--ctv-space-2);
-  font-family: var(--ctv-font-mono);
-  font-size: 0.72rem;
+  font-size: var(--ctv-text-small);
   text-align: center;
   color: var(--ctv-ink-mute);
 }

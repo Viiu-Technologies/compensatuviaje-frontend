@@ -1,9 +1,5 @@
-/* ==========================================================================
-   Ventanilla: primera pantalla del inicio.
-   Por defecto es una página quieta (movimiento reducido o pantalla baja). El
-   scroll fijado se agrega en la media query de abajo, la misma que usa
-   Ventanilla.tsx (FIJA).
-   ========================================================================== */
+/* Por defecto la escena está quieta (movimiento reducido o pantalla baja). El scroll
+   fijado se agrega abajo, con la misma condición que FIJA en Ventanilla.tsx. */
 @import '../landing/tokens.css';
 
 .vt {
@@ -94,7 +90,6 @@
   outline-offset: 2px;
 }
 
-/* ── Cifra ── */
 .vt-lectura {
   position: relative;
   min-height: 320px;
@@ -188,7 +183,6 @@
   }
 }
 
-/* ── Scroll fijado ── */
 @media (prefers-reduced-motion: no-preference) and (min-height: 540px) {
   .vt {
     height: 640vh;

@@ -58,6 +58,7 @@ export function cargarClip(clip: Clip, tamano: Tamano, signal: AbortSignal, rest
     new Promise<void>((listo) => {
       if (signal.aborted) return listo();
       const img = new Image();
+      if (i === 0) img.fetchPriority = 'high';
       img.onload = () => {
         imagenes[i] = img;
         listo();

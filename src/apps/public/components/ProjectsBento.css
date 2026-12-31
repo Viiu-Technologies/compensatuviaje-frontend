@@ -1,6 +1,3 @@
-/* ==========================================================================
-   ProjectsBento.css — Bento Grid asimétrico de proyectos certificados
-   ========================================================================== */
 @import './landing/tokens.css';
 
 .pb-section {
@@ -100,12 +97,6 @@
   transform: scale(1.04);
 }
 
-.pb-card-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(7, 61, 61, 0.15) 0%, rgba(7, 61, 61, 0.65) 100%);
-}
-
 .pb-card-badges {
   position: absolute;
   top: 1rem;
@@ -118,28 +109,19 @@
 }
 
 .pb-badge {
-  /* Sin backdrop-filter: con el fondo casi opaco no se veía y costaba en cada cuadro. */
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.35rem 0.75rem;
-  border-radius: var(--ctv-radius-pill);
+  font-size: var(--ctv-text-small);
+  font-weight: 600;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--ctv-radius-sm);
 }
 
 .pb-badge--standard {
-  background: rgba(255, 255, 255, 0.95);
+  background: #ffffff;
   color: var(--ctv-brand-deep);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-
-.pb-badge--registry {
-  background: rgba(7, 61, 61, 0.85);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  letter-spacing: 0.04em;
 }
 
 .pb-card-body {
@@ -162,17 +144,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.76rem;
+  font-size: var(--ctv-text-small);
   font-weight: 600;
   color: var(--ctv-accent-contrast);
 }
 
 .pb-category {
-  font-size: 0.72rem;
+  font-size: var(--ctv-text-small);
   color: var(--ctv-ink-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-weight: 500;
 }
 
 .pb-card-title {
@@ -185,8 +164,8 @@
 }
 
 .pb-card-desc {
-  font-size: 0.88rem;
-  line-height: 1.55;
+  font-size: 1rem;
+  line-height: 1.6;
   color: var(--ctv-ink-soft);
   margin: 0 0 1.25rem;
 }
@@ -194,20 +173,16 @@
 .pb-sdgs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.35rem 1rem;
   margin-bottom: var(--ctv-space-6);
 }
 
 .pb-sdg-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  background: var(--ctv-brand-soft);
-  border: 1px solid rgba(8, 174, 6, 0.2);
+  gap: 0.4rem;
   color: var(--ctv-accent-contrast);
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--ctv-radius-sm);
-  font-size: 0.72rem;
+  font-size: var(--ctv-text-small);
   font-weight: 600;
 }
 
@@ -227,16 +202,15 @@
   flex-direction: column;
 }
 
-.pb-metric-label {
-  font-size: 0.7rem;
+.pb-metric-label,
+.pb-price-label {
+  font-size: var(--ctv-text-small);
   color: var(--ctv-ink-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .pb-metric-value {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ctv-brand-deep);
 }
 
@@ -245,36 +219,37 @@
   flex-direction: column;
 }
 
-.pb-price-label {
-  font-size: 0.7rem;
-  color: var(--ctv-ink-mute);
-}
-
 .pb-price-value {
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-size: 1.15rem;
+  font-weight: 700;
   color: var(--ctv-accent-contrast);
 }
 
 .pb-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--ctv-space-2);
+  justify-content: center;
+  min-height: 48px;
   background: var(--ctv-brand-deep);
   color: #ffffff;
-  padding: 0.65rem 1.25rem;
+  padding: 0 1.4rem;
   border-radius: var(--ctv-radius-md);
-  font-size: 0.84rem;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s var(--ctv-ease-out);
-  box-shadow: 0 4px 12px rgba(7, 61, 61, 0.18);
+  transition: background-color 0.2s ease;
 }
 
 .pb-action-btn:hover {
-  background: var(--ctv-teal-800);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(7, 61, 61, 0.28);
+  background: var(--ctv-teal-700);
+}
+
+.pb-action-btn:active {
+  background: var(--ctv-teal-950);
+}
+
+.pb-card a:focus-visible {
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 2px;
 }
 
 /* ── Columna Secundaria ── */
@@ -323,16 +298,14 @@
 }
 
 .pb-badge--reference {
-  background: rgba(255, 255, 255, 0.92);
+  background: #ffffff;
   color: var(--ctv-ink-soft);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .pb-reference-note {
   display: block;
   margin-top: 0.75rem;
-  font-size: 0.85rem;
-  font-style: italic;
+  font-size: var(--ctv-text-small);
   color: var(--ctv-ink-mute);
 }
 
@@ -375,9 +348,9 @@
 }
 
 .pb-side-desc {
-  font-size: 0.78rem;
+  font-size: var(--ctv-text-small);
   color: var(--ctv-ink-soft);
-  line-height: 1.45;
+  line-height: 1.5;
   margin: 0 0 0.75rem;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -396,7 +369,6 @@
   border-top: 1px solid var(--ctv-rule);
 }
 
-/* Etiqueta y valor apilados (antes eran dos <span> en línea: "AÑO8.750"). */
 .pb-side-metric {
   display: flex;
   flex-direction: column;
@@ -426,21 +398,21 @@
 .pb-side-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--ctv-space-1);
-  font-size: 0.75rem;
+  min-height: 44px;
+  font-size: var(--ctv-text-small);
   font-weight: 600;
   color: var(--ctv-brand-deep);
-  text-decoration: none;
-  padding: 0.25rem 0.55rem;
-  background: rgba(7, 61, 61, 0.05);
-  border-radius: var(--ctv-radius-sm);
-  transition: all 0.15s ease;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .pb-side-link:hover {
-  background: var(--ctv-brand-soft);
   color: var(--ctv-accent-contrast);
-  transform: translateX(2px);
+  text-decoration-thickness: 2px;
+}
+
+.pb-side-link:active {
+  color: var(--ctv-teal-950);
 }
 
 /* Menos de 3 proyectos: dos tarjetas iguales o una centrada. */
@@ -480,10 +452,8 @@
   }
 }
 
-/* ── Recorrido horizontal ────────────────────────────────
-   En pantallas anchas (RAIL_QUERY en ProjectsBento.tsx) la sección queda fija
-   y el scroll desliza las tarjetas de derecha a izquierda. La sección mide
-   100vh + el recorrido de la fila, que horizontalRail publica en --rail-travel. */
+/* Recorrido horizontal (RAIL_QUERY en ProjectsBento.tsx): la sección mide 100vh más el
+   recorrido de la fila, que horizontalRail publica en --rail-travel. */
 .pb-section--rail {
   padding: 0;
   height: calc(100vh + var(--rail-travel, 900px));
@@ -532,8 +502,7 @@
   align-items: center;
   gap: var(--ctv-space-3);
   margin-top: var(--ctv-space-8);
-  font-family: var(--ctv-font-mono);
-  font-size: 0.8rem;
+  font-size: var(--ctv-text-small);
   font-variant-numeric: tabular-nums;
   color: var(--ctv-ink-mute);
 }
@@ -589,9 +558,7 @@
   flex-shrink: 0;
 }
 
-/* ── Móvil: tarjeta destacada más compacta ───────────────────────────────
-   Foto más baja, descripción a tres líneas (como las tarjetas laterales) y
-   sin la categoría, que repite lo que dice el título. */
+/* En móvil se quita la categoría: repite lo que dice el título. */
 @media (max-width: 767.98px) {
   .pb-card--featured .pb-card-media {
     height: 200px;

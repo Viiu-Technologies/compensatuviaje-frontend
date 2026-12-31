@@ -104,9 +104,8 @@ const AppDownload: React.FC<{ variant?: 'section' | 'compact' }> = ({ variant = 
       <div className="ad-container">
         <div className="ad-card">
           <div className="ad-copy">
-            <p className="ad-eyebrow">App para personas</p>
             <h2 id="ad-title" className="ad-title">CompensaTuViaje también en tu teléfono</h2>
-            <p className="ad-lead">Descarga la app gratis en Android o iPhone.</p>
+            <p className="ad-lead">La app para personas es gratis en Android y iPhone.</p>
             {badges}
             {otherStore}
           </div>

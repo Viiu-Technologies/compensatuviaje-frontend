@@ -1,12 +1,8 @@
-/* ==========================================================================
-   CertificateSearch.css — verificación blockchain, sección oscura
-   (data-tone="dark": los tokens de texto y líneas vienen invertidos)
-   ========================================================================== */
+/* Sección oscura (data-tone="dark"): los tokens de texto y líneas vienen invertidos. */
 @import './landing/tokens.css';
 
 .cs-section {
-  /* El fondo de las secciones vecinas: es lo que se ve alrededor de la placa
-     mientras todavía no se abrió del todo. */
+  /* El fondo de las secciones vecinas se ve alrededor de la placa mientras se abre. */
   background: var(--ctv-canvas-2);
   font-family: var(--ctv-font-body);
   padding: var(--ctv-section-y) 0;
@@ -23,40 +19,16 @@
   padding: 0 var(--ctv-gutter);
 }
 
-/* ── Placa de fondo ──────────────────────────────────────
-   Sin animación (prefers-reduced-motion) queda a sangre: el recorte lo pone
-   GSAP y lo abre con el scroll. */
+/* Con prefers-reduced-motion queda a sangre: el recorte lo pone y lo abre GSAP. */
 .cs-plate {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--ctv-teal-950) 0%, #02292A 100%);
+  background: var(--ctv-teal-950);
   will-change: clip-path;
 }
 
-/* Retícula del registro: se desvanece hacia los bordes. */
-.cs-plate__grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, #000 0%, transparent 100%);
-  mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, #000 0%, transparent 100%);
-}
-
-.cs-plate__glow {
-  position: absolute;
-  top: 10%;
-  left: 50%;
-  width: min(760px, 90vw);
-  aspect-ratio: 1;
-  margin-left: calc(min(760px, 90vw) / -2);
-  background: radial-gradient(circle, rgba(62, 211, 43, 0.2) 0%, rgba(8, 174, 6, 0.07) 40%, transparent 68%);
-  will-change: transform;
-}
-
+/* Curvas de nivel: el terreno que recuperan los proyectos. */
 .cs-plate__topo {
   position: absolute;
   /* Más alta que la placa: el desplazamiento no deja ver sus bordes. */
@@ -68,37 +40,26 @@
 
 .cs-plate__topo path {
   fill: none;
-  stroke: rgba(180, 230, 200, 0.11);
+  stroke: rgba(180, 230, 200, 0.16);
   stroke-width: 1;
 }
 
-/* En móvil estas capas no se mueven (ver CertificateSearch.tsx): sin capa de
-   composición propia, y el buscador sin desenfoque, que ahí no tiene nada en
-   movimiento detrás y cuesta en cada cuadro de scroll. */
 @media (max-width: 767px) {
-  .cs-plate__glow,
   .cs-plate__topo {
     will-change: auto;
   }
-
-  .cs-section .cs-form {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.08);
-  }
 }
 
-/* ── Grid Layout ─────────────────────────────────────── */
 .cs-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
 
 @media (min-width: 1024px) {
   .cs-grid {
-    grid-template-columns: 1.25fr 0.75fr;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
   }
 }
 
@@ -114,115 +75,8 @@
   width: 100%;
 }
 
-.cs-card-wrapper {
-  position: relative;
-  background: var(--ctv-canvas);
-  border: 1px solid var(--ctv-rule);
-  border-radius: var(--ctv-radius-xl);
-  padding: 2.25rem 2rem;
-  box-shadow: 0 1px 0 rgba(7, 61, 61, 0.04),
-    0 30px 60px -40px rgba(7, 61, 61, 0.2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 360px;
-  width: 100%;
-  transition: transform 0.3s var(--ctv-ease-out), box-shadow 0.3s var(--ctv-ease-out), border-color 0.3s var(--ctv-ease-out);
-}
-
-.cs-card-wrapper--holographic {
-  border-color: rgba(8, 174, 6, 0.3);
-  transform-style: preserve-3d;
-  will-change: transform;
-  overflow: hidden;
-}
-
-.cs-card-wrapper--holographic::before {
-  content: '';
-  position: absolute;
-  inset: -100%;
-  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.35) 50%, rgba(8, 174, 6, 0.3) 54%, transparent 60%);
-  transform: rotate(25deg);
-  pointer-events: none;
-  opacity: 0.5;
-  transition: opacity 0.3s ease;
-}
-
-.cs-card-wrapper:hover {
-  box-shadow: 0 1px 0 rgba(8, 174, 6, 0.2) inset,
-    0 40px 80px -28px rgba(8, 174, 6, 0.3);
-}
-
-.cs-certificate-img {
-  width: 100%;
-  height: auto;
-  max-width: 220px;
-  border-radius: var(--ctv-radius-md);
-  object-fit: cover;
-  aspect-ratio: 1 / 1;
-}
-
-.cs-card-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  margin-top: var(--ctv-space-4);
-}
-
-.cs-card-meta__network {
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  font-weight: 700;
-  color: var(--ctv-brand);
-  text-transform: uppercase;
-}
-
-.cs-card-meta__hash {
-  font-size: 0.75rem;
-  font-family: monospace;
-  color: var(--ctv-ink-mute);
-}
-
-.cs-card-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ctv-space-2);
-  margin-top: var(--ctv-space-4);
-  padding: 0.5rem 1rem;
-  border-radius: var(--ctv-radius-pill);
-  background: var(--ctv-brand-soft);
-  color: var(--ctv-brand-deep);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.cs-card-badge__icon {
-  font-size: 0.85rem;
-}
-
-/* ── Header ─────────────────────────────────────────── */
 .cs-header {
-  margin: 0 0 clamp(2rem, 4vw, 3rem);
-}
-
-.cs-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ctv-space-3);
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ctv-ink-soft);
-  font-weight: 500;
-  margin: 0 0 1.5rem;
-}
-
-.cs-eyebrow__line {
-  width: 28px;
-  height: 1px;
-  background: var(--ctv-brand);
+  margin: 0 0 clamp(1.5rem, 3vw, 2.25rem);
 }
 
 .cs-title {
@@ -235,10 +89,6 @@
   margin: 0 0 1.25rem;
 }
 
-.cs-title__accent {
-  color: var(--ctv-brand-bright);
-}
-
 .cs-sub {
   font-size: clamp(1rem, 1.2vw, 1.1rem);
   line-height: 1.55;
@@ -247,50 +97,42 @@
   margin: 0;
 }
 
-/* ── Form ───────────────────────────────────────────── */
 .cs-form {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--ctv-space-3);
-  margin: 0 0 1rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--ctv-rule-strong);
-  border-radius: var(--ctv-radius-pill);
-  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
   align-items: center;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 30px 60px -40px rgba(0, 0, 0, 0.6);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  transition: border-color 0.2s var(--ctv-ease-out),
-    box-shadow 0.2s var(--ctv-ease-out),
-    background 0.2s var(--ctv-ease-out);
+  gap: var(--ctv-space-3);
+  padding: 0.6rem 0.6rem 0.6rem 1.1rem;
+  border: 1px solid var(--ctv-ink-mute);
+  border-radius: var(--ctv-radius-lg);
+  background: rgba(255, 255, 255, 0.07);
+  transition: border-color 0.2s ease;
 }
 
-/* En móvil el botón baja a una segunda fila: la píldora pasa a tarjeta. */
 @media (max-width: 639px) {
   .cs-form {
-    border-radius: var(--ctv-radius-xl);
-    padding: 0.5rem 0.75rem 0.75rem 1rem;
-  }
-
-  .cs-form .ctvb {
-    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem;
   }
 }
 
-/* El campo y el botón compartidos están pensados para fondo claro. */
+.cs-form .ctvi__label {
+  color: var(--ctv-ink-soft);
+}
+
 .cs-form .ctvi__input {
-  font-family: var(--ctv-font-mono);
-  font-size: 0.9rem;
+  min-height: 44px;
+  padding: 0.35rem 0;
 }
 
 .cs-form .ctvi__input::placeholder {
   color: var(--ctv-ink-mute);
 }
 
-/* Teal-950 sobre el verde luminoso = 9:1 */
+/* El botón compartido está pensado para fondo claro. */
 .cs-form .ctvb--secondary {
+  min-height: 48px;
+  border-radius: var(--ctv-radius-md);
   background-color: var(--ctv-brand-bright);
   border-color: var(--ctv-brand-bright);
   color: var(--ctv-teal-950);
@@ -305,108 +147,30 @@
   outline-color: #ffffff;
 }
 
-/* .cs-input anula su outline y es transparente sin borde propio: sin esto,
-   tabular hasta el buscador no producía ninguna señal visible. El foco se
-   marca en la píldora contenedora, igual que .ft-newsletter__form. */
+/* El campo no tiene marco propio: su foco se marca en la barra. */
 .cs-form:focus-within {
-  background: rgba(255, 255, 255, 0.09);
   border-color: var(--ctv-brand-bright);
-  box-shadow: 0 0 0 3px rgba(62, 211, 43, 0.3),
-    0 30px 60px -40px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 2px var(--ctv-brand-bright);
 }
 
-.cs-input-wrap {
-  position: relative;
-  flex: 1 1 320px;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  min-width: 0;
-}
-
-.cs-input-icon {
-  color: var(--ctv-ink-mute);
-  font-size: 0.95rem;
-  flex-shrink: 0;
-}
-
-.cs-input {
-  flex: 1;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--ctv-ink);
-  /* Recibe códigos de certificado e IDs: tipografía de dato. */
-  font-family: var(--ctv-font-mono);
-  font-size: 0.9rem;
-  padding: 0.85rem 0;
-  min-width: 0;
-}
-
-.cs-input::placeholder {
-  color: var(--ctv-ink-mute);
-}
-
-.cs-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ctv-space-2);
-  background: var(--ctv-brand-deep);
-  color: var(--ctv-canvas);
-  border: none;
-  border-radius: var(--ctv-radius-pill);
-  padding: 0.75rem 1.5rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  font-family: var(--ctv-font-body);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.25s var(--ctv-ease-out), transform 0.25s var(--ctv-ease-out);
-}
-
-.cs-btn:hover:not(:disabled) {
-  background: var(--ctv-brand);
-  transform: translateY(-1px);
-}
-
-.cs-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.cs-spin {
-  animation: csSpin 0.8s linear infinite;
-}
-
-@keyframes csSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* ── Resultado ──────────────────────────────────────── */
 .cs-result-wrap {
-  margin: 0 0 2.5rem;
+  margin: var(--ctv-space-4) 0 0;
 }
 
 .cs-result {
   background: var(--ctv-canvas);
   border: 1px solid var(--ctv-rule);
-  border-radius: var(--ctv-radius-xl);
-  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: var(--ctv-radius-lg);
+  padding: clamp(1.25rem, 3vw, 2rem);
   display: flex;
   flex-direction: column;
   gap: var(--ctv-space-6);
 }
 
-.cs-result--ok {
-  border-color: rgba(8, 174, 6, 0.30);
-}
-
 /* Opaco: sobre la placa oscura un rojo translúcido dejaba el texto sin fondo. */
 .cs-result--err {
-  border-color: rgba(220, 75, 75, 0.4);
+  flex-direction: row;
+  gap: var(--ctv-space-4);
   background: #FCF4F3;
 }
 
@@ -423,7 +187,7 @@
 }
 
 .cs-result--ok .cs-result__icon {
-  color: var(--ctv-brand);
+  color: var(--ctv-accent-contrast);
 }
 
 .cs-result--err .cs-result__icon {
@@ -435,7 +199,6 @@
   font-size: 1.3rem;
   color: var(--ctv-brand-deep);
   margin: 0 0 0.25rem;
-  letter-spacing: -0.005em;
 }
 
 .cs-result--err .cs-result__title {
@@ -443,59 +206,47 @@
 }
 
 .cs-result__sub {
-  font-size: 0.9rem;
   color: var(--ctv-ink-soft);
   margin: 0;
   line-height: 1.5;
 }
 
-/* Stats */
 .cs-stats {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ctv-space-5);
   margin: 0;
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--ctv-rule);
-  border-bottom: 1px solid var(--ctv-rule);
 }
 
 @media (min-width: 640px) {
   .cs-stats {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .cs-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
   margin: 0;
 }
 
 .cs-stat dt {
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--ctv-text-small);
   color: var(--ctv-ink-mute);
-  font-weight: 500;
-  margin: 0;
 }
 
 .cs-stat dd {
   font-family: var(--ctv-font-display);
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   color: var(--ctv-brand-deep);
   margin: 0;
-  line-height: 1.1;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-.cs-stat__sm {
-  font-size: 1rem !important;
-  font-family: var(--ctv-font-body) !important;
+.cs-stat dd.cs-stat__sm {
+  font-size: 1rem;
+  font-family: var(--ctv-font-body);
 }
 
-/* Actions */
 .cs-result-actions {
   display: flex;
   flex-wrap: wrap;
@@ -506,64 +257,42 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ctv-space-2);
-  padding: 0.7rem 1.25rem;
-  border-radius: var(--ctv-radius-pill);
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--ctv-radius-md);
   background: var(--ctv-brand-deep);
   color: var(--ctv-canvas);
-  border: none;
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.25s var(--ctv-ease-out);
+  transition: background-color 0.2s ease;
 }
 
 .cs-action:hover {
-  background: var(--ctv-brand);
+  background: var(--ctv-teal-700);
+}
+
+.cs-action:active {
+  background: var(--ctv-teal-950);
 }
 
 .cs-action--ghost {
   background: transparent;
   color: var(--ctv-ink);
-  border: 1px solid var(--ctv-rule-strong);
+  border-color: var(--ctv-ink-mute);
 }
 
 .cs-action--ghost:hover {
-  background: rgba(7, 61, 61, 0.04);
-  border-color: var(--ctv-brand-deep);
-  color: var(--ctv-brand-deep);
+  background: rgba(7, 61, 61, 0.06);
 }
 
-/* ── Trust badges ───────────────────────────────────── */
-.cs-trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.75rem;
-  list-style: none;
-  margin: 0;
-  padding: 1.5rem 0 0;
-  border-top: 1px solid var(--ctv-rule);
+.cs-action--ghost:active {
+  background: rgba(7, 61, 61, 0.14);
 }
 
-.cs-trust__item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ctv-space-2);
-  font-size: 0.8rem;
-  color: var(--ctv-ink-soft);
-  letter-spacing: 0.02em;
-}
-
-.cs-trust__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: var(--ctv-radius-full);
-  background: var(--ctv-brand-bright);
-}
-
-/* ── El recorrido de la verificación sobre fondo oscuro ──
-   Las tarjetas siguen blancas; las conexiones y los rayos, que van sobre la
-   placa, pasan al verde luminoso para no perderse. */
+/* Las conexiones van sobre la placa: pasan al verde luminoso para no perderse. */
 .cs-section .vf-link,
 .cs-section .vf-external {
   stroke: #5EE08A;
@@ -577,8 +306,7 @@
   stroke: rgba(255, 255, 255, 0.5);
 }
 
-/* ── Móvil: sin la ilustración del flujo de verificación ─────────────────
-   El buscador y los tres puntos de confianza ya dicen lo mismo. */
+/* En el teléfono el buscador basta: la ilustración repite lo que dice el texto. */
 @media (max-width: 767.98px) {
   .cs-visual {
     display: none;

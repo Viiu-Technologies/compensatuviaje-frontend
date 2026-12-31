@@ -4,14 +4,8 @@ import { getSectionScroller, getSmoothScroller, scrollToY } from '../hooks/smoot
 import './DeferredSection.css';
 
 /**
- * Monta una sección del landing solo cuando se acerca a la pantalla.
- *
- * Antes todas las secciones (cómo funciona, bosque, proyectos, empresas,
- * verificar, FAQ, pie) se montaban al cargar, y calcular el estilo y el diseño
- * de la página entera era la mayor parte del bloqueo inicial en móviles. Hasta
- * que se monta, un espacio reservado ocupa un alto parecido al real (medido por
- * ancho de pantalla) y lleva el mismo id del ancla, para que los enlaces
- * #proyectos, #faq… sigan teniendo destino.
+ * Monta la sección al acercarse a la pantalla: montarlas todas bloquea la carga en
+ * móviles. El espacio reservado lleva el mismo id para que los enlaces con ancla lleguen.
  */
 
 const REVEAL_EVENT = 'ctv:reveal-sections';

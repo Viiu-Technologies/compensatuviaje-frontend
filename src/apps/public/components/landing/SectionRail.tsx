@@ -4,17 +4,8 @@ import { fmt, useFlight } from '../howItWorks/flight';
 import './SectionRail.css';
 
 /**
- * Riel lateral de la landing (solo en pantallas anchas): el hilo que une las
- * secciones después del hero. Muestra en qué tramo del recorrido estás, deja
- * saltar a cualquiera y lleva al pie el dato que cuenta toda la página: los
- * kg CO₂e del vuelo de la calculadora (o del ejemplo, y lo dice).
- *
- * Aparece cuando el centro de la pantalla está dentro de una de sus secciones;
- * sobre las escenas fijadas del comienzo y el pie se oculta.
- *
- * El riel cruza los cortes entre secciones claras y oscuras, así que cada pieza
- * (cada parada, la línea, el dato) toma el tono de la sección que tiene debajo
- * en ese momento, no el de la sección activa.
+ * El riel cruza los cortes entre secciones claras y oscuras: cada pieza toma el
+ * tono de la sección que tiene debajo, no el de la sección activa.
  */
 
 const STOPS = [

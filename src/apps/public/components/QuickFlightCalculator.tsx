@@ -198,10 +198,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
     calculate(origin, destination, cabinCode, passengers, val);
   };
 
-  // Todo lo que muestra el panel sale del backend de la calculadora. Antes el
-  // precio era US$25/t fijo (el cobro real es en CLP y depende del proyecto),
-  // los árboles usaban otra fórmula (kg ÷ 22) y, mientras cargaba, se veía un
-  // resultado inventado (308,5 kg, 2.453 km).
+  // Todo lo que muestra el panel sale del backend: el cobro es en CLP y depende del proyecto.
   const emissions = estimate?.emissions;
   const pricing = estimate?.pricing ?? null;
   const trees = estimate?.equivalencies?.trees;
@@ -209,14 +206,8 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
     new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
 
   /**
-   * Lleva el vuelo recien calculado a la calculadora B2C, que ya sabe leer
-   * estos parametros (mismo contrato que usa "Mis Viajes").
-   *
-   * Antes, este boton hacia scroll a #proyectos y las tarjetas de esa seccion
-   * enlazaban de vuelta a #calculadora: el usuario quedaba dando vueltas por
-   * la landing sin llegar nunca a compensar. /b2c/calculator esta protegida,
-   * asi que quien no tenga sesion pasa por login y vuelve aqui con sus datos
-   * intactos (B2CProtectedRoute guarda el destino en state.from).
+   * Mismos parámetros que usa "Mis Viajes". Sin sesión, B2CProtectedRoute pasa por
+   * el login y vuelve con estos datos (state.from).
    */
   const buildCompensationUrl = useCallback(() => {
     const params = new URLSearchParams({

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  FaSearch, FaShieldAlt, FaCheckCircle, FaTimesCircle,
+  FaShieldAlt, FaCheckCircle, FaTimesCircle,
   FaExternalLinkAlt,
 } from 'react-icons/fa';
 import { searchCertificateByNumber, publicVerifyCertificate } from '../../../shared/services/blockchainApi';
 import type { PublicVerification } from '../../../types/blockchain.types';
 import { useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
-import { enterFrom, expandPlate, parallax, scrubThrough } from '../hooks/motion';
+import { enterFrom, expandPlate, parallax } from '../hooks/motion';
 import { tituloVivo } from '../hooks/vida';
 import { useDarkHeaderOver } from '../hooks/useHeaderTheme';
 import { Button, Input } from '../../../shared/components/ui';
@@ -15,12 +15,6 @@ import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import VerificationFlow, { type FlowData } from './verificationFlow/VerificationFlow';
 import ClampText from './landing/ClampText';
 import './CertificateSearch.css';
-
-const TRUST = [
-  'Verificación pública',
-  'Registro de CompensaTuViaje',
-  'Respaldo en Polygon si está acuñado',
-];
 
 // Curvas de nivel del fondo: un mismo contorno, centrado en el origen, repetido
 // a distintas escalas en dos cerros.
@@ -41,26 +35,16 @@ const CertificateSearch: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
-    // El fondo sigue al scroll: la placa oscura se abre al llegar y, mientras
-    // la sección cruza la pantalla, el resplandor la recorre y las curvas de
-    // nivel se quedan atrás.
     expandPlate('.cs-plate', root);
-    // En móvil solo se abre la placa: las dos capas que se desplazan ocupan
-    // toda la sección y repintarlas en cada cuadro de scroll no compensa en
-    // una pantalla donde apenas se aprecian.
-    if (window.matchMedia('(min-width: 768px)').matches) {
-      scrubThrough('.cs-plate__glow', root, { xPercent: -35, yPercent: -20 }, { xPercent: 35, yPercent: 25 });
-      parallax('.cs-plate__topo', root, 70);
-    }
+    // En móvil las curvas no se mueven: repintarlas en cada cuadro cuesta y apenas se aprecian.
+    if (window.matchMedia('(min-width: 768px)').matches) parallax('.cs-plate__topo', root, 70);
 
-    // El contenido entra desde los lados: el texto y el buscador por la
-    // izquierda, el recorrido de la verificación por la derecha, girando.
+    // El texto y el buscador entran por la izquierda; el recorrido de la
+    // verificación, por la derecha y girando.
     const tl = sectionTimeline(root);
-    tl.add(enterFrom('.cs-eyebrow', 'left', { x: -24, duration: 0.5 }), 0);
     tl.add(tituloVivo(root, '.cs-title'), 0.05);
     tl.add(enterFrom('.cs-sub', 'left', { x: -60 }), 0.25);
-    tl.from('.cs-form', { clipPath: 'inset(0% 100% 0% 0% round 999px)', duration: 0.9, ease: 'power3.inOut', clearProps: 'clipPath' }, 0.35);
-    tl.from('.cs-trust > *', { y: 40, autoAlpha: 0, stagger: 0.1, duration: 0.6 }, 0.7);
+    tl.from('.cs-form', { clipPath: 'inset(0% 100% 0% 0% round 16px)', duration: 0.9, ease: 'power3.inOut', clearProps: 'clipPath' }, 0.35);
     tl.add(enterFrom('.cs-visual', 'right', { x: 260, rotationY: -55, rotation: 8, duration: 1.2 }), 0.15);
   }, []);
   // Sección oscura: el header pasa a texto claro mientras está encima.
@@ -110,11 +94,7 @@ const CertificateSearch: React.FC = () => {
 
   return (
     <section ref={scopeRef} className="cs-section" id="verificar" data-tone="dark">
-      {/* Fondo: placa oscura con un resplandor y curvas de nivel (el terreno
-          que se regenera) sobre una retícula fina (el registro). */}
       <div className="cs-plate" aria-hidden="true">
-        <div className="cs-plate__grid" />
-        <div className="cs-plate__glow" />
         <svg className="cs-plate__topo" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" focusable="false">
           {TOPO_CLUSTERS.map(({ x, y, rotate }) => (
             <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${rotate})`}>
@@ -130,33 +110,28 @@ const CertificateSearch: React.FC = () => {
           {/* Columna izquierda: formulario y resultados */}
           <div className="cs-content">
             <header className="cs-header">
-              <span className="cs-eyebrow ctv-reveal">
-                <span className="cs-eyebrow__line" />
-                Verificación pública
-              </span>
-
               <h2 className="cs-title">
-                <span className="hero-line"><span className="hero-line__inner">Verifica tu certificado</span></span>
-                <span className="hero-line"><span className="hero-line__inner cs-title__accent">en segundos.</span></span>
+                <span className="hero-line"><span className="hero-line__inner">Verifica tu certificado</span></span>{' '}
+                <span className="hero-line"><span className="hero-line__inner">con su número.</span></span>
               </h2>
 
               <ClampText className="cs-sub ctv-reveal" lines={2}>
-                Busca por número de certificado o ID de compensación. Si el certificado también
-                está registrado en blockchain, verás su transacción en Polygon.
+                Cualquiera puede consultarlo, sin cuenta. Si el certificado también está
+                registrado en blockchain, verás su transacción en Polygon.
               </ClampText>
             </header>
 
             <form className="cs-form ctv-reveal" onSubmit={handleSearch}>
               <Input
                 label="Número de certificado o ID de compensación"
-                hideLabel
                 bare
                 fullWidth={false}
-                type="text"
+                type="search"
+                autoComplete="off"
+                spellCheck={false}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="CERT-2024-SCL-MIA-001 o ID de compensación"
-                iconLeft={<FaSearch />}
+                placeholder="CERT-2024-SCL-MIA-001"
               />
               <Button
                 type="submit"
@@ -246,7 +221,7 @@ const CertificateSearch: React.FC = () => {
                       ) : (
                         <>
                           <p className="cs-result__title">Certificado no encontrado</p>
-                          <p className="cs-result__sub">Verifica el número e intenta de nuevo.</p>
+                          <p className="cs-result__sub">Revisa que el número esté completo, con sus guiones, y vuelve a buscarlo.</p>
                         </>
                       )}
                     </div>
@@ -264,15 +239,6 @@ const CertificateSearch: React.FC = () => {
                 )}
               </div>
             )}
-
-            <ul className="cs-trust ctv-reveal">
-              {TRUST.map((label) => (
-                <li key={label} className="cs-trust__item">
-                  <span className="cs-trust__dot" />
-                  {label}
-                </li>
-              ))}
-            </ul>
           </div>
 
           {/* Columna derecha: cómo se verifica (certificado → huella → cadena → registro) */}

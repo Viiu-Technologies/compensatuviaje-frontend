@@ -17,7 +17,7 @@ export function enterFrom(targets: gsap.TweenTarget, side: Side, vars: gsap.Twee
   const dir = side === 'left' ? -1 : 1;
   return gsap.from(targets, {
     x: 48 * dir,
-    autoAlpha: 0,
+    opacity: 0, // no autoAlpha: con visibility hidden, el teclado se salta los botones que aún no entran
     duration: 0.7,
     ease: 'power3.out',
     transformPerspective: 900,
