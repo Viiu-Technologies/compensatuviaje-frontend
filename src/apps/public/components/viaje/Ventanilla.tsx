@@ -5,18 +5,19 @@ import type { EstimateResponse } from '../../services/publicApi';
 import { getSmoothScroller, registerSectionScroller, scrollToY } from '../../hooks/smoothScroll';
 import { HEADER_HEIGHT, setHeaderTheme } from '../../hooks/useHeaderTheme';
 import Ciudad from './Ciudad';
-import { cargarClip, clipDe } from './clips';
-import { limitar, pesoDeKg, suave, tramo } from './escenas';
+import { cargarClip, clipDe, urlCuadro } from './clips';
+import { limitar, pesoDeKg, suave, tramo, type Marco } from './escenas';
 import { FIJA } from './fija';
-import { moverCiudad, pintarVentanilla, tamanoCiudad, type Marco, type Vista } from './pintura';
+import { CON_FUENTE, moverCiudad, pintarVentanilla, tamanoCiudad, type Vista } from './pintura';
 import { useMedia } from './useMedia';
 import './Ventanilla.css';
 
 /**
  * Primera pantalla del inicio: la calculadora junto a una ventanilla de avión.
- * Al bajar se atraviesa la ventanilla, aparece la ciudad de destino y los kg
- * suben mientras se dibuja la ruta. Sin scroll fijado (ver fija.ts) no hay
- * video y la cifra final va en un bloque debajo.
+ * Al bajar, la ventanilla crece hasta la altura de la pantalla y otras tres
+ * llegan desde los bordes; aparece la ciudad de destino y los kg suben mientras
+ * se dibuja la ruta. Sin scroll fijado (ver fija.ts) no hay video y la cifra
+ * final va en un bloque debajo.
  */
 
 /** Avance en el que la cifra y la ruta ya están completas: ahí termina «Volar esta ruta». */
@@ -124,6 +125,26 @@ const Ventanilla = () => {
     let actual = abrir(vueloRef.current.to.code);
     let siguiente: typeof actual | null = null;
     cv.dataset.vista = actual.code;
+
+    // Las otras ventanas: un cuadro de cada ciudad, solo donde caben.
+    const ciudades = new Map<string, HTMLImageElement>();
+    let cerrado = false;
+    const cargarVecinas = () => {
+      if (cerrado || !fija || window.innerWidth <= 800 || ciudades.size) return;
+      CON_FUENTE.forEach((code) => {
+        const clip = clipDe(code);
+        if (!clip) return;
+        const img = new Image();
+        img.onload = () => {
+          ciudades.set(code, img);
+          sucio = true;
+        };
+        img.src = urlCuadro(clip, 'd', 0);
+      });
+    };
+    void lista.then(cargarVecinas);
+    const vecinasDe = (code: string) =>
+      CON_FUENTE.filter((otra) => otra !== code).slice(0, 3).map((otra) => ciudades.get(otra));
 
     let ancho = 0;
     let alto = 0;
@@ -234,7 +255,12 @@ const Ventanilla = () => {
       if (sucio) {
         sucio = false;
         if (fija) colocarTextos();
-        if (c) pintarVentanilla(c, { ancho, alto, ventana, p, fase, persiana, vista: actual, sombraTitular: ancho <= 800 });
+        if (c) {
+          pintarVentanilla(c, {
+            ancho, alto, ventana, p, fase, persiana,
+            vista: actual, sombraTitular: ancho <= 800, vecinas: vecinasDe(actual.code),
+          });
+        }
       }
       frame = requestAnimationFrame(ciclo);
     };
@@ -269,6 +295,7 @@ const Ventanilla = () => {
     visible?.observe(pista);
 
     return () => {
+      cerrado = true;
       parar();
       tamanos?.disconnect();
       visible?.disconnect();

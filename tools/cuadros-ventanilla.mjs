@@ -7,8 +7,8 @@ import { join, resolve } from 'node:path';
 
 const CLIPS = { PUQ: '02_punta_arenas.mp4', LIM: '03_lima.mp4', MIA: '04_miami.mp4', MAD: '05_madrid.mp4' };
 const TAMANOS = {
-  m: { cuadros: 48, ancho: 540, topeMB: 1.5 },
-  d: { cuadros: 72, ancho: 950, topeMB: 4 },
+  m: { cuadros: 48, ancho: 720, topeMB: 2.6 },
+  d: { cuadros: 72, ancho: 950, topeMB: 6 },
 };
 const SEGUNDOS = 8;
 // Deja fuera el marco de cabina que traen los clips: la ventanilla la dibuja la página.

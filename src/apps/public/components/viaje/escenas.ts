@@ -19,3 +19,32 @@ export const cuadroEn = (t: number, n: number) => {
   const x = Math.floor(((t % (2 * n)) + 2 * n) % (2 * n));
   return x < n ? x : 2 * n - 1 - x;
 };
+
+export interface Marco {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Tamaño de los cuadros de escritorio. Los clips son verticales. */
+export const CUADRO = { ancho: 950, alto: 1536 };
+const SEPARACION = 10;
+
+/**
+ * Dónde termina cada ventana al atravesar la escena. En pantallas anchas un
+ * solo clip vertical tendría que ampliarse para llenarla y se vería borroso:
+ * el destino crece hasta la altura de la pantalla y otras tres ciudades llenan
+ * el resto. En el celular la pantalla ya es vertical y basta con el destino.
+ */
+export function repartirPaneles(ancho: number, alto: number): { destino: Marco; vecinas: Marco[] } {
+  if (ancho <= 800) return { destino: { x: 0, y: 0, w: ancho, h: alto }, vecinas: [] };
+  const w = Math.min((alto * CUADRO.ancho) / CUADRO.alto, ancho * 0.46);
+  const resto = (ancho - w - SEPARACION * 3) / 3;
+  const vecina = (x: number): Marco => ({ x, y: 0, w: resto, h: alto });
+  const x = resto + SEPARACION;
+  return {
+    destino: { x, y: 0, w, h: alto },
+    vecinas: [vecina(0), vecina(x + w + SEPARACION), vecina(ancho - resto)],
+  };
+}

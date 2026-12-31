@@ -1,17 +1,10 @@
-import { cuadroEn, frena, limitar, mezcla, suave, tramo } from './escenas';
+import { cuadroEn, frena, limitar, mezcla, repartirPaneles, suave, tramo, type Marco } from './escenas';
 import type { Clip, Cuadros } from './clips';
 
 export interface Vista {
   code: string;
   clip: Clip | null;
   cuadros: Cuadros | null;
-}
-
-export interface Marco {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
 }
 
 const caja = (c: CanvasRenderingContext2D, m: Marco, r: number) => {
@@ -64,7 +57,8 @@ function pintarCielo(c: CanvasRenderingContext2D, m: Marco, t: number) {
 }
 
 function pintarCuadro(c: CanvasRenderingContext2D, img: HTMLImageElement, m: Marco, z: number, foco: number) {
-  const escala = Math.max(m.w / img.width, m.h / img.height) * mezcla(1.02, 1.1, z);
+  // Sin acercamiento extra: la imagen crece solo lo que crece la ventana.
+  const escala = Math.max(m.w / img.width, m.h / img.height);
   const w = img.width * escala;
   const h = img.height * escala;
   c.drawImage(img, m.x + (m.w - w) / 2, m.y + (m.h - h) * mezcla(0.5, foco, z), w, h);
@@ -84,17 +78,58 @@ interface Escena {
   vista: Vista;
   /** El titular va sobre la imagen (celular): se oscurece la parte baja para que se lea. */
   sombraTitular: boolean;
+  /** Las otras ciudades, en el orden de repartirPaneles(). undefined: todavía sin cargar. */
+  vecinas: Array<HTMLImageElement | undefined>;
+}
+
+/** De dónde llega cada ciudad vecina: [horizontal, vertical, giro]. */
+const LLEGADAS = [[-1.1, 0.25, -0.35], [0.15, -1.15, 0.28], [1.1, 0.3, 0.4]];
+
+/** Las otras ciudades llegan volando desde los bordes y completan la fila de ventanas. */
+function pintarVecinas(c: CanvasRenderingContext2D, e: Escena, paneles: Marco[]) {
+  paneles.forEach((m, i) => {
+    const llega = frena(tramo(e.p, 0.13 + i * 0.045, 0.36 + i * 0.045));
+    if (!llega) return;
+    const falta = 1 - llega;
+    const [dx, dy, giro] = LLEGADAS[i];
+    const img = e.vecinas[i];
+    c.save();
+    c.translate(m.x + m.w / 2 + dx * falta * e.ancho * 0.8, m.y + m.h / 2 + dy * falta * e.alto);
+    c.rotate(giro * falta);
+    const tamano = mezcla(0.55, 1, llega);
+    c.scale(tamano, tamano);
+    const local: Marco = { x: -m.w / 2, y: -m.h / 2, w: m.w, h: m.h };
+    caja(c, local, m.w * 0.44 * falta);
+    c.clip();
+    c.fillStyle = '#5E8C8C';
+    c.fillRect(local.x, local.y, local.w, local.h);
+    if (img) {
+      const escala = Math.max(m.w / img.width, m.h / img.height);
+      const w = img.width * escala;
+      const h = img.height * escala;
+      // El paisaje pasa de lado mientras se avanza.
+      c.drawImage(img, local.x + (m.w - w) * mezcla(0.15, 0.85, e.p), local.y + (m.h - h) / 2, w, h);
+    }
+    // Un paso atrás del destino, que es la ventana que importa.
+    c.fillStyle = `rgba(0,40,40,${0.42 * llega})`;
+    c.fillRect(local.x, local.y, local.w, local.h);
+    c.restore();
+  });
 }
 
 export function pintarVentanilla(c: CanvasRenderingContext2D, e: Escena) {
   const { ancho, alto, ventana: v, p, vista } = e;
   c.clearRect(0, 0, ancho, alto);
   const z = suave(tramo(p, 0.05, 0.42));
-  const m: Marco = { x: mezcla(v.x, 0, z), y: mezcla(v.y, 0, z), w: mezcla(v.w, ancho, z), h: mezcla(v.h, alto, z) };
+  const { destino: d, vecinas } = repartirPaneles(ancho, alto);
+  const m: Marco = { x: mezcla(v.x, d.x, z), y: mezcla(v.y, d.y, z), w: mezcla(v.w, d.w, z), h: mezcla(v.h, d.h, z) };
   const radio = mezcla(v.w * 0.44, 0, z);
+  c.imageSmoothingQuality = 'high';
+  pintarVecinas(c, e, vecinas);
 
   if (z < 1) {
-    const borde = mezcla(ancho <= 800 ? 14 : 26, 90, z);
+    // Con vecinas el marco se afina hasta la separación entre ventanas; sola, sale de la pantalla.
+    const borde = vecinas.length ? mezcla(26, 5, z) : mezcla(14, 90, z);
     c.save();
     c.shadowColor = 'rgba(7,61,61,.22)';
     c.shadowBlur = 40;
@@ -119,7 +154,6 @@ export function pintarVentanilla(c: CanvasRenderingContext2D, e: Escena) {
     const actual = cuadro(cuadroEn(t, total));
     const siguiente = cuadro(cuadroEn(t + 1, total));
     if (actual) {
-      c.imageSmoothingQuality = 'high';
       pintarCuadro(c, actual, m, z, vista.clip.foco);
       // Son pocos cuadros por segundo: fundir con el siguiente evita los saltos.
       if (siguiente && siguiente !== actual) {
