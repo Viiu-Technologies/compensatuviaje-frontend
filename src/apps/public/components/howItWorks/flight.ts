@@ -17,6 +17,8 @@ export interface Place {
 export interface Flight {
   from: Place;
   to: Place;
+  cityFrom: string;
+  cityTo: string;
   /** Distancia de ida, en km. */
   km: number;
   cabin: Cabin;
@@ -28,6 +30,8 @@ export interface Flight {
   /** Aporte mínimo para compensar, en CLP; null si no hay proyectos con stock. */
   priceCLP: number | null;
   methodology: string;
+  /** Árboles urbanos que absorben esta huella en un año; null si el backend no lo informa. */
+  trees: number | null;
   /** true: datos de ejemplo (todavía no hay un cálculo). */
   example: boolean;
 }
@@ -41,6 +45,8 @@ const EXAMPLE_KM = 2461.89; // SCL → LIM, la misma distancia que calcula el ba
 const EXAMPLE: Flight = {
   from: place('SCL'),
   to: place('LIM'),
+  cityFrom: 'Santiago',
+  cityTo: 'Lima',
   km: EXAMPLE_KM,
   cabin: 'economy',
   pax: 1,
@@ -49,6 +55,7 @@ const EXAMPLE: Flight = {
   kg: EXAMPLE_KM * factorOf(EXAMPLE_KM, 'economy'),
   priceCLP: null,
   methodology: 'DEFRA 2025',
+  trees: 5, // equivalencia que devuelve el backend para este mismo vuelo
   example: true,
 };
 
@@ -74,6 +81,8 @@ export function flightFromEstimate(estimate: EstimateResponse, cabin: Cabin): Fl
   return {
     from: place(meta.route.origin.code),
     to: place(meta.route.destination.code),
+    cityFrom: meta.route.origin.city,
+    cityTo: meta.route.destination.city,
     km: meta.distanceKmOneWay,
     cabin,
     pax: emissions.passengers,
@@ -82,6 +91,7 @@ export function flightFromEstimate(estimate: EstimateResponse, cabin: Cabin): Fl
     kg: emissions.kgCO2e,
     priceCLP: estimate.pricing?.fromTotalCLP ?? null,
     methodology: emissions.methodology ?? 'DEFRA 2025',
+    trees: estimate.equivalencies?.trees ?? null,
     example: false,
   };
 }
@@ -113,6 +123,25 @@ export const formula = (f: Flight) => {
   if (f.roundTrip) terms.push('× 2 (ida y vuelta)');
   return `${terms.join(' ')} = ${fmt.kg(f)}`;
 };
+
+/** Los datos del boleto: distancia total × factor × pasajeros = total. */
+export const boletoDe = (f: Flight) => ({
+  ruta: `${f.from.code} ${f.roundTrip ? '⇄' : '→'} ${f.to.code}`,
+  km: `${nf(f.km * (f.roundTrip ? 2 : 1))} km`,
+  factor: `× ${fmt.factor(f)}`,
+  pasajeros: f.pax > 1 ? `× ${f.pax}` : null,
+  total: fmt.kgNumber(f.kg),
+});
+
+/** Calculadora de la cuenta personal con este vuelo ya cargado. Sin sesión, pasa antes por el login. */
+export const compensationUrl = (f: Flight) =>
+  `/b2c/calculator?${new URLSearchParams({
+    origin: f.from.code,
+    destination: f.to.code,
+    cabin: f.cabin,
+    passengers: String(f.pax),
+    roundTrip: String(f.roundTrip),
+  })}`;
 
 // ── Mapa del paso 1: equirectangular sobre el cono sur ──
 export const MAP_W = 360;
