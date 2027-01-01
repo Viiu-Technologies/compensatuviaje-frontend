@@ -99,10 +99,13 @@ export function mixView(a: View, b: View, t: number): View {
   };
 }
 
-/** Repeticiones del mundo que asoman en el encuadre (0 es la principal). */
+/** Eurasia y África cruzan la línea de fecha: en land.generated.ts empiezan en -8990. */
+const LAND_OVERHANG = 8990;
+
+/** Repeticiones de la tierra que asoman en el encuadre (0 es la principal). */
 export function worldCopies(view: View, width: number): number[] {
   const half = width / 2 / view.k;
   const first = Math.floor((view.x - half) / WORLD);
-  const last = Math.floor((view.x + half) / WORLD);
+  const last = Math.floor((view.x + half + LAND_OVERHANG) / WORLD);
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 }

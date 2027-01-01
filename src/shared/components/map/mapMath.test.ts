@@ -86,7 +86,11 @@ describe('mixView y worldCopies', () => {
   });
 
   it('repite el mundo solo cuando el encuadre se sale', () => {
-    expect(worldCopies({ x: WORLD / 2, y: 0, k: 0.1 }, 500)).toEqual([0]);
+    expect(worldCopies({ x: project(0, -70)[0], y: 0, k: 1 }, 500)).toEqual([0]);
     expect(worldCopies({ x: 0, y: 0, k: 0.1 }, 500)).toEqual([-1, 0]);
+  });
+
+  it('al ver Europa incluye la copia donde están Eurasia y África', () => {
+    expect(worldCopies({ x: project(40, -3.5)[0], y: 0, k: 0.1 }, 500)).toEqual([0, 1]);
   });
 });
