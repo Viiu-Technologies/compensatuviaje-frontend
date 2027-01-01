@@ -1,5 +1,6 @@
 import React from 'react';
 import { useModalDialog } from '../../../shared/components/ui/useModalDialog';
+import '../../../shared/components/panel/motion.css';
 /** Íconos de react-icons (B2C) o lucide (partners). */
 export type IconType = React.ComponentType<{ className?: string }>;
 
@@ -108,12 +109,23 @@ export const Badge: React.FC<{ tone?: Tone; icon?: IconType; children: React.Rea
   </span>
 );
 
-export const EmptyState: React.FC<{ icon: IconType; title: string; text?: React.ReactNode; action?: React.ReactNode }> = ({
-  icon: Icon,
-  title,
-  text,
-  action,
-}) => (
+/** Con `image` (foto ambiental de public/, decorativa) reemplaza al ícono. */
+export const EmptyState: React.FC<{
+  icon: IconType;
+  image?: string;
+  title: string;
+  text?: React.ReactNode;
+  action?: React.ReactNode;
+}> = ({ icon: Icon, image, title, text, action }) => image ? (
+  <div className="grid overflow-hidden rounded-lg border border-gray-200 sm:grid-cols-2">
+    <img src={image} alt="" width={1280} height={720} decoding="async" className="h-44 w-full object-cover sm:h-full sm:min-h-64" />
+    <div className="flex flex-col items-start justify-center gap-2 p-6 sm:p-8">
+      <h3 className="text-lg font-semibold text-gray-900 m-0">{title}</h3>
+      {text && <p className="text-sm text-gray-600 m-0">{text}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  </div>
+) : (
   <div className="text-center py-10 px-6">
     <Icon className="mx-auto mb-3 block text-2xl text-gray-400 [&.lucide]:w-6 [&.lucide]:h-6" aria-hidden="true" />
     <h3 className="text-base font-semibold text-gray-900 m-0">{title}</h3>
@@ -154,7 +166,7 @@ export const Progress: React.FC<{ value: number; label?: string; className?: str
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className="h-full rounded-full bg-brand-600" style={{ width: `${v}%` }} />
+      <div className="ctv-fill bg-brand-600" style={{ '--ctv-v': v } as React.CSSProperties} />
     </div>
   );
 };
@@ -171,7 +183,7 @@ export const BalanceBar: React.FC<{ percent: number; label: string; className?: 
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className="h-full bg-brand-600" style={{ width: `${v}%` }} />
+      <div className="ctv-fill bg-brand-600" style={{ '--ctv-v': v } as React.CSSProperties} />
     </div>
   );
 };
@@ -199,7 +211,7 @@ export const Dialog: React.FC<{
       {...modal}
       aria-labelledby={titleId}
       className={cx(
-        'm-auto p-0 bg-white rounded-xl shadow-xl w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto outline-none overscroll-contain',
+        'ctv-dialog m-auto p-0 bg-white rounded-xl shadow-xl w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto outline-none overscroll-contain',
         'backdrop:bg-black/40 backdrop:overflow-hidden backdrop:overscroll-contain',
         size === 'lg' ? 'max-w-2xl' : 'max-w-md',
       )}

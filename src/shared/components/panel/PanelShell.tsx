@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useModalDialog } from '../ui/useModalDialog';
 import './panel.css';
+import './motion.css';
 
 export type PanelIcon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>;
 
@@ -12,11 +13,22 @@ export interface PanelNavItem {
   shortLabel?: string;
   icon: PanelIcon;
   to: string;
+  /** Estado del destino, por ejemplo «Pronto». */
+  tag?: string;
 }
 
 export interface PanelNavGroup {
   label?: string;
   items: PanelNavItem[];
+}
+
+/** Lo que queda a la vista en el encabezado cuando el bloque principal ya subió. */
+export interface PanelCondensed {
+  /** Cifra o respuesta principal, en una línea. */
+  summary: React.ReactNode;
+  action?: React.ReactNode;
+  /** Bloque que la muestra en grande. Sin él, aparece al bajar 200 px. */
+  anchorRef?: React.RefObject<HTMLElement | null>;
 }
 
 export interface PanelShellProps {
@@ -33,10 +45,13 @@ export interface PanelShellProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
+  condensed?: PanelCondensed;
   /** El contenido ocupa todo el alto y maneja su propio scroll. */
   fullBleed?: boolean;
   children: React.ReactNode;
 }
+
+const HEADER_PX = 64;
 
 const readCollapsed = (key: string) => {
   try {
@@ -44,6 +59,29 @@ const readCollapsed = (key: string) => {
   } catch {
     return false;
   }
+};
+
+/** true cuando el bloque principal salió por arriba de la pantalla. */
+const useCondensed = (condensed: PanelCondensed | undefined, sentinel: React.RefObject<HTMLElement | null>) => {
+  const [past, setPast] = useState(false);
+  const enabled = Boolean(condensed);
+  const anchorRef = condensed?.anchorRef;
+
+  useEffect(() => {
+    const target = anchorRef?.current ?? sentinel.current;
+    if (!enabled || !target || typeof IntersectionObserver === 'undefined') {
+      setPast(false);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => setPast(!entry.isIntersecting && entry.boundingClientRect.bottom < HEADER_PX),
+      { rootMargin: `-${HEADER_PX}px 0px 0px 0px` },
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [enabled, anchorRef, sentinel]);
+
+  return past;
 };
 
 const Glyph: React.FC<{ d: string }> = ({ d }) => (
@@ -89,6 +127,7 @@ const SideNav: React.FC<{
       >
         <Icon className="h-[18px] w-[18px] flex-shrink-0" aria-hidden="true" />
         {!collapsed && <span className="truncate">{item.label}</span>}
+        {!collapsed && item.tag && <span className="ml-auto flex-shrink-0 text-xs font-medium text-[#8FB0AA]">{item.tag}</span>}
       </Link>
     );
   };
@@ -123,10 +162,12 @@ const SideNav: React.FC<{
 
 /** Marco de los paneles: lateral plegable, encabezado y, en celular, menú y barra inferior. */
 const PanelShell: React.FC<PanelShellProps> = (props) => {
-  const { homeTo, storageKey, bottomIds, title, subtitle, actions, fullBleed = false, children, activeId } = props;
+  const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, children, activeId } = props;
   const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
   const [menuOpen, setMenuOpen] = useState(false);
   const modal = useModalDialog({ open: menuOpen, onClose: () => setMenuOpen(false) });
+  const sentinelRef = useRef<HTMLSpanElement>(null);
+  const isCondensed = useCondensed(condensed, sentinelRef);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -206,13 +247,14 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
       </dialog>
 
       <main
-        className={`min-w-0 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
+        className={`relative min-w-0 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
           fullBleed
             ? `flex h-dvh flex-col ${bottomItems.length ? 'pb-14 lg:pb-0' : ''}`
             : `min-h-screen ${bottomItems.length ? 'pb-20 lg:pb-0' : ''}`
         }`}
       >
-        <header className="sticky top-0 z-40 border-b border-gray-200 bg-white">
+        {condensed && <span ref={sentinelRef} className="pointer-events-none absolute top-[200px] h-px w-px" aria-hidden="true" />}
+        <header className="ctv-panel-header sticky top-0 z-40 border-b border-gray-200 bg-white">
           <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -222,11 +264,26 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
             >
               <Glyph d={ICONS.menu} />
             </button>
-            <div className="min-w-0 flex-1">
-              <h1 className="m-0 truncate text-lg font-semibold leading-tight text-gray-900">{title}</h1>
-              {subtitle && <p className="m-0 mt-0.5 hidden truncate text-sm text-gray-500 sm:block">{subtitle}</p>}
+            <div className="relative min-w-0 flex-1">
+              <div className="ctv-swap" data-off={isCondensed}>
+                <h1 className="m-0 truncate text-lg font-semibold leading-tight text-gray-900">{title}</h1>
+                {subtitle && <p className="m-0 mt-0.5 hidden truncate text-sm text-gray-500 sm:block">{subtitle}</p>}
+              </div>
+              {condensed && (
+                <div
+                  className="ctv-swap absolute inset-0 flex items-center text-base font-semibold leading-tight text-gray-900 tabular-nums"
+                  data-off={!isCondensed}
+                  data-below=""
+                  aria-hidden="true"
+                >
+                  <span className="line-clamp-2 sm:truncate">{condensed.summary}</span>
+                </div>
+              )}
             </div>
-            {actions && <div className="flex flex-shrink-0 items-center gap-2">{actions}</div>}
+            {condensed?.action && isCondensed && <div className="ctv-pop flex-shrink-0">{condensed.action}</div>}
+            {actions && (
+              <div className={`flex-shrink-0 items-center gap-2 ${condensed?.action && isCondensed ? 'hidden sm:flex' : 'flex'}`}>{actions}</div>
+            )}
           </div>
         </header>
 
