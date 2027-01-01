@@ -3,7 +3,6 @@ import type { EsgProject } from '../../types/partner.types';
 import type { ProjectEvidence } from '../../types/evidence.types';
 import { byUrgency, cycleOf, hasPendingMonthly, unitInfo, type Stage } from './ciclo';
 import { plotOf } from './components/Parcela';
-import { plantedRows } from './components/Surcos';
 import { monthSteps, nextStepOf, startPath } from './resumen';
 
 const project = (over: Partial<EsgProject> = {}) => ({
@@ -81,10 +80,6 @@ describe('plotOf', () => {
     const plot = plotOf({ ...base, capacity: 7, sold: 9, verified: 9, leftThisMonth: 5 });
     expect(plot).toMatchObject({ cells: 7, soldCells: 7, greenCells: 7, monthTo: 7 });
   });
-});
-
-it('plantedRows planta los diez surcos solo con todo vendido', () => {
-  expect([null, 0, 0.5, 13, 99.9, 100].map(plantedRows)).toEqual([0, 0, 1, 1, 9, 10]);
 });
 
 describe('textos del resumen', () => {

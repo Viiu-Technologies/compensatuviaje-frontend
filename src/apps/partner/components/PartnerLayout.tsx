@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { FaChartLine, FaIdCard, FaReceipt, FaSeedling, FaShieldAlt, FaShoePrints } from 'react-icons/fa';
 import { useAuth } from '../../auth/context/AuthContext';
 import { usePartnerContext } from '../context/PartnerContext';
 import PanelShell, { type PanelNavItem } from '../../../shared/components/panel/PanelShell';
@@ -9,7 +8,7 @@ import { ViewHeaderContext, type ViewHeader } from '../../../shared/components/p
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
 import { btn, cx } from '../ui';
-import Surcos from './Surcos';
+import { Brote, Comprobante, Persona, Refugio, Sello } from './dibujos';
 import './campo.css';
 
 const HOME = '/partner';
@@ -44,36 +43,37 @@ const PartnerLayout: React.FC = () => {
   const unknown = isDataLoaded && (!onboarding || !kybStatus);
   const needsProfile = isDataLoaded && !isProfileComplete;
   const needsKyb = isDataLoaded && !isKybVerified;
-  const unknownText = 'No pudimos revisar el estado de tu cuenta';
+  const unknownText = 'No pudimos revisar tu cuenta';
 
   const items: PanelNavItem[] = [
-    { id: 'resumen', label: 'Resumen', icon: FaChartLine, to: HOME },
-    { id: 'perfil', label: 'Mi perfil', shortLabel: 'Perfil', icon: FaIdCard, to: '/partner/profile', tag: needsProfile && !unknown ? 'Por completar' : undefined },
+    { id: 'resumen', label: 'Resumen', icon: Refugio, tint: '#dfece8', to: HOME },
+    { id: 'perfil', label: 'Mi perfil', shortLabel: 'Perfil', icon: Persona, tint: '#f6e6c3', to: '/partner/profile', tag: needsProfile && !unknown ? 'Por completar' : undefined },
     {
       id: 'kyb',
       label: 'Verificación',
-      icon: FaShieldAlt,
+      icon: Sello,
+      tint: '#dbe9ef',
       to: '/partner/kyb',
-      locked: needsProfile ? (unknown ? unknownText : 'Completa antes tu perfil') : undefined,
+      locked: needsProfile ? (unknown ? unknownText : 'Falta tu perfil') : undefined,
       tag: needsKyb && !unknown ? 'Pendiente' : undefined,
     },
     {
       id: 'proyectos',
       label: 'Mis proyectos',
       shortLabel: 'Proyectos',
-      icon: FaSeedling,
+      icon: Brote,
+      tint: '#e3edcf',
       to: '/partner/projects',
       locked: needsProfile || needsKyb
-        ? (unknown ? unknownText : needsKyb ? 'Se abre cuando verifiquemos tu empresa' : 'Completa antes tu perfil')
+        ? (unknown ? unknownText : needsKyb ? 'Falta verificar tu empresa' : 'Falta tu perfil')
         : undefined,
     },
-    { id: 'pagos', label: 'Mis pagos', shortLabel: 'Pagos', icon: FaReceipt, to: '/partner/payments' },
+    { id: 'pagos', label: 'Mis pagos', shortLabel: 'Pagos', icon: Comprobante, tint: '#f3ddcc', to: '/partner/payments' },
   ];
 
   const active = items.find((i) => i.to !== HOME && pathname.startsWith(i.to)) ?? items[0];
   const isHome = active.id === 'resumen';
   const name = profile?.name || user?.name || 'Partner';
-  const email = profile?.contact_email || user?.email || '';
   /** En el celular queda a mano el paso que toca; lo bloqueado se ve en «Más». */
   const second = needsProfile ? 'perfil' : needsKyb ? 'kyb' : 'proyectos';
   const canCreate = isProfileComplete && isKybVerified;
@@ -87,8 +87,7 @@ const PartnerLayout: React.FC = () => {
     <ViewHeaderContext.Provider value={setHeader}>
       <PanelShell
         tone="paper"
-        traveler={<FaShoePrints />}
-        scenery={(collapsed) => <Surcos collapsed={collapsed} userKey={email} section={active.id} />}
+        tiles
         groups={[{ items }]}
         activeId={active.id}
         homeTo={HOME}
