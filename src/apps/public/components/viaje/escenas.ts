@@ -4,6 +4,12 @@ export const limitar = (x: number, min = 0, max = 1) => Math.min(max, Math.max(m
 export const mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Avance de una escena que ocurre entre `a` y `b`. */
 export const tramo = (p: number, a: number, b: number) => limitar((p - a) / (b - a));
+/**
+ * Acerca el avance mostrado a la meta del scroll sin pasar de un ritmo que se alcance
+ * a ver: la escena completa dura al menos `ms` hacia adelante y un tercio hacia atrás.
+ */
+export const perseguir = (q: number, meta: number, dt: number, ms: number) =>
+  q + limitar(meta - q, (-3 * dt) / ms, dt / ms);
 export const suave = (t: number) => t * t * (3 - 2 * t);
 export const frena = (t: number) => 1 - (1 - t) ** 3;
 

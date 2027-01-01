@@ -8,7 +8,7 @@ import { HEADER_HEIGHT, setHeaderTheme } from '../../hooks/useHeaderTheme';
 import Ciudad from './Ciudad';
 import { cargarClip, clipDe, urlCuadro } from './clips';
 import { alQuedarVisible } from './entrada';
-import { limitar, mezcla, pesoDeKg, suave, tramo, type Marco } from './escenas';
+import { limitar, mezcla, perseguir, pesoDeKg, suave, tramo, type Marco } from './escenas';
 import { FIJA } from './fija';
 import { CON_FUENTE, moverCiudad, pintarVentanilla, tamanoCiudad, type Vista } from './pintura';
 import { useMedia } from './useMedia';
@@ -26,6 +26,8 @@ import './Ventanilla.css';
 /** Avance en el que la cifra ya está en el centro, con su equivalencia: ahí termina «Volar esta ruta». */
 const LLEGADA = 0.89;
 const SEGUNDOS_DE_VUELO = 8;
+/** Lo mínimo que dura el viaje completo, aunque el scroll salte hasta el final. */
+const MS_VIAJE = 5000;
 /** Cuadros por ms del video en reposo, como fracción del clip (8 s a ¾ de velocidad). */
 const RITMO = 0.75 / 8000;
 /** Si la calculadora no responde, el resto de los cuadros se descarga igual. */
@@ -255,7 +257,7 @@ const Ventanilla = () => {
       if (fija) {
         const meta = limitar(-pista.getBoundingClientRect().top / Math.max(1, pista.offsetHeight - alto));
         const previo = p;
-        p += (meta - p) * (1 - Math.exp(-dt / 110));
+        p = perseguir(p, p + (meta - p) * (1 - Math.exp(-dt / 110)), dt, MS_VIAJE);
         if (Math.abs(meta - p) < 0.0002) p = meta;
         if (p !== previo) sucio = true;
         if (!pausadoRef.current && p < 0.04) {
@@ -322,7 +324,11 @@ const Ventanilla = () => {
       typeof IntersectionObserver === 'undefined'
         ? null
         : new IntersectionObserver(([entry]) => {
-            if (entry.isIntersecting) return seguir();
+            if (entry.isIntersecting) {
+              // Al volver desde abajo el viaje ya está completo.
+              if (pista.getBoundingClientRect().bottom <= window.innerHeight) p = 1;
+              return seguir();
+            }
             parar();
             if (oscuro) {
               oscuro = false;
@@ -348,7 +354,7 @@ const Ventanilla = () => {
   }, [fija]);
 
   return (
-    <section ref={seccion} id="inicio" className="vt" aria-labelledby="vt-titulo">
+    <section ref={seccion} id="inicio" className="vt" aria-labelledby="vt-titulo" data-escena={fija || undefined}>
       <div ref={escena} className="vt-escena">
         <canvas ref={lienzo} className="vt-lienzo" aria-hidden="true" />
 

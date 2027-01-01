@@ -76,7 +76,7 @@ const Boleto = ({ animado = false, id }: Props) => {
   }, [animado, quieto, vuelo.kg]);
 
   return (
-    <section ref={seccion} id={id} className={`bol${animado === 'scroll' ? ' bol--escena' : ''}`} aria-label="Cuenta de tu huella">
+    <section ref={seccion} id={id} className={`bol${animado === 'scroll' ? ' bol--escena' : ''}`} aria-label="Cuenta de tu huella" data-escena={fija || undefined}>
       <div className="bol-fija">
         {animado === 'scroll' && (
           <h2 className="bol-titulo">

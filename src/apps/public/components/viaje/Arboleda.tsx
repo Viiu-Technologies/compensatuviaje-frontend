@@ -47,7 +47,7 @@ const Escena = ({ arboles, clave }: { arboles: number; clave: string }) => {
   });
 
   return (
-    <section ref={seccion} id="entorno-verde" className="arb">
+    <section ref={seccion} id="entorno-verde" className="arb" data-escena={fija || undefined}>
       <div className="arb-fija">
         <h2 className="arb-frase">
           <span ref={primera}>{arboles === 1 ? 'En un año, eso lo absorbe' : 'En un año, eso lo absorben unos'}</span>{' '}

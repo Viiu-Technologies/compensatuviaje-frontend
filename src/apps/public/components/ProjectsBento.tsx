@@ -449,7 +449,7 @@ export const ProjectsBento: React.FC = () => {
 
   if (rail) {
     return (
-      <section ref={scopeRef} className="pb-section pb-section--rail" id="proyectos" aria-label="Portafolio de proyectos de compensación">
+      <section ref={scopeRef} className="pb-section pb-section--rail" data-escena id="proyectos" aria-label="Portafolio de proyectos de compensación">
         <div className="pb-pin">
           <div className="pb-rail-layout">
             {header}

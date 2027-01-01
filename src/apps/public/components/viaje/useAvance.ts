@@ -1,6 +1,9 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { registerSectionScroller, scrollToY } from '../../hooks/smoothScroll';
-import { limitar } from './escenas';
+import { limitar, perseguir } from './escenas';
+
+/** Lo mínimo que dura una escena completa, aunque el scroll salte hasta su final. */
+const MS_ESCENA = 2000;
 
 /** Avance al que llega un enlace a la escena: con sus piezas ya en su lugar. */
 const LLEGADA_ANCLA = 0.9;
@@ -46,8 +49,12 @@ export function useAvance(
     }
     let frame = 0;
     let previo = NaN;
-    const ciclo = () => {
-      const q = limitar(-el.getBoundingClientRect().top / Math.max(1, el.offsetHeight - window.innerHeight));
+    let q = 0;
+    let antes = 0;
+    const meta = () => limitar(-el.getBoundingClientRect().top / Math.max(1, el.offsetHeight - window.innerHeight));
+    const ciclo = (t: number) => {
+      q = perseguir(q, meta(), Math.min(100, t - (antes || t)), MS_ESCENA);
+      antes = t;
       if (q !== previo) {
         previo = q;
         pintarRef.current(q);
@@ -60,7 +67,11 @@ export function useAvance(
     pintarRef.current(0);
     const io = new IntersectionObserver(([entry]) => {
       cancelAnimationFrame(frame);
-      if (entry.isIntersecting) frame = requestAnimationFrame(ciclo);
+      antes = 0;
+      if (!entry.isIntersecting) return;
+      // Al volver desde abajo la escena ya está completa.
+      if (meta() === 1) q = 1;
+      frame = requestAnimationFrame(ciclo);
     });
     io.observe(el);
     window.addEventListener('resize', repintar);
