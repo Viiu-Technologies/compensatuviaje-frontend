@@ -8,8 +8,8 @@ export const FILAS = 4;
 export const COLUMNAS = 10;
 export const ASIENTOS = FILAS * COLUMNAS;
 
-/** Con un vuelo para una persona, el panel parte con un equipo. */
-const EQUIPO = 12;
+/** Las personas que se ven en el video de Empresas: el panel parte con ellas. */
+export const EQUIPO_DEL_VIDEO = 3;
 
 export interface Destino {
   clave: string;
@@ -46,7 +46,7 @@ export function destinosDe(vuelo: Flight): Destino[] {
 }
 
 export const equipoInicial = (vuelo: Flight) =>
-  vuelo.pax > 1 ? Math.min(ASIENTOS, vuelo.pax) : EQUIPO;
+  vuelo.pax > 1 ? Math.min(ASIENTOS, vuelo.pax) : EQUIPO_DEL_VIDEO;
 
 export function cuentaDe(km: number, cabina: Cabin, personas: number, idaYVuelta: boolean) {
   const factor = factorOf(km, cabina);

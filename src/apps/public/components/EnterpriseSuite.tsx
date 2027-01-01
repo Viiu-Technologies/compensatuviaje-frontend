@@ -1,11 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { gsap, onRevealCleanup, useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
-import { enterFrom, parallax } from '../hooks/motion';
+import { enterFrom } from '../hooks/motion';
 import { letrasVivas, SplitText } from '../hooks/vida';
 import { flightKey, useFlight } from './howItWorks/flight';
 import ClipVivo from './ClipVivo';
 import CabinaEquipo from './empresas/CabinaEquipo';
+import { cuentaDe, EQUIPO_DEL_VIDEO } from './empresas/equipo';
 import './EnterpriseSuite.css';
 
 const Marca = ({ children }: { children: string }) => <mark className="es-marca">{children}</mark>;
@@ -27,6 +28,7 @@ const CAPACIDADES = [
 
 export const EnterpriseSuite: React.FC = () => {
   const vuelo = useFlight();
+  const { kg } = cuentaDe(vuelo.km, vuelo.cabin, EQUIPO_DEL_VIDEO, vuelo.roundTrip);
 
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
     const ancho = window.innerWidth;
@@ -51,13 +53,29 @@ export const EnterpriseSuite: React.FC = () => {
       );
     });
 
-    // El video se abre mientras su imagen avanza más lento que la página.
+    // El video se abre hasta llenar la pantalla y queda de fondo mientras el panel sube sobre él.
     gsap.fromTo(
-      '.es-clip',
-      { clipPath: 'inset(12% 22% round 24px)' },
-      { clipPath: 'inset(0% 0% round 24px)', ease: 'none', scrollTrigger: { trigger: '.es-clip', start: 'top 95%', end: 'top 30%', scrub: 0.4 } },
+      '.es-fondo',
+      { clipPath: 'inset(8% 20% 20% round 32px)' },
+      { clipPath: 'inset(0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: '.es-escena', start: 'top 90%', end: 'top 0%', scrub: 0.4 } },
     );
-    parallax('.es-clip > img, .es-clip > video', root.querySelector('.es-clip')!, 50);
+    gsap.fromTo(
+      '.es-clip > img, .es-clip > video',
+      { scale: 1.2 },
+      { scale: 1, ease: 'none', scrollTrigger: { trigger: '.es-escena', start: 'top bottom', end: 'bottom bottom', scrub: true } },
+    );
+    gsap.fromTo(
+      '.es-velo',
+      { opacity: 0 },
+      { opacity: 1, ease: 'none', scrollTrigger: { trigger: '.es-grid', start: 'top 95%', end: 'top 50%', scrub: 0.3 } },
+    );
+    gsap.from('.es-tres > *', {
+      x: -ancho * 0.25,
+      opacity: 0,
+      ease: 'power2.out',
+      stagger: 0.2,
+      scrollTrigger: { trigger: '.es-escena', start: 'top 45%', end: 'top 0%', scrub: 0.4 },
+    });
 
     gsap.fromTo(
       '.es-panel',
@@ -91,9 +109,18 @@ export const EnterpriseSuite: React.FC = () => {
           <span className="es-linea" aria-hidden="true"><Marca>Scope 3</Marca> <span className="es-letras">de los viajes</span></span>
           <span className="es-linea" aria-hidden="true"><span className="es-letras">de tu</span> <Marca>empresa</Marca></span>
         </h2>
+      </div>
 
-        <ClipVivo nombre="empresas" className="es-clip" />
-
+      <div className="es-escena">
+        <div className="es-fondo">
+          <ClipVivo nombre="empresas" className="es-clip" />
+          <div className="es-velo" />
+        </div>
+        <div className="es-encima es-container">
+          <p className="es-tres">
+            <span>{`Tres personas de tu equipo, de ${vuelo.cityFrom} a ${vuelo.cityTo}${vuelo.roundTrip ? ', ida y vuelta' : ''}`}</span>
+            <strong>{`${kg.toLocaleString('es-CL', { maximumFractionDigits: 0 })} kg CO₂e`}</strong>
+          </p>
         <div className="es-grid">
           <div className="es-content">
             <p className="es-lede">
@@ -124,6 +151,10 @@ export const EnterpriseSuite: React.FC = () => {
           </div>
         </div>
 
+        </div>
+      </div>
+
+      <div className="es-container">
         <ul className="es-capacidades">
           {CAPACIDADES.map(({ titulo, texto }) => (
             <li key={titulo} className="es-cap">

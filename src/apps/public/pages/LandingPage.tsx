@@ -60,7 +60,7 @@ const LandingPage: React.FC = () => {
         <DeferredSection id="verificar" heights={[680, 1090, 625]}>
           <CertificateSearch />
         </DeferredSection>
-        <DeferredSection id="empresas" heights={[2605, 2465, 2638]}>
+        <DeferredSection id="empresas" heights={[3225, 3151, 3010]}>
           <EnterpriseSuite />
         </DeferredSection>
         <DeferredSection id="app" heights={[520, 440, 400]}>

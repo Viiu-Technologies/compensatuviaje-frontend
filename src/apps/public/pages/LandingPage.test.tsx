@@ -70,14 +70,15 @@ test('el panel de empresas calcula la huella del equipo con el vuelo y la tabla 
   const cl = (n: number) => n.toLocaleString('es-CL', { maximumFractionDigits: 0 });
   expect(container).toHaveTextContent('Vuelo de ejemplo');
   expect(container).toHaveTextContent(`${cl(km)} km`);
-  expect(anuncio()).toBe(`${cl(kg * 12)} kg de CO₂e para 12 personas`);
+  expect(anuncio()).toBe(`${cl(kg * 3)} kg de CO₂e para 3 personas`);
+  expect(container).toHaveTextContent(`Tres personas de tu equipo, de Santiago a Punta Arenas${cl(kg * 3)} kg CO₂e`);
 
-  fireEvent.change(screen.getByRole('slider', { name: 'Personas que viajan' }), { target: { value: '3' } });
+  fireEvent.change(screen.getByRole('slider', { name: 'Personas que viajan' }), { target: { value: '5' } });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Ida y vuelta' }));
-  expect(anuncio()).toBe(`${cl(kg * 3 * 2)} kg de CO₂e para 3 personas`);
+  expect(anuncio()).toBe(`${cl(kg * 5 * 2)} kg de CO₂e para 5 personas`);
 
   fireEvent.click(screen.getByRole('radio', { name: 'Ejecutiva' }));
-  expect(anuncio()).toBe(`${cl(km * 2 * 3 * factorOf(km, 'business'))} kg de CO₂e para 3 personas`);
+  expect(anuncio()).toBe(`${cl(km * 2 * 5 * factorOf(km, 'business'))} kg de CO₂e para 5 personas`);
 });
 
 test('los asientos se cuentan por columnas desde la nariz', () => {

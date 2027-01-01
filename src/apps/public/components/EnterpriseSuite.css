@@ -42,20 +42,69 @@
 .es-title .es-marca { font-weight: 800; }
 .es-content .es-marca { font-weight: 600; }
 
-.es-clip {
-  height: clamp(240px, 46vw, 560px);
-  margin-bottom: clamp(3rem, 7vw, 6rem);
-  border-radius: var(--ctv-radius-xl);
+/* Sobre la escena oscura el marcador subraya: el texto se lee antes y después de que pase. */
+.es-encima .es-marca {
+  padding: 0 0 0.1em;
+  border-radius: 0;
+  background-size: calc(var(--es-marca) * 100%) 3px;
+  background-position: 0 100%;
+  color: #ffffff;
 }
 
-/* Más alto que su marco: es el margen del paralaje. */
-.es-clip > img,
-.es-clip > video {
-  top: -50px;
-  height: calc(100% + 100px);
+/* El video queda fijo detrás mientras el texto y el panel pasan por encima. */
+.es-escena { position: relative; }
+
+.es-fondo {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--ctv-teal-950);
 }
 
-.es-clip > img { position: relative; }
+.es-clip { position: absolute; inset: 0; height: 100%; }
+.es-clip > img, .es-clip > video { object-position: 32% 50%; }
+
+/* Por encima del video y por debajo de su botón de pausa. */
+.es-fondo::after,
+.es-velo { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.es-fondo::after { background: linear-gradient(0deg, rgba(1, 33, 32, 0.92) 0%, rgba(1, 33, 32, 0.7) 32%, transparent 62%); }
+.es-velo { background: rgba(1, 33, 32, 0.84); }
+
+.es-fondo .clip__pausa { right: auto; left: var(--ctv-gutter); }
+
+.es-encima {
+  position: relative;
+  margin-top: -100vh;
+  margin-top: -100svh;
+  padding-bottom: clamp(4rem, 9vw, 8rem);
+  pointer-events: none;
+}
+
+.es-encima a, .es-panel { pointer-events: auto; }
+
+.es-tres {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  padding-bottom: 6rem;
+  color: #ffffff;
+}
+
+.es-tres span { font-size: clamp(1.125rem, 2vw, 1.5rem); line-height: 1.4; }
+
+.es-tres strong {
+  font-family: var(--ctv-font-display);
+  font-size: clamp(2.75rem, 12vw, 8rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
 
 .es-grid {
   display: grid;
@@ -74,14 +123,14 @@
   max-width: 34rem;
   font-size: var(--ctv-text-body-lg);
   line-height: 1.75;
-  color: var(--ctv-ink-soft);
+  color: #D5E5E0;
 }
 
 .es-content > .es-lede {
   font-family: var(--ctv-font-display);
   font-size: clamp(1.4rem, 2.4vw, 1.9rem);
   line-height: 1.35;
-  color: var(--ctv-brand-deep);
+  color: #ffffff;
 }
 
 .es-actions {
@@ -134,6 +183,14 @@
   outline: 3px solid var(--ctv-accent-contrast);
   outline-offset: 2px;
 }
+
+.es-encima .es-btn--primary { background: #ffffff; color: var(--ctv-brand-deep); }
+.es-encima .es-btn--primary:hover { background: var(--ctv-canvas-2); }
+.es-encima .es-btn--primary:active { background: #CFE0DA; }
+.es-encima .es-btn--ghost { border-color: #8FB3AD; color: #ffffff; }
+.es-encima .es-btn--ghost:hover { border-color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+.es-encima .es-btn--ghost:active { background: rgba(255, 255, 255, 0.2); }
+.es-encima .es-btn:focus-visible { outline-color: var(--ctv-brand-bright); }
 
 .es-capacidades {
   list-style: none;
