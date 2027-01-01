@@ -1,33 +1,18 @@
-// ============================================
-// PARTNER PROJECTS LIST PAGE
-// Lista de proyectos ESG del Partner
-// ============================================
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ChevronLeft, ChevronRight, FolderKanban, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useViewHeader } from '../../../shared/components/panel/viewHeader';
 import { EsgProject, PROJECT_TYPE_LABELS } from '../../../types/partner.types';
+import { cycleOf, NEEDS_PARTNER, unitInfo, type ProjectInCycle } from '../ciclo';
+import Parcela, { plotData } from '../components/Parcela';
+import ProjectPhoto from '../components/ProjectPhoto';
+import { nextStepOf } from '../resumen';
+import { getProjectEvidence } from '../services/evidenceApi';
 import { deleteProject, getPartnerProjects } from '../services/partnerApi';
-import {
-  btn,
-  Card,
-  cx,
-  Dialog,
-  EmptyState,
-  ErrorState,
-  fmtCLP,
-  fmtDate,
-  fmtInt,
-  PageHeader,
-  Progress,
-  ProjectStatusBadge,
-  Skeleton,
-  unitOf,
-} from '../ui';
+import { btn, Dialog, ErrorState, fmtInt, H2, inputCls, PageHeader, ProjectStatusBadge, Skeleton } from '../ui';
 
 const STATUS_FILTERS: { value: string; label: string }[] = [
-  { value: '', label: 'Todos' },
+  { value: '', label: 'Todos los estados' },
   { value: 'draft', label: 'Borrador' },
   { value: 'pending_review', label: 'En revisión' },
   { value: 'approved', label: 'Aprobado' },
@@ -37,119 +22,50 @@ const STATUS_FILTERS: { value: string; label: string }[] = [
   { value: 'completed', label: 'Completado' },
 ];
 
-// ============================================
-// PROJECT CARD
-// ============================================
-
-const ProjectCard: React.FC<{ project: EsgProject; onDelete: (p: EsgProject) => void }> = ({ project, onDelete }) => {
+/** Un proyecto se reconoce por su foto, su nombre y cuánto lleva vendido. */
+const ProjectRow: React.FC<{ item: ProjectInCycle; onDelete: (p: EsgProject) => void }> = ({ item, onDelete }) => {
+  const { project, cycle } = item;
+  const step = nextStepOf(item);
+  const unit = unitInfo(project);
   const canDelete = project.status === 'draft';
   const canEdit = ['draft', 'rejected'].includes(project.status);
-  const unit = unitOf(project);
-
   const total = project.capacity_total || 0;
   const sold = project.capacity_sold || 0;
-  const available = project.capacity_available ?? Math.max(0, total - sold);
-  const monthlyApproved = project.monthly_stock_approved || 0;
-  const monthlyRemaining = project.monthly_stock_remaining || 0;
-  const location = [project.location_region, project.location_country].filter(Boolean).join(', ');
-
+  const place = [project.location_region, project.location_country].filter(Boolean).join(', ');
+  const url = `/partner/projects/${project.id}`;
+  const acts = NEEDS_PARTNER.includes(cycle.stage) && step.to !== url;
   return (
-    <Card className="p-0 flex flex-col" as="article">
-      <div className="p-6 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="m-0 text-xs font-medium text-gray-500 tabular-nums">{project.code}</p>
-            <h2 className="m-0 mt-0.5 text-base font-semibold text-gray-900 leading-snug">
-              <Link to={`/partner/projects/${project.id}`} className="text-inherit no-underline hover:text-brand-700">
-                {project.name}
-              </Link>
-            </h2>
-          </div>
+    <li className="grid gap-5 py-7 sm:grid-cols-[11rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:gap-8">
+      <ProjectPhoto item={item} className="aspect-4/3 h-auto w-full max-sm:[&:is(span)]:aspect-auto max-sm:[&:is(span)]:h-16" />
+      <div className="min-w-0">
+        <h3 className="m-0 text-2xl font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere]">
+          <Link to={url} className="text-inherit no-underline underline-offset-4 hover:underline">{project.name}</Link>
+        </h3>
+        <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-gray-600">
           <ProjectStatusBadge status={project.status} />
-        </div>
-        <p className="m-0 mt-1 text-sm text-gray-500">
-          {PROJECT_TYPE_LABELS[project.type] ?? project.type}
-          {location && <> · {location}</>}
+          {[PROJECT_TYPE_LABELS[project.type] ?? project.type, place].filter(Boolean).join(', ')}
         </p>
-        {project.description && <p className="m-0 mt-3 text-sm text-gray-600 line-clamp-2">{project.description}</p>}
-
-        {(total > 0 || monthlyApproved > 0) && (
-          <div className="mt-5 space-y-4">
-            {total > 0 && (
-              <div>
-                <div className="flex items-baseline justify-between gap-3 text-xs">
-                  <span className="text-gray-500">Capacidad vendida</span>
-                  <span className="font-medium text-gray-800 tabular-nums">
-                    {fmtInt(sold)} de {fmtInt(total)} {unit}
-                  </span>
-                </div>
-                <Progress value={(sold / total) * 100} label="Capacidad vendida" className="mt-1.5" />
-                <p className="m-0 mt-1 text-xs text-gray-500">{fmtInt(available)} disponibles</p>
-              </div>
-            )}
-            {monthlyApproved > 0 && (
-              <div>
-                <div className="flex items-baseline justify-between gap-3 text-xs">
-                  <span className="text-gray-500">Stock del mes</span>
-                  <span className="font-medium text-gray-800 tabular-nums">
-                    {fmtInt(monthlyRemaining)} de {fmtInt(monthlyApproved)} {unit}
-                  </span>
-                </div>
-                <Progress value={(monthlyRemaining / monthlyApproved) * 100} label="Stock del mes" className="mt-1.5" />
-              </div>
-            )}
-          </div>
-        )}
-
-        <dl className="m-0 mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500">
-          {(project.provider_cost_unit_clp ?? 0) > 0 && (
-            <div className="flex gap-1">
-              <dt>Costo por unidad</dt>
-              <dd className="m-0 font-semibold text-gray-800">{fmtCLP(project.provider_cost_unit_clp)}</dd>
-            </div>
-          )}
-          {project.certification && (
-            <div className="flex gap-1">
-              <dt>Certificación</dt>
-              <dd className="m-0 font-semibold text-gray-800">{project.certification}</dd>
-            </div>
-          )}
-          <div className="flex gap-1">
-            <dt>Documentos</dt>
-            <dd className="m-0 font-semibold text-gray-800">{fmtInt(project.documents_count)}</dd>
-          </div>
-          <div className="flex gap-1">
-            <dt>Evidencias</dt>
-            <dd className="m-0 font-semibold text-gray-800">{fmtInt(project.evidence_count)}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="px-6 py-3 border-t border-gray-100 flex items-center justify-between gap-3">
-        <span className="text-xs text-gray-500">Creado el {fmtDate(project.created_at)}</span>
-        <div className="flex items-center gap-1.5">
-          {canDelete && (
-            <button type="button" onClick={() => onDelete(project)} className={btn.icon} aria-label={`Eliminar ${project.name}`} title="Eliminar">
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-          {canEdit && (
-            <Link to={`/partner/projects/${project.id}/edit`} className={btn.icon} aria-label={`Editar ${project.name}`} title="Editar">
-              <Pencil className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          )}
-          <Link to={`/partner/projects/${project.id}`} className={cx(btn.secondary, btn.sm)}>
-            Ver detalle
-          </Link>
+        <p className="m-0 mt-3 max-w-[60ch] text-base text-gray-900 [overflow-wrap:anywhere]">{step.text}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {acts && <Link to={step.to} aria-label={`${step.action}: ${project.name}`} className={btn.primary}>{step.action}</Link>}
+          <Link to={url} aria-label={`Ver ${project.name}`} className={btn.secondary}>Ver proyecto</Link>
+          {canEdit && <Link to={`${url}/edit`} aria-label={`Editar ${project.name}`} className={btn.secondary}>Editar</Link>}
+          {canDelete && <button type="button" onClick={() => onDelete(project)} aria-label={`Eliminar ${project.name}`} className={btn.danger}>Eliminar</button>}
         </div>
       </div>
-    </Card>
+      <div className="max-w-xs min-w-0 sm:col-start-2 lg:col-start-auto">
+        {total > 0 ? (
+          <>
+            <Parcela mini data={plotData(item)} />
+            <p className="m-0 mt-2 text-base tabular-nums text-gray-600">
+              {sold === 0 ? 'Aún sin ventas' : <>Vendido: <strong className="font-semibold text-gray-900">{fmtInt(sold)}</strong></>} de {fmtInt(total)} {unit.many}
+            </p>
+          </>
+        ) : <p className="m-0 text-base text-gray-600">Sin capacidad definida.</p>}
+      </div>
+    </li>
   );
 };
-
-// ============================================
-// PAGINATION
-// ============================================
 
 const Pagination: React.FC<{ currentPage: number; totalPages: number; onPageChange: (page: number) => void }> = ({
   currentPage,
@@ -158,27 +74,24 @@ const Pagination: React.FC<{ currentPage: number; totalPages: number; onPageChan
 }) => {
   if (totalPages <= 1) return null;
   return (
-    <nav className="flex items-center justify-center gap-3 mt-6" aria-label="Paginación">
-      <button type="button" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1} className={btn.icon} aria-label="Página anterior">
-        <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+    <nav className="flex items-center justify-center gap-4 mt-8" aria-label="Paginación">
+      <button type="button" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1} className={btn.secondary}>
+        Anterior
       </button>
-      <span className="text-sm text-gray-600 tabular-nums">
+      <span className="text-base text-gray-600 tabular-nums">
         Página {currentPage} de {totalPages}
       </span>
-      <button type="button" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages} className={btn.icon} aria-label="Página siguiente">
-        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+      <button type="button" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages} className={btn.secondary}>
+        Siguiente
       </button>
     </nav>
   );
 };
 
-// ============================================
-// MAIN PROJECTS LIST COMPONENT
-// ============================================
-
+/** Mis proyectos, en el orden en que los entrega la API. */
 const PartnerProjects: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [projects, setProjects] = useState<EsgProject[]>([]);
+  const [projects, setProjects] = useState<ProjectInCycle[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 });
@@ -188,13 +101,18 @@ const PartnerProjects: React.FC = () => {
   const currentStatus = searchParams.get('status') || '';
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
 
-  const loadProjects = async () => {
+  const loadProjects = async (current = () => true) => {
     setLoading(true);
     setFailed(false);
     try {
       const result = await getPartnerProjects({ page: currentPage, limit: 10, status: currentStatus || undefined });
       if (!result) throw new Error('sin respuesta');
-      setProjects(result.projects || []);
+      const items = await Promise.all((result.projects || []).map(async (project): Promise<ProjectInCycle> => {
+        const evidences = await getProjectEvidence(project.id).then((r) => r?.data?.evidences ?? null, () => null);
+        return { project, evidences, cycle: cycleOf(project, evidences) };
+      }));
+      if (!current()) return;
+      setProjects(items);
       // La API devuelve la paginación en snake_case o camelCase
       const pag = result.pagination || {};
       setPagination({
@@ -203,16 +121,23 @@ const PartnerProjects: React.FC = () => {
         totalPages: pag.total_pages || pag.totalPages || 1,
       });
     } catch {
-      setFailed(true);
+      if (current()) setFailed(true);
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadProjects();
+    let live = true;
+    loadProjects(() => live);
+    return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStatus, currentPage]);
+
+  const isNew = !loading && !failed && !currentStatus && projects.length === 0;
+  useViewHeader(useMemo(() => (isNew ? null : {
+    actions: <Link to="/partner/projects/create" className={`campo ${btn.primary}`}>Nuevo proyecto</Link>,
+  }), [isNew]));
 
   const setParam = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams);
@@ -238,83 +163,48 @@ const PartnerProjects: React.FC = () => {
 
   return (
     <div>
-      <PageHeader
-        title="Mis proyectos"
-        subtitle={loading ? ' ' : `${fmtInt(pagination.total)} ${pagination.total === 1 ? 'proyecto' : 'proyectos'}${currentStatus ? ' con este estado' : ' en total'}`}
-        actions={
-          <Link to="/partner/projects/create" className={btn.primary}>
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            Nuevo proyecto
-          </Link>
-        }
-      />
-
-      <div className="flex gap-2 overflow-x-auto pb-1 mb-6 -mx-1 px-1" role="group" aria-label="Filtrar por estado">
-        {STATUS_FILTERS.map((f) => {
-          const active = f.value === currentStatus;
-          return (
-            <button
-              key={f.value || 'all'}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setParam({ status: f.value || null, page: null })}
-              className={cx(
-                'flex-shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium cursor-pointer transition-colors',
-                active ? 'bg-brand-700 border-brand-700 text-white' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50',
-              )}
-            >
-              {f.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-72" />
-          ))}
-        </div>
-      ) : failed ? (
-        <ErrorState title="No pudimos cargar tus proyectos" onRetry={loadProjects} />
-      ) : projects.length === 0 ? (
-        <Card>
-          {currentStatus ? (
-            <EmptyState
-              icon={FolderKanban}
-              title="No hay proyectos con este estado"
-              action={
-                <button type="button" className={btn.secondary} onClick={() => setParam({ status: null, page: null })}>
-                  Ver todos
-                </button>
-              }
-            />
-          ) : (
-            <EmptyState
-              icon={FolderKanban}
-              title="Aún no tienes proyectos"
-              text="Registra tu primer proyecto ESG para comenzar a recibir compensaciones."
-              action={
-                <Link to="/partner/projects/create" className={btn.primary}>
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  Crear primer proyecto
-                </Link>
-              }
-            />
-          )}
-        </Card>
+      {isNew ? (
+        <PageHeader
+          title="Crea tu primer proyecto"
+          subtitle="Necesitas al menos 3 fotos de la operación y un documento técnico en PDF. Nuestro equipo lo revisa antes de publicarlo."
+          actions={<Link to="/partner/projects/create" className={btn.primary}>Crear proyecto</Link>}
+        />
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {projects.map((project) => (
-              <ProjectCard key={project.id} project={project} onDelete={setToDelete} />
-            ))}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className={H2} role="status">
+              {loading ? 'Cargando tus proyectos' : failed ? 'Tus proyectos' : `${fmtInt(pagination.total)} ${pagination.total === 1 ? 'proyecto' : 'proyectos'}${currentStatus ? ' con este estado' : ''}`}
+            </h2>
+            <div className="max-sm:w-full">
+              <label htmlFor="p-estado" className="sr-only">Filtrar por estado</label>
+              <select id="p-estado" value={currentStatus} onChange={(e) => setParam({ status: e.target.value || null, page: null })} className={`${inputCls} sm:w-56`}>
+                {STATUS_FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+              </select>
+            </div>
           </div>
-          <Pagination
-            currentPage={pagination.page}
-            totalPages={pagination.totalPages}
-            onPageChange={(page) => setParam({ page: String(page) })}
-          />
+          <div className="mt-5">
+            {loading ? (
+              <div className="flex flex-col gap-6" aria-hidden="true">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-44" />)}</div>
+            ) : failed ? (
+              <ErrorState title="No pudimos cargar tus proyectos" onRetry={() => loadProjects()} />
+            ) : projects.length === 0 ? (
+              <div className="border-y border-gray-200 py-8">
+                <p className="m-0 text-base text-gray-600">No hay proyectos con este estado.</p>
+                <button type="button" className={`${btn.secondary} mt-4`} onClick={() => setParam({ status: null, page: null })}>Ver todos</button>
+              </div>
+            ) : (
+              <>
+                <ul className="m-0 list-none divide-y divide-gray-300 border-y border-gray-300 p-0">
+                  {projects.map((item) => <ProjectRow key={item.project.id} item={item} onDelete={setToDelete} />)}
+                </ul>
+                <Pagination
+                  currentPage={pagination.page}
+                  totalPages={pagination.totalPages}
+                  onPageChange={(page) => setParam({ page: String(page) })}
+                />
+              </>
+            )}
+          </div>
         </>
       )}
 

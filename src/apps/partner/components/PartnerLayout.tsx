@@ -97,7 +97,7 @@ const PartnerLayout: React.FC = () => {
         title={isHome ? name : active.label}
         subtitle={isHome ? 'Resumen de tus proyectos' : name}
         actions={header?.actions ?? (isHome && canCreate ? (
-          <Link to="/partner/projects/create" className={cx(btn.secondary, 'max-sm:hidden')}>Nuevo proyecto</Link>
+          <Link to="/partner/projects/create" className={cx('campo', btn.secondary, 'max-sm:hidden')}>Nuevo proyecto</Link>
         ) : undefined)}
         condensed={header?.condensed}
       >

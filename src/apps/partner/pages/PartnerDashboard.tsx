@@ -67,7 +67,7 @@ const PartnerDashboard: React.FC = () => {
   const action = next?.action;
   const to = next?.to;
   const header = useMemo(() => (title && action && to ? {
-    condensed: { anchorRef: heroRef, summary: title, action: <Link to={to} className={cx(btn.primary, 'whitespace-nowrap')}>{action}</Link> },
+    condensed: { anchorRef: heroRef, summary: title, action: <Link to={to} className={cx('campo', btn.primary, 'whitespace-nowrap')}>{action}</Link> },
   } : null), [title, action, to]);
   useViewHeader(header);
 

@@ -125,7 +125,7 @@ const ProjectDetail: React.FC = () => {
     condensed: {
       anchorRef: heroRef,
       summary: name,
-      action: uploadTo ? <Link to={uploadTo} className={cx(btn.primary, 'whitespace-nowrap')}>{uploadText}</Link> : undefined,
+      action: uploadTo ? <Link to={uploadTo} className={cx('campo', btn.primary, 'whitespace-nowrap')}>{uploadText}</Link> : undefined,
     },
   } : null), [name, uploadTo, uploadText]);
   useViewHeader(header);
