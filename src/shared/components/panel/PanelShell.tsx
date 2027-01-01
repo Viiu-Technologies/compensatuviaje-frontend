@@ -46,6 +46,8 @@ export interface PanelShellProps {
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
   condensed?: PanelCondensed;
+  /** Fondo de página: papel cálido en vez del blanco verdoso. */
+  tone?: 'paper';
   /** El contenido ocupa todo el alto y maneja su propio scroll. */
   fullBleed?: boolean;
   children: React.ReactNode;
@@ -162,7 +164,7 @@ const SideNav: React.FC<{
 
 /** Marco de los paneles: lateral plegable, encabezado y, en celular, menú y barra inferior. */
 const PanelShell: React.FC<PanelShellProps> = (props) => {
-  const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, children, activeId } = props;
+  const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, children, activeId, tone } = props;
   const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
   const [menuOpen, setMenuOpen] = useState(false);
   const modal = useModalDialog({ open: menuOpen, onClose: () => setMenuOpen(false) });
@@ -207,7 +209,7 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
     }`;
 
   return (
-    <div className="ctv-panel min-h-screen w-full font-sans">
+    <div className="ctv-panel min-h-screen w-full font-sans" data-tone={tone}>
       <aside
         className={`ctv-panel-side hidden lg:flex fixed inset-y-0 left-0 z-50 flex-col bg-[#012120] ${collapsed ? 'w-[72px]' : 'w-60'}`}
       >

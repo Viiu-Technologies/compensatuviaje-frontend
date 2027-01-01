@@ -84,6 +84,7 @@ const B2CLayout: React.FC<B2CLayoutProps> = ({ children, title, subtitle, header
 
   return (
     <PanelShell
+      tone="paper"
       groups={NAV_GROUPS}
       footerItems={FOOTER_ITEMS}
       activeId={active?.id}
