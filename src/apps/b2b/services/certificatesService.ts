@@ -29,7 +29,7 @@ export interface CertificatesListResponse {
 }
 
 /**
- * GET /api/b2b/certificates — Bóveda de Certificados
+ * GET /api/b2b/certificates: Bóveda de Certificados
  */
 export const getMyCertificates = async (): Promise<CertificatesListResponse> => {
   const response = await api.get('/b2b/certificates') as any;

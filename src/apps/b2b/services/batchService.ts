@@ -111,6 +111,34 @@ export const uploadManifest = async (
   return response;
 };
 
+export interface FlightRoutePlace {
+  code: string;
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+/** Tramo volado; ida y vuelta cuentan como el mismo. */
+export interface FlightRoute {
+  id: string;
+  from: FlightRoutePlace;
+  to: FlightRoutePlace;
+  flights: number;
+  passengers: number;
+  kg: number;
+  months: { month: string; flights: number; passengers: number; kg: number }[];
+}
+
+/**
+ * GET /api/b2b/reports/routes?batchId=
+ * Tramos con coordenadas y emisiones por mes. batchesWithoutDetail: planillas
+ * antiguas que suman en el total, pero no guardaron cada vuelo.
+ * Con batchId, solo los de esa planilla.
+ */
+export const getFlightRoutes = async (batchId?: string): Promise<{ routes: FlightRoute[]; batchesWithoutDetail: number }> => {
+  return api.get('/b2b/reports/routes', { params: batchId ? { batchId } : undefined });
+};
+
 /**
  * GET /api/b2b/upload-batches
  * List all upload batches for the company.

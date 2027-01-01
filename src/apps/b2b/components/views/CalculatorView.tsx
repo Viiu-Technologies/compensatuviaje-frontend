@@ -1,153 +1,203 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { ArrowRight, Leaf, Plane, RotateCcw } from 'lucide-react';
-import { FlightStep } from '../CarbonCalculator/Steps/FlightStep';
-import type { FormData } from '../CarbonCalculator/types';
+import RouteMap, { type MapPlace, type MapRoute } from '../../../../shared/components/map/RouteMap';
+import Rolling from '../../../../shared/components/panel/Rolling';
+import type { Airport } from '../../services/airportService';
 import calculatorService, { CABIN_LABELS, type CabinClass, type CalculationResponse } from '../../services/calculatorService';
-import { btn, Card, CardHeader, cx, fmtCLP, fmtInt, fmtKgAuto, fmtNum, PageHeader } from '../../ui';
+import { btn, cx, fmtCLP, fmtInt, fmtKgAuto, fmtNum, labelCls } from '../../ui';
+import AirportField from '../calculator/AirportField';
+import { plural, tab } from '../viewKit';
 
-/**
- * Calculadora de CO₂ de un vuelo.
- *
- * Antes tenía tres pasos y el último era un pago simulado: esperaba dos
- * segundos, mostraba "pagado" y un número de certificado al azar, sin cobrar
- * ni crear nada (y si no había cálculo, usaba $12.500 y 400 kg inventados).
- * Ahora calcula con el backend y la compensación se hace con una orden real
- * desde Proyectos.
- */
-const CalculatorView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavigate }) => {
-  const [calculating, setCalculating] = useState(false);
-  const [result, setResult] = useState<CalculationResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+const CABINS: CabinClass[] = ['economy', 'business', 'first'];
+const MAX_PASSENGERS = 9;
+/** Espera antes de estimar, para no pedir un cálculo por cada toque. */
+const ESTIMATE_DELAY = 300;
 
-  const { register, setValue, watch, reset, formState: { errors } } = useForm<FormData>({
-    defaultValues: { origin: '', destination: '', aircraftType: 'economy', passengers: 1, roundTrip: false, projectType: '', email: '' },
-  });
+const toPlace = (a: Airport): MapPlace => ({ code: a.code, name: a.city, lat: Number(a.lat), lon: Number(a.lon) });
 
-  const calculate = async () => {
-    const data = watch();
-    setError(null);
-    if (!data.origin || !data.destination) return setError('Elige el origen y el destino del vuelo.');
-    setCalculating(true);
-    try {
-      const r = await calculatorService.calculateEmissions({
-        origin: data.origin,
-        destination: data.destination,
-        cabinCode: data.aircraftType as CabinClass,
-        passengers: data.passengers || 1,
-        roundTrip: data.roundTrip || false,
-      });
-      if (r.status !== 'success') throw new Error(r.message || 'No pudimos calcular las emisiones.');
-      setResult(r);
-    } catch (err: any) {
-      setError(err?.message || 'No pudimos conectar con el servidor.');
-    } finally {
-      setCalculating(false);
-    }
-  };
+/** Opción de un grupo: todo el recuadro es el área de toque. */
+const Option: React.FC<{ name: string; checked: boolean; onSelect: () => void; children: React.ReactNode }> = ({ name, checked, onSelect, children }) => (
+  <label
+    className={cx(
+      'flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border px-2.5 text-base font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700',
+      checked ? 'border-brand-900 bg-[#efe7d5] text-gray-900' : 'border-gray-400 bg-white text-gray-700 hover:bg-gray-50',
+    )}
+  >
+    <input type="radio" name={name} checked={checked} onChange={onSelect} className="size-4 flex-shrink-0 accent-brand-900 outline-none" />
+    {children}
+  </label>
+);
+
+/** La ruta se traza y se calcula mientras se completa el formulario. Estimar no guarda nada. */
+const CalculatorView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
+  const [origin, setOrigin] = useState<Airport | null>(null);
+  const [destination, setDestination] = useState<Airport | null>(null);
+  const [cabin, setCabin] = useState<CabinClass>('economy');
+  const [passengers, setPassengers] = useState(1);
+  const [roundTrip, setRoundTrip] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const [estimate, setEstimate] = useState<{ key: string; data: CalculationResponse } | null>(null);
+  const [error, setError] = useState<{ key: string; text: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const same = Boolean(origin && destination && origin.code === destination.code);
+  const key = origin && destination && !same ? [origin.code, destination.code, cabin, passengers, roundTrip].join('|') : null;
+
+  useEffect(() => {
+    if (!key || !origin || !destination) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await calculatorService.calculateEmissions({
+          origin: origin.code,
+          destination: destination.code,
+          cabinCode: cabin,
+          passengers,
+          roundTrip,
+        });
+        if (data.status !== 'success') throw new Error(data.message);
+        if (active) setEstimate({ key, data });
+      } catch (err: any) {
+        if (active) setError({ key, text: err?.message || 'No pudimos conectar con el servidor.' });
+      }
+    }, ESTIMATE_DELAY);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+    // key resume todos los datos del viaje.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, attempt]);
+
+  const routes = useMemo<MapRoute[]>(
+    () => (origin && destination && !same
+      ? [{ id: `${origin.code}-${destination.code}`, from: toPlace(origin), to: toPlace(destination), tone: 'plan' }]
+      : []),
+    [origin, destination, same],
+  );
+  const places = useMemo(() => [origin, destination].flatMap((a) => (a ? [toPlace(a)] : [])), [origin, destination]);
 
   const startOver = () => {
-    reset();
-    setResult(null);
-    setError(null);
+    setOrigin(null);
+    setDestination(null);
+    setCabin('economy');
+    setPassengers(1);
+    setRoundTrip(false);
+    setEstimate(null);
+    setFormKey((k) => k + 1);
+    heading.current?.focus();
   };
 
-  const route = result?.meta?.route;
-  const from = route?.origin ? `${route.origin.city} (${route.origin.code})` : watch('origin');
-  const to = route?.destination ? `${route.destination.city} (${route.destination.code})` : watch('destination');
+  const failed = error !== null && error.key === key;
+  // Mientras llega la cifra nueva queda la anterior, atenuada.
+  const shown = key && !failed ? estimate?.data ?? null : null;
+  const stale = shown !== null && estimate?.key !== key;
+  const price = shown?.pricing?.fromTotalCLP ?? 0;
+  const hint = same
+    ? 'El origen y el destino son el mismo aeropuerto.'
+    : origin || destination ? 'Falta un aeropuerto para trazar la ruta.' : 'Elige de dónde sale y a dónde llega el vuelo.';
+  const stepButton = 'inline-flex size-11 cursor-pointer items-center justify-center rounded-sm border border-gray-500 bg-white text-xl text-brand-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50';
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <PageHeader
-        title="Calculadora de CO₂"
-        subtitle={
-          <>
-            Calcula las emisiones de un vuelo con factores DEFRA / GHG Protocol.{' '}
-            <Link to="/metodologia" className="font-semibold text-brand-700 hover:underline">
-              Ver metodología y tabla oficial
-            </Link>
-          </>
-        }
-      />
-
-      {!result ? (
-        <Card className="p-6 sm:p-8">
-          <div aria-busy={calculating}>
-            <FlightStep register={register} setValue={setValue} watch={watch} errors={errors} onNext={calculate} />
-          </div>
-          {calculating && <p className="m-0 mt-4 text-center text-sm text-gray-500">Calculando…</p>}
-          {error && (
-            <p role="alert" className="m-0 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-              {error}
-            </p>
-          )}
-        </Card>
-      ) : (
-        <Card>
-          <CardHeader
-            title="Emisiones del vuelo"
-            icon={Plane}
-            subtitle={
-              <>
-                {from} → {to} · {CABIN_LABELS[(watch('aircraftType') as CabinClass) || 'economy'] ?? 'Económica'} · {fmtInt(result.emissions.passengers)}{' '}
-                {result.emissions.passengers === 1 ? 'pasajero' : 'pasajeros'}
-                {result.meta?.tripType === 'round_trip' ? ' · ida y vuelta' : ' · solo ida'}
-              </>
-            }
-          />
-          <dl className="m-0 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-gray-200 p-4">
-              <dt className="text-sm text-gray-500">CO₂ emitido</dt>
-              <dd className="m-0 mt-1 text-3xl font-bold text-gray-900 tabular-nums">{fmtKgAuto(result.emissions.kgCO2e)}</dd>
-              {result.emissions.withoutRf && (
-                <p className="m-0 mt-1 text-xs text-gray-500">
-                  Incluye forzamiento radiativo. Sin él (línea base GHG Protocol): {fmtKgAuto(result.emissions.withoutRf.kgCO2e)}
-                </p>
-              )}
-            </div>
-            <div className="rounded-xl border border-gray-200 p-4">
-              <dt className="text-sm text-gray-500">Distancia</dt>
-              <dd className="m-0 mt-1 text-3xl font-bold text-gray-900 tabular-nums">
-                {fmtInt(result.meta?.distanceKmTotal)} <span className="text-base font-medium text-gray-500">km</span>
-              </dd>
-            </div>
-            <div className="rounded-xl border border-brand-100 bg-brand-50 p-4">
-              <dt className="text-sm text-brand-800">Compensarlo cuesta aprox.</dt>
-              <dd className="m-0 mt-1 text-3xl font-bold text-brand-800 tabular-nums">{fmtCLP(result.pricing?.totalPriceCLP)}</dd>
-              {result.pricing?.pricePerTonCLP > 0 && <p className="m-0 mt-1 text-xs text-brand-800">{fmtCLP(result.pricing.pricePerTonCLP)} por tonelada</p>}
-            </div>
-          </dl>
-
-          {result.equivalencies?.trees > 0 && (
-            <p className="m-0 mt-4 flex items-center gap-2 text-sm text-gray-600">
-              <Leaf className="w-4 h-4 text-brand-700" aria-hidden="true" />
-              Equivale a lo que capturan unos {fmtInt(result.equivalencies.trees)} árboles urbanos en un año (US EPA).
-            </p>
-          )}
-
-          <p className="m-0 mt-5 text-sm text-gray-600">
-            El precio final depende del proyecto que elijas. Para compensar estas {fmtNum(result.emissions.tonCO2e, 2)} t, genera una orden en Proyectos.
+    <div className="carta">
+      <form className="carta-margen !gap-5" onSubmit={(e) => e.preventDefault()}>
+        <div>
+          <h2 ref={heading} tabIndex={-1} className="text-2xl leading-tight outline-none!">¿Qué vuelo quieres calcular?</h2>
+          <p className="!mt-2 text-base text-gray-700">
+            Para muchos vuelos, conviene <Link to={tab('manifiestos')} className="font-semibold text-brand-700 underline underline-offset-4">subir una planilla</Link>.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {onNavigate && (
-              <button type="button" className={btn.primary} onClick={() => onNavigate('proyectos')}>
-                Elegir proyecto y compensar
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-            <button type="button" className={btn.secondary} onClick={startOver}>
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
-              Calcular otro vuelo
-            </button>
-            {onNavigate && (
-              <button type="button" className={cx(btn.ghost)} onClick={() => onNavigate('manifiestos')}>
-                ¿Muchos vuelos? Sube un manifiesto
-              </button>
-            )}
+        </div>
+        <div key={formKey} className="flex flex-col gap-4">
+          <AirportField label="Origen" value={origin} onChange={setOrigin} />
+          <AirportField label="Destino" value={destination} onChange={setDestination} />
+        </div>
+        <fieldset className="m-0 border-0 p-0">
+          <legend className={labelCls}>Tramos</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <Option name="trip" checked={!roundTrip} onSelect={() => setRoundTrip(false)}>Solo ida</Option>
+            <Option name="trip" checked={roundTrip} onSelect={() => setRoundTrip(true)}>Ida y vuelta</Option>
           </div>
-        </Card>
-      )}
+        </fieldset>
+        <fieldset className="m-0 border-0 p-0">
+          <legend className={labelCls}>Clase</legend>
+          <div className="grid gap-2">
+            {CABINS.map((c) => <Option key={c} name="cabin" checked={cabin === c} onSelect={() => setCabin(c)}>{CABIN_LABELS[c]}</Option>)}
+          </div>
+        </fieldset>
+        <div role="group" aria-labelledby="calc-pax" className="flex items-center justify-between gap-4">
+          <p id="calc-pax" className={cx(labelCls, '!mb-0')}>Pasajeros</p>
+          <div className="flex items-center gap-3">
+            <button type="button" className={stepButton} aria-label="Quitar un pasajero" disabled={passengers <= 1} onClick={() => setPassengers((n) => n - 1)}>−</button>
+            <output aria-live="polite" className="w-6 text-center font-display text-2xl font-semibold text-gray-900 tabular-nums">{passengers}</output>
+            <button type="button" className={stepButton} aria-label="Agregar un pasajero" disabled={passengers >= MAX_PASSENGERS} onClick={() => setPassengers((n) => n + 1)}>+</button>
+          </div>
+        </div>
+      </form>
+
+      <div className="carta-mapa">
+        <div className="carta-titulo">
+          <h2>{origin && destination && !same ? `${origin.city} – ${destination.city}` : 'Tu ruta'}</h2>
+          <p>
+            {shown && !stale
+              ? `${fmtInt(shown.meta.distanceKmTotal)} km ${shown.meta.tripType === 'round_trip' ? 'entre ida y vuelta' : 'de ida'}, ${plural(shown.emissions.passengers, 'pasajero', 'pasajeros')} en ${CABIN_LABELS[cabin].toLowerCase()}.`
+              : key ? 'Midiendo la ruta.' : hint}
+          </p>
+        </div>
+        <RouteMap
+          chart
+          className="carta-lienzo"
+          routes={routes}
+          places={places}
+          label={routes.length > 0 ? `Mapa de la ruta entre ${origin?.city} y ${destination?.city}` : 'Mapa de Sudamérica, sin una ruta elegida'}
+        />
+
+        <section aria-label="Resultado" className="carta-resultado" aria-busy={stale || (key !== null && !shown && !failed)}>
+          {failed && (
+            <p role="alert" className="text-base text-gray-900">
+              {error.text}{' '}
+              <button type="button" onClick={() => { setError(null); setAttempt((n) => n + 1); }} className={cx(btn.ghost, '!px-1')}>Reintentar</button>
+            </p>
+          )}
+          {!failed && !shown && <p className="text-base text-gray-700">{key ? 'Calculando la huella.' : 'Aquí verás la huella del vuelo y cuánto cuesta compensarla.'}</p>}
+          {shown && (
+            <>
+              <dl data-stale={stale || undefined}>
+                <div>
+                  <dt>Huella del vuelo</dt>
+                  <dd className="carta-grande"><Rolling value={fmtKgAuto(shown.emissions.kgCO2e)} /> CO₂e</dd>
+                </div>
+                {price > 0 && (
+                  <div>
+                    <dt>Compensarla cuesta desde</dt>
+                    <dd className="carta-grande"><Rolling value={fmtCLP(price)} /></dd>
+                  </div>
+                )}
+                {shown.emissions.withoutRf && (
+                  <div>
+                    <dt>Sin forzamiento radiativo (GHG Protocol)</dt>
+                    <dd>{fmtKgAuto(shown.emissions.withoutRf.kgCO2e)}</dd>
+                  </div>
+                )}
+                {shown.equivalencies?.trees > 0 && (
+                  <div>
+                    <dt>Árboles urbanos que lo captan en un año (US EPA)</dt>
+                    <dd>{fmtInt(shown.equivalencies.trees)}</dd>
+                  </div>
+                )}
+              </dl>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link to={tab('proyectos')} className={btn.primary}>Elegir proyecto</Link>
+                <button type="button" className={btn.secondary} onClick={startOver}>Calcular otro vuelo</button>
+                <p className="text-sm text-gray-600">
+                  {price > 0 && `El precio final depende del proyecto que elijas para estas ${fmtNum(shown.emissions.tonCO2e, 2)} t. `}
+                  <Link to="/metodologia" className="font-semibold text-brand-700 underline underline-offset-4">Cómo lo calculamos</Link>
+                </p>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 };

@@ -187,14 +187,14 @@ export const McpConnectTrigger: React.FC<McpConnectTriggerProps> = ({
   const triggerClass =
     variant === 'admin'
       ? `adm-btn ${className}`.trim()
-      : `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-sm font-medium transition-colors cursor-pointer ${className}`.trim();
+      : `inline-flex items-center gap-1.5 min-h-11 sm:min-h-9 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-100 text-sm font-medium cursor-pointer ${className}`.trim();
 
   const copyButton = (key: 'url' | 'json', text: string, label: string) => (
     <button
       type="button"
       onClick={() => handleCopy(key, text)}
       disabled={loadingToken}
-      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 transition-colors cursor-pointer border-0 disabled:opacity-50"
+      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-900 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-950 cursor-pointer border-0 disabled:opacity-50"
     >
       {copiedKey === key ? (
         <>

@@ -9,14 +9,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import * as b2cApi from '../services/b2cApi';
 import type { B2CCertificate } from '../services/b2cApi';
 import { claimNFTCertificate } from '../../../shared/services/blockchainApi';
 import walletService from '../../../shared/services/walletService';
 import { ACTIVE_CHAIN, CHAIN_CONFIGS } from '../../../types/blockchain.types';
-import { FaCubes, FaLeaf, FaSearch, FaSyncAlt, FaInfoCircle, FaExternalLinkAlt, FaShieldAlt, FaWallet, FaCheckCircle } from 'react-icons/fa';
+import { FaCubes, FaSyncAlt, FaExternalLinkAlt, FaCheckCircle } from 'react-icons/fa';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
-import { Card, CardHeader, EmptyState, ErrorState, Skeleton, StatCard, btn, fmtInt, fmtKgAuto } from '../ui';
+import { Badge, Card, CardHeader, EmptyState, ErrorState, Skeleton, btn, fmtInt, fmtKgAuto, inputCls } from '../ui';
 
 const hasBlockExplorer = Boolean(CHAIN_CONFIGS[ACTIVE_CHAIN].blockExplorer);
 
@@ -81,42 +82,38 @@ const B2CNFTCertificatesPage: React.FC = () => {
   );
 
   return (
-    <B2CLayout title="Certificados NFT" subtitle="Tus compensaciones registradas en la red Polygon">
+    <B2CLayout title="Certificados NFT" subtitle="Registrados en la red Polygon">
       <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <StatCard label="NFT" value={fmtInt(certificates.length)} icon={FaCubes} />
-          <StatCard label="CO₂e registrado" value={fmtKgAuto(totalKg)} icon={FaLeaf} tone="good" />
-        </div>
+        {certificates.length > 0 && (
+          <h2 className="m-0 text-2xl font-semibold leading-tight text-gray-900 tabular-nums">
+            {fmtInt(certificates.length)} NFT con {fmtKgAuto(totalKg)} de CO₂e registrados
+          </h2>
+        )}
 
-        <Card className="p-0 overflow-hidden">
+        <Card>
           <CardHeader
-            className="px-6 pt-6 pb-5 border-b border-gray-100"
             title="Tus NFT"
             action={
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" aria-hidden="true" />
+              <div className="flex w-full sm:w-auto items-center gap-2">
+                {certificates.length > 0 && <div className="relative flex-1 sm:flex-none">
                   <input
                     type="search"
                     aria-label="Buscar NFT"
                     placeholder="Buscar por token o proyecto"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-56 pl-9 pr-3 py-2 rounded-full border border-gray-300 text-sm bg-white outline-none focus:border-brand-700"
+                    className={`${inputCls} sm:w-64`}
                   />
-                </div>
+                </div>}
                 <button type="button" onClick={fetchCertificates} disabled={loading} className={btn.icon} aria-label="Actualizar" title="Actualizar">
                   <FaSyncAlt className={loading ? 'animate-spin' : ''} aria-hidden="true" />
                 </button>
               </div>
             }
           />
-          <div className="p-6 space-y-4">
-            <p className="text-sm text-gray-500 flex items-start gap-2 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 m-0">
-              <FaInfoCircle className="mt-0.5 flex-shrink-0 text-gray-400" aria-hidden="true" />
-              <span>
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-gray-600 m-0">
                 Tus NFT quedan en custodia de CompensaTuViaje y no necesitas billetera para verlos. Si quieres, puedes reclamarlos a tu propia billetera.
-              </span>
             </p>
             {loading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64" />)}</div>
@@ -130,7 +127,7 @@ const B2CNFTCertificatesPage: React.FC = () => {
                 action={!q ? <Link to="/b2c/certificates" className={btn.primary}>Ir a Certificados</Link> : undefined}
               />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <Reveal stagger className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filtered.map((cert) => {
                   const custodied = cert.nftCustodyStatus === 'custodied';
                   const claimed = cert.nftCustodyStatus === 'claimed';
@@ -138,16 +135,8 @@ const B2CNFTCertificatesPage: React.FC = () => {
                     <div key={cert.id} className="rounded-xl border border-gray-200 bg-white p-5 flex flex-col gap-3">
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-mono text-sm text-gray-900">Token #{cert.nftTokenId}</span>
-                        {custodied && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-900/5 text-brand-900 text-xs font-medium px-2.5 py-1">
-                            <FaShieldAlt aria-hidden="true" /> Custodiado por CompensaTuViaje
-                          </span>
-                        )}
-                        {claimed && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-green-50 text-green-700 text-xs font-medium px-2.5 py-1">
-                            <FaWallet aria-hidden="true" /> En tu billetera
-                          </span>
-                        )}
+                        {custodied && <Badge tone="chain">Custodiado por CompensaTuViaje</Badge>}
+                        {claimed && <Badge tone="success">En tu billetera</Badge>}
                       </div>
                       <dl className="text-sm space-y-1 m-0">
                         <div className="flex justify-between gap-2">
@@ -167,16 +156,16 @@ const B2CNFTCertificatesPage: React.FC = () => {
                       </dl>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                         {cert.nftTxHash && hasBlockExplorer && (
-                          <a href={walletService.getExplorerUrl(cert.nftTxHash)} target="_blank" rel="noopener noreferrer" className="text-brand-700 font-medium inline-flex items-center gap-1">
+                          <a href={walletService.getExplorerUrl(cert.nftTxHash)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 font-medium text-brand-700">
                             Ver transacción <FaExternalLinkAlt className="text-xs" aria-hidden="true" />
                           </a>
                         )}
                         {cert.nftTokenId && hasBlockExplorer && (
-                          <a href={walletService.getTokenUrl(cert.nftTokenId)} target="_blank" rel="noopener noreferrer" className="text-brand-700 font-medium inline-flex items-center gap-1">
+                          <a href={walletService.getTokenUrl(cert.nftTokenId)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 font-medium text-brand-700">
                             Ver token <FaExternalLinkAlt className="text-xs" aria-hidden="true" />
                           </a>
                         )}
-                        <a href={`/verify/${cert.id}`} target="_blank" rel="noopener noreferrer" className="text-brand-700 font-medium inline-flex items-center gap-1">
+                        <a href={`/verify/${cert.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 font-medium text-brand-700">
                           Verificar <FaExternalLinkAlt className="text-xs" aria-hidden="true" />
                         </a>
                       </div>
@@ -196,14 +185,14 @@ const B2CNFTCertificatesPage: React.FC = () => {
                         </p>
                       )}
                       {claimedId === cert.id && (
-                        <p role="status" className="text-sm text-green-700 flex items-center gap-2 m-0">
+                        <p role="status" className="text-sm text-brand-700 flex items-center gap-2 m-0">
                           <FaCheckCircle aria-hidden="true" /> Listo, tu NFT ahora está en tu billetera.
                         </p>
                       )}
                     </div>
                   );
                 })}
-              </div>
+              </Reveal>
             )}
           </div>
         </Card>

@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../auth/context/AuthContext';
 import { assistantHistoryKey, loadAssistantHistory, saveAssistantHistory } from '../../../../shared/utils/assistantHistory';
-import { Bot, Loader2, RotateCcw, SendHorizontal, User } from 'lucide-react';
+import { FaPaperPlane } from 'react-icons/fa';
 import { LEGAL } from '../../../../shared/config/legal';
 import { McpConnectTrigger } from '../../../../shared/components/McpConnectTrigger';
 import { askAssistant, assistantErrorMessage, type ChatTurn } from '../../services/assistantService';
-import { btn, Card, cx, PageHeader } from '../../ui';
+import { btn, Card, cx, inputCls } from '../../ui';
+import { ErrorNote } from '../viewKit';
 
 /**
  * Asistente IA con los datos reales de la empresa (CTV-12).
@@ -26,7 +27,7 @@ const SUGGESTIONS = [
   '¿Cuánto CO₂ nos falta compensar?',
   '¿Qué proyectos hay disponibles y a qué precio?',
   '¿Cómo van nuestras órdenes?',
-  '¿Cuánto emite un vuelo Santiago–Madrid en ejecutiva?',
+  '¿Cuánto emite un vuelo de Santiago a Madrid en ejecutiva?',
 ];
 
 /** **negrita** dentro de una línea, sin insertar HTML. */
@@ -42,7 +43,7 @@ const Formatted: React.FC<{ text: string }> = ({ text }) => {
   const flush = () => {
     if (list.length) {
       blocks.push(
-        <ul key={blocks.length} className="m-0 my-1 pl-5 list-disc space-y-0.5">
+        <ul key={blocks.length} className="m-0 my-1 pl-5 list-disc [&>li+li]:mt-0.5">
           {list.map((item, i) => <li key={i}>{inline(item)}</li>)}
         </ul>
       );
@@ -78,12 +79,16 @@ const AssistantView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
   const [draft, setDraft] = useState('');
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     saveAssistantHistory(storageKey, conversation);
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    // Solo se desplaza el recuadro de la conversación, no la página.
+    const box = logRef.current;
+    if (!box || conversation.length === 0) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ top: box.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
   }, [conversation, waiting, storageKey]);
 
   const ask = async (text: string) => {
@@ -114,130 +119,99 @@ const AssistantView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
     setDraft('');
   };
 
+  const empty = conversation.length === 0;
+
   return (
-    <div className="max-w-3xl">
-      <PageHeader
-        title="Asistente IA"
-        subtitle="Pregunta por la huella de tu empresa, tus órdenes o los proyectos disponibles."
-        actions={
-          <div className="flex items-center gap-2 flex-wrap">
-            <McpConnectTrigger role="b2b" />
-            {conversation.length > 0 && (
-              <button type="button" className={btn.secondary} onClick={reset} disabled={waiting}>
-                <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                Nueva conversación
-              </button>
-            )}
-          </div>
-        }
-      />
-
-      <Card className="p-0 overflow-hidden">
-        <div className="px-5 py-5 space-y-4 min-h-[320px] max-h-[60vh] overflow-y-auto" aria-live="polite">
-          {conversation.length === 0 && (
-            <div className="text-center py-6">
-              <span className="mx-auto mb-3 w-12 h-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center">
-                <Bot className="w-6 h-6" aria-hidden="true" />
-              </span>
-              <p className="m-0 text-sm text-gray-600 max-w-md mx-auto">
-                Respondo con los datos de tu empresa: emisiones registradas, órdenes y proyectos. Prueba con:
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {SUGGESTIONS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => ask(s)}
-                    className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer hover:border-brand-600 hover:bg-brand-50/40 transition-colors"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {conversation.map((turn, i) => (
-            <div key={i} className={cx('flex gap-2.5', turn.role === 'user' ? 'justify-end' : 'justify-start')}>
-              {turn.role === 'model' && (
-                <span className="shrink-0 w-7 h-7 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center" aria-hidden="true">
-                  <Bot className="w-4 h-4" />
-                </span>
-              )}
-              <div
-                className={cx(
-                  'max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
-                  turn.role === 'user' ? 'bg-brand-900 text-white whitespace-pre-wrap' : 'bg-gray-50 border border-gray-200 text-gray-800'
-                )}
-              >
-                <span className="sr-only">{turn.role === 'user' ? 'Tú: ' : 'Asistente: '}</span>
-                {turn.role === 'user' ? turn.content : <Formatted text={turn.content} />}
-              </div>
-              {turn.role === 'user' && (
-                <span className="shrink-0 w-7 h-7 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center" aria-hidden="true">
-                  <User className="w-4 h-4" />
-                </span>
-              )}
-            </div>
-          ))}
-
-          {waiting && (
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              Consultando los datos de tu empresa…
-            </div>
-          )}
-          <div ref={endRef} />
+    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      {empty ? (
+        <div>
+          <h2 className="m-0 text-2xl font-semibold leading-tight text-gray-900 sm:text-3xl">¿Qué quieres saber de tu empresa?</h2>
+          <p className="m-0 mt-2 max-w-[60ch] text-base text-gray-600">Responde con tus emisiones registradas, tus órdenes y los proyectos disponibles.</p>
         </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 text-xl font-semibold text-gray-900">Conversación</h2>
+          <button type="button" className={btn.secondary} onClick={reset} disabled={waiting}>Nueva conversación</button>
+        </div>
+      )}
 
+      {!empty && (
+        <Card className="overflow-hidden" as="div">
+          <div ref={logRef} className="flex max-h-[55vh] flex-col gap-4 overflow-y-auto overscroll-contain p-5" aria-live="polite" tabIndex={0} role="log" aria-label="Conversación con el asistente">
+            {conversation.map((turn, i) => (
+              <div key={i} className={cx('ctv-pop flex', turn.role === 'user' ? 'justify-end' : 'justify-start')}>
+                <div className={cx('max-w-[85%] rounded-xl px-4 py-2.5 text-base leading-relaxed [overflow-wrap:anywhere]', turn.role === 'user' ? 'whitespace-pre-wrap bg-brand-900 text-white' : 'bg-gray-100 text-gray-900')}>
+                  <span className="sr-only">{turn.role === 'user' ? 'Tú: ' : 'Asistente: '}</span>
+                  {turn.role === 'user' ? turn.content : <Formatted text={turn.content} />}
+                </div>
+              </div>
+            ))}
+            {waiting && <p className="m-0 text-sm text-gray-600">Consultando los datos de tu empresa</p>}
+          </div>
+        </Card>
+      )}
+
+      <div>
         <form
-          className="border-t border-gray-200 p-3 flex items-end gap-2"
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             ask(draft);
           }}
         >
-          <label htmlFor="assistant-input" className="sr-only">
-            Tu pregunta
-          </label>
-          <textarea
-            id="assistant-input"
-            ref={inputRef}
-            rows={1}
-            maxLength={MAX_LENGTH}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                // IME: el Enter que confirma una composición no debe enviar (Safari reporta keyCode 229)
-                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                ask(draft);
-              }
-            }}
-            placeholder="Escribe tu pregunta (Enter para enviar)"
-            className="flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2.5 text-sm max-h-40 focus:outline-none focus:border-brand-600"
-            disabled={waiting}
-          />
-          <button type="submit" className={btn.primary} disabled={waiting || !draft.trim()} aria-label="Enviar pregunta">
-            <SendHorizontal className="w-4 h-4" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <label htmlFor="assistant-input" className="mb-1.5 block text-sm font-medium text-gray-700">Tu pregunta</label>
+            <textarea
+              id="assistant-input"
+              ref={inputRef}
+              rows={2}
+              maxLength={MAX_LENGTH}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  // El Enter que confirma una composición (IME) no debe enviar; Safari reporta keyCode 229.
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  ask(draft);
+                }
+              }}
+              className={cx(inputCls, 'block max-h-40 resize-none')}
+              disabled={waiting}
+            />
+          </div>
+          <button type="submit" className={btn.primary} disabled={waiting || !draft.trim()}>
+            <FaPaperPlane className="h-3.5 w-3.5" aria-hidden="true" />
+            {waiting ? 'Consultando' : 'Preguntar'}
           </button>
         </form>
-      </Card>
+        {error && <ErrorNote className="mt-3">{error}</ErrorNote>}
+      </div>
 
-      {error && (
-        <p role="alert" className="m-0 mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </p>
+      {empty && (
+        <ul className="m-0 list-none divide-y divide-gray-200 border-y border-gray-200 p-0" aria-label="Preguntas de ejemplo">
+          {SUGGESTIONS.map((s) => (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => ask(s)}
+                disabled={waiting}
+                className="min-h-12 w-full cursor-pointer border-0 bg-transparent px-1 py-3 text-left text-base text-brand-900 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-700"
+              >
+                {s}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <p className="m-0 mt-3 text-xs text-gray-500">
-        Las respuestas las genera una IA a partir de los datos de tu empresa; revisa las cifras importantes en el panel. ¿Necesitas
-        a una persona?{' '}
-        <a href={`mailto:${LEGAL.emails.support}`} className={cx(btn.ghost, 'p-0 text-xs')}>
-          Escríbenos
-        </a>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="m-0 max-w-[52ch] text-sm text-gray-600">
+          Las respuestas las escribe una IA: revisa en el panel las cifras importantes. Si prefieres hablar con una persona,{' '}
+          <a href={`mailto:${LEGAL.emails.support}`} className="font-semibold text-brand-700 underline underline-offset-4">escríbenos</a>.
+        </p>
+        <McpConnectTrigger role="b2b" />
+      </div>
     </div>
   );
 };

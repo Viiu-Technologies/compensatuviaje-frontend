@@ -1,0 +1,133 @@
+/* Movimiento de los paneles: un solo sistema de duraciones y entradas.
+   Todo parte del estado final visible. Solo se oculta lo que Reveal.tsx marca
+   con data-reveal="wait", así que sin ese script el contenido se ve igual. */
+:root {
+  --ctv-t-fast: 150ms;
+  --ctv-t-base: 250ms;
+  --ctv-t-slow: 450ms;
+  /* Solo para trazos que representan un dato (ruta, barras). */
+  --ctv-t-draw: 900ms;
+  --ctv-stagger: 70ms;
+}
+
+/* El encabezado fijo y la barra inferior no tapan lo que recibe el foco. */
+html:has(.ctv-panel) {
+  scroll-padding-block: 5rem;
+}
+
+/* Barras: el relleno mide 100 % y se desplaza, para no animar width.
+   --ctv-v es el valor de 0 a 100. */
+.ctv-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  transform: translateX(calc((var(--ctv-v, 0) - 100) * 1%));
+}
+
+.ctv-swap[data-off='true'] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ctv-fill {
+    transition: transform var(--ctv-t-slow) var(--ctv-ease-out);
+  }
+
+  [data-reveal='wait']:not([data-stagger]),
+  [data-reveal='wait'][data-stagger] > *,
+  [data-reveal='wait'] .ctv-rows > * {
+    opacity: 0;
+  }
+
+  [data-reveal='in']:not([data-stagger]),
+  [data-reveal='in'][data-stagger] > *,
+  [data-reveal='in'] .ctv-rows > * {
+    animation: ctv-rise var(--ctv-t-slow) var(--ctv-ease-out) backwards;
+    animation-delay: calc(var(--ctv-i, 0) * var(--ctv-stagger));
+  }
+
+  /* Desde el séptimo entran juntos: una lista larga no hace esperar. */
+  [data-stagger] > :nth-child(2), .ctv-rows > :nth-child(2) { --ctv-i: 1; }
+  [data-stagger] > :nth-child(3), .ctv-rows > :nth-child(3) { --ctv-i: 2; }
+  [data-stagger] > :nth-child(4), .ctv-rows > :nth-child(4) { --ctv-i: 3; }
+  [data-stagger] > :nth-child(5), .ctv-rows > :nth-child(5) { --ctv-i: 4; }
+  [data-stagger] > :nth-child(6), .ctv-rows > :nth-child(6) { --ctv-i: 5; }
+  [data-stagger] > :nth-child(n + 7), .ctv-rows > :nth-child(n + 7) { --ctv-i: 6; }
+
+  [data-reveal='in'] .ctv-fill {
+    animation: ctv-fill var(--ctv-t-draw) var(--ctv-ease-out) 150ms backwards;
+  }
+
+  /* Gráficos de barras de recharts: cada mes crece desde la línea base. */
+  [data-reveal='in'] .ctv-bars .recharts-bar-rectangle {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: ctv-grow-y var(--ctv-t-slow) var(--ctv-ease-out) backwards;
+    animation-delay: calc(150ms + var(--ctv-i, 0) * 40ms);
+  }
+  .ctv-bars .recharts-bar-rectangle:nth-child(2) { --ctv-i: 1; }
+  .ctv-bars .recharts-bar-rectangle:nth-child(3) { --ctv-i: 2; }
+  .ctv-bars .recharts-bar-rectangle:nth-child(4) { --ctv-i: 3; }
+  .ctv-bars .recharts-bar-rectangle:nth-child(5) { --ctv-i: 4; }
+  .ctv-bars .recharts-bar-rectangle:nth-child(6) { --ctv-i: 5; }
+  .ctv-bars .recharts-bar-rectangle:nth-child(n + 7) { --ctv-i: 6; }
+
+  /* Pasos de un flujo: avanzar entra por la derecha y volver, por la izquierda. */
+  .ctv-step-next { animation: ctv-step var(--ctv-t-slow) var(--ctv-ease-out) backwards; --ctv-from: 32px; }
+  .ctv-step-back { animation: ctv-step var(--ctv-t-slow) var(--ctv-ease-out) backwards; --ctv-from: -32px; }
+
+  /* Lo que aparece por una acción: barra de selección, aviso, mensaje. */
+  .ctv-pop { animation: ctv-rise var(--ctv-t-base) var(--ctv-ease-out) backwards; }
+
+  .ctv-swap { transition: opacity var(--ctv-t-base) var(--ctv-ease-out), transform var(--ctv-t-base) var(--ctv-ease-out); }
+  .ctv-swap[data-off='true'] { transform: translateY(-8px); }
+  .ctv-swap[data-off='true'][data-below] { transform: translateY(8px); }
+
+  .ctv-dialog[open] { animation: ctv-rise var(--ctv-t-base) var(--ctv-ease-out) backwards; }
+  .ctv-dialog[open]::backdrop,
+  .ctv-panel-drawer[open]::backdrop { animation: ctv-fade var(--ctv-t-base, 250ms) ease-out backwards; }
+  .ctv-panel-drawer[open] { animation: ctv-drawer var(--ctv-t-base) var(--ctv-ease-out) backwards; }
+}
+
+@keyframes ctv-rise {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes ctv-fade {
+  from { opacity: 0; }
+}
+@keyframes ctv-fill {
+  from { transform: translateX(-100%); }
+}
+@keyframes ctv-grow-y {
+  from { transform: scaleY(0); }
+}
+@keyframes ctv-step {
+  from { opacity: 0; transform: translateX(var(--ctv-from)); }
+}
+@keyframes ctv-drawer {
+  from { transform: translateX(-100%); }
+}
+
+/* Reordenar una lista (viewTransition.ts): se mueven las filas con nombre y el
+   resto de la página queda quieto, sin el fundido entre páginas públicas. */
+html[data-panel-transition] .ctv-move { view-transition-name: var(--ctv-name); }
+html[data-panel-transition] .ctv-panel-side { view-transition-name: ctv-panel-side; }
+html[data-panel-transition] .ctv-panel-header { view-transition-name: ctv-panel-header; }
+html[data-panel-transition] .ctv-panel-bottomnav { view-transition-name: ctv-panel-bottomnav; }
+
+html[data-panel-transition]::view-transition-old(root),
+html[data-panel-transition]::view-transition-new(root) {
+  animation: none;
+}
+html[data-panel-transition]::view-transition-old(root) {
+  display: none;
+}
+html[data-panel-transition]::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media print {
+  [data-reveal],
+  [data-reveal] * { opacity: 1 !important; }
+}

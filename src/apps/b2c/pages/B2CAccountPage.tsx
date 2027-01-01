@@ -9,12 +9,13 @@
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaDownload, FaUserShield, FaTrashAlt, FaEnvelope } from 'react-icons/fa';
+import { FaDownload, FaUserShield, FaTrashAlt } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import { NewsletterSetting } from '../components/NewsletterPreference';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
-import { Card, CardHeader, Dialog, btn } from '../ui';
+import { Card, CardHeader, Dialog, btn, inputCls } from '../ui';
 import { LEGAL, LEGAL_ROUTES } from '../../../shared/config/legal';
 
 const API_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_APP_API_URL || 'http://localhost:3001/api';
@@ -44,6 +45,7 @@ const B2CAccountPage: React.FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleDownload = async () => {
@@ -94,20 +96,25 @@ const B2CAccountPage: React.FC = () => {
         setDeleting(false);
         return;
       }
-      // La cuenta ya no existe: se cierra la sesión local y se vuelve al inicio.
-      await logout().catch(() => undefined);
-      navigate('/', { replace: true, state: { accountDeleted: true } });
+      setDeleting(false);
+      setDeleted(true);
     } catch {
       setDeleteError(deleteErrorMessage());
       setDeleting(false);
     }
   };
 
+  // La cuenta ya no existe: se cierra la sesión local al salir de la confirmación.
+  const leave = async () => {
+    await logout().catch(() => undefined);
+    navigate('/', { replace: true, state: { accountDeleted: true } });
+  };
+
   const confirmed = confirmText.trim().toUpperCase() === CONFIRM_WORD;
 
   return (
-    <B2CLayout title="Mi cuenta y privacidad" subtitle="Tus datos personales y cómo ejercer tus derechos">
-      <div className="space-y-6 max-w-3xl">
+    <B2CLayout title="Mi cuenta y privacidad">
+      <Reveal stagger className="flex flex-col gap-6 max-w-3xl">
         <Card>
           <CardHeader
             icon={FaUserShield}
@@ -139,7 +146,7 @@ const B2CAccountPage: React.FC = () => {
             title="Descargar mis datos"
             subtitle="Un archivo con todo lo que guardamos sobre ti"
           />
-          <p className="text-sm text-gray-600 mt-0">
+          <p className="text-sm text-gray-600 mt-0 mb-4">
             Incluye tu perfil, cálculos, viajes, certificados, pagos, insignias y tu suscripción al newsletter,
             en formato JSON para que puedas guardarlo o llevarlo a otro servicio.
           </p>
@@ -155,7 +162,7 @@ const B2CAccountPage: React.FC = () => {
             title="Eliminar mi cuenta"
             subtitle="Esta acción no se puede deshacer"
           />
-          <ul className="text-sm text-gray-600 mt-0 pl-5 space-y-1">
+          <ul className="list-disc text-sm text-gray-600 mt-0 mb-4 pl-5 space-y-1">
             <li>Se borran tu perfil, tus viajes, los cálculos sin compensar, tus insignias y tu suscripción al newsletter.</li>
             <li>Las compensaciones pagadas, sus pagos y certificados se conservan <b>sin tus datos personales</b>, porque la ley nos obliga a guardar los registros contables.</li>
             <li>Si quieres una copia, descarga tus datos antes de eliminar la cuenta.</li>
@@ -165,27 +172,34 @@ const B2CAccountPage: React.FC = () => {
           </button>
         </Card>
 
-        <p className="text-sm text-gray-500 flex items-center gap-2 m-0">
-          <FaEnvelope aria-hidden="true" />
+        <p className="text-sm text-gray-600 m-0">
           ¿Dudas sobre tus datos? Escríbenos a{' '}
           <a href={`mailto:${LEGAL.emails.privacy}`} className="text-brand-700 underline">{LEGAL.emails.privacy}</a>
         </p>
-      </div>
+      </Reveal>
 
       <Dialog
         open={dialogOpen}
-        title="¿Eliminar tu cuenta?"
-        onClose={closeDialog}
+        title={deleted ? 'Tu cuenta fue eliminada' : '¿Eliminar tu cuenta?'}
+        onClose={deleted ? leave : closeDialog}
         busy={deleting}
-        footer={
+        footer={deleted ? (
+          <button type="button" onClick={leave} className={btn.primary}>Salir</button>
+        ) : (
           <>
             <button type="button" onClick={closeDialog} disabled={deleting} className={btn.secondary}>Cancelar</button>
             <button type="button" onClick={handleDelete} disabled={!confirmed || deleting} className={btn.danger}>
               {deleting ? 'Eliminando…' : 'Eliminar definitivamente'}
             </button>
           </>
-        }
+        )}
       >
+        {deleted ? (
+          <p className="m-0" role="status">
+            Borramos tus datos personales. Las compensaciones pagadas y sus certificados se conservan sin ellos.
+          </p>
+        ) : (
+        <>
         <p className="mt-0">
           Se eliminarán tus datos personales y no podrás recuperar la cuenta.
           Para confirmar, escribe <b>{CONFIRM_WORD}</b>:
@@ -197,9 +211,11 @@ const B2CAccountPage: React.FC = () => {
           disabled={deleting}
           autoComplete="off"
           aria-label={`Escribe ${CONFIRM_WORD} para confirmar`}
-          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-rose-400"
+          className={inputCls}
         />
         {deleteError && <p role="alert" className="text-sm text-rose-700 mt-3 mb-0">{deleteError}</p>}
+        </>
+        )}
       </Dialog>
     </B2CLayout>
   );

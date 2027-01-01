@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FaShareAlt, FaLinkedin, FaCheck, FaLeaf, FaWhatsapp } from 'react-icons/fa';
+import { FaShareAlt, FaLinkedin, FaCheck, FaWhatsapp } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import { TrophyRoomPanel, BADGES } from '../components/badges/TrophyRoomPanel';
 import b2cApi, { type B2CBadgeItem, type ShareCardData } from '../services/b2cApi';
 import { useAuth } from '../context/AuthContext';
@@ -89,13 +90,13 @@ function ShareCard({ userId, totalKg }: { userId: string; totalKg: number }) {
               height={630}
               decoding="async"
               onError={() => setPreviewFailed(true)}
-              className="block w-full h-auto aspect-[1200/630] rounded-xl border border-gray-200 bg-brand-950 shadow-sm"
+              className="block w-full h-auto aspect-[1200/630] rounded-lg border border-gray-200 bg-brand-950"
             />
             <figcaption className="mt-2 text-xs text-gray-500">Así se verá tu enlace en WhatsApp, LinkedIn y otras redes.</figcaption>
           </figure>
         )}
         <div>
-          <p className="text-sm text-gray-600 m-0 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3">{text}</p>
+          <p className="text-sm text-gray-600 m-0">{text}</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={btn.primary}>
               <FaWhatsapp aria-hidden="true" /> Enviar por WhatsApp
@@ -140,7 +141,7 @@ const B2CAchievementsPage: React.FC = () => {
   }, []);
 
   return (
-    <B2CLayout title="Mis logros" subtitle="Insignias según el CO₂e que compensaste">
+    <B2CLayout title="Mis logros">
       <div className="space-y-6">
         {loading ? (
           <Skeleton className="h-72" />
@@ -148,11 +149,11 @@ const B2CAchievementsPage: React.FC = () => {
           <>
             <TrophyRoomPanel totalCompensatedKg={totalKg} badges={badges} />
             {user && totalKg > 0 ? (
-              <ShareCard userId={user.id} totalKg={totalKg} />
+              <Reveal><ShareCard userId={user.id} totalKg={totalKg} /></Reveal>
             ) : (
-              <Card className="p-6 flex items-center justify-between gap-4 flex-wrap">
+              <Card className="p-5 sm:p-6 flex items-center justify-between gap-4 flex-wrap">
                 <p className="text-sm text-gray-600 m-0">Compensa tu primer viaje para desbloquear la insignia Semilla Climática.</p>
-                <Link to="/b2c/calculator" className={btn.primary}><FaLeaf aria-hidden="true" /> Calcular mi huella</Link>
+                <Link to="/b2c/calculator" className={btn.primary}>Calcular mi huella</Link>
               </Card>
             )}
           </>

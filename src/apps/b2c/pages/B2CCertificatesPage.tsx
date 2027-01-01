@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FaCertificate, FaDownload, FaShare, FaCheckCircle, FaLeaf, FaCubes, FaClock, FaPlane } from 'react-icons/fa';
+import { FaCertificate, FaDownload, FaShare, FaCheckCircle, FaCubes, FaClock, FaPlane } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import b2cApi, { type B2CCertificate } from '../services/b2cApi';
 import { MintNFTModal } from '../../../shared/components/blockchain';
 import { downloadCertificatePDF } from '../utils/CertificatePDF';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import { toast } from 'sonner';
 import {
-  Badge, Card, Dialog, EmptyState, ErrorState, Skeleton, StatCard, btn, cx, fmtDate, fmtInt, fmtNum,
+  Badge, Card, Dialog, EmptyState, ErrorState, Skeleton, btn, cx, fmtDate, fmtInt, fmtNum, unitFor
 } from '../ui';
 
 /**
@@ -35,7 +36,7 @@ const statusBadge = (status: string) =>
   );
 
 const unitsText = (cert: B2CCertificate) =>
-  cert.unitsFinanced ? `Financió ${fmtInt(cert.unitsFinanced)} ${cert.impactUnit || 'unidades de impacto'}` : null;
+  cert.unitsFinanced ? `Financió ${fmtInt(cert.unitsFinanced)} ${unitFor(cert.unitsFinanced, cert.impactUnit || 'unidades de impacto')}` : null;
 
 const B2CCertificatesPage: React.FC = () => {
   const [certificates, setCertificates] = useState<B2CCertificate[]>([]);
@@ -91,16 +92,17 @@ const B2CCertificatesPage: React.FC = () => {
   };
 
   const layout = (content: React.ReactNode) => (
-    <B2CLayout title="Certificados" subtitle="Los certificados de cada compensación que hiciste">
+    <B2CLayout title="Certificados">
       {content}
     </B2CLayout>
   );
 
   if (loading) {
     return layout(
-      <div className="space-y-6" aria-busy="true">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}</div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64" />)}</div>
+      <div className="space-y-4" aria-busy="true">
+        <p className="sr-only" role="status">Cargando tus certificados</p>
+        <Skeleton className="h-16" />
+        <Skeleton className="h-72" />
       </div>,
     );
   }
@@ -111,88 +113,95 @@ const B2CCertificatesPage: React.FC = () => {
 
   return layout(
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          label="CO₂ compensado"
-          value={fmtNum(totalTons, 2)}
-          unit="t"
-          icon={FaLeaf}
-          tone="good"
-          hint={totalTrees > 0 ? `Equivale a lo que absorben unos ${fmtInt(totalTrees)} árboles urbanos en un año (US EPA).` : undefined}
-        />
-        <StatCard label="Certificados" value={fmtInt(certificates.length)} icon={FaCertificate} />
-        <StatCard
-          label="Registrados en blockchain"
-          value={fmtInt(onChain)}
-          icon={FaCubes}
-          hint="Registro público e inalterable"
-        />
-      </div>
-
       {certificates.length === 0 ? (
         <Card>
           <EmptyState
             icon={FaCertificate}
+            image="/clips/aliados.webp"
             title="Aún no tienes certificados"
             text="Cuando compenses un viaje, aquí aparecerá su certificado para descargar o compartir."
-            action={<Link to="/b2c/calculator" className={btn.primary}><FaLeaf aria-hidden="true" /> Compensar un viaje</Link>}
+            action={<Link to="/b2c/calculator" className={btn.primary}>Compensar un viaje</Link>}
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {certificates.map((cert) => {
-            const units = unitsText(cert);
-            return (
-              <Card key={cert.id} as="article" className="p-5 flex flex-col">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-xs text-gray-500">Certificado</div>
-                    <div className="font-mono text-sm text-gray-800 truncate">{cert.certificateNumber || cert.id.slice(0, 8)}</div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1.5">
-                    {statusBadge(cert.status)}
-                    {cert.nftTxHash && <Badge tone="chain" icon={FaCubes}>NFT</Badge>}
-                  </div>
-                </div>
+        <>
+          <div>
+            <h2 className="m-0 text-2xl font-semibold leading-tight text-gray-900 tabular-nums">
+              {fmtNum(totalTons, 2)} tCO₂e compensadas en {fmtInt(certificates.length)}{' '}
+              {certificates.length === 1 ? 'certificado' : 'certificados'}
+            </h2>
+            <p className="m-0 mt-1.5 text-base text-gray-600">
+              {totalTrees > 0 && `Equivale a lo que absorben unos ${fmtInt(totalTrees)} árboles urbanos en un año (US EPA). `}
+              {onChain > 0 && `${fmtInt(onChain)} ${onChain === 1 ? 'registrado' : 'registrados'} en blockchain.`}
+            </p>
+          </div>
 
-                <div className="mt-4 text-3xl font-bold text-gray-900 tabular-nums">
-                  {fmtNum(cert.co2Compensated, 2)} <span className="text-sm font-semibold text-gray-500">t CO₂e</span>
-                </div>
-                {units && <div className="mt-1 text-sm text-brand-700 font-medium">{units}</div>}
-
-                <dl className="mt-4 space-y-1.5 text-sm m-0">
-                  {cert.project && (
-                    <div className="flex gap-2"><dt className="text-gray-500 w-20 flex-shrink-0">Proyecto</dt><dd className="m-0 text-gray-800">{cert.project}</dd></div>
-                  )}
-                  {cert.flightRoute && (
-                    <div className="flex gap-2"><dt className="text-gray-500 w-20 flex-shrink-0">Vuelo</dt><dd className="m-0 text-gray-800">{cert.flightRoute}</dd></div>
-                  )}
-                  <div className="flex gap-2"><dt className="text-gray-500 w-20 flex-shrink-0">Fecha</dt><dd className="m-0 text-gray-800">{fmtDate(cert.date, 'long')}</dd></div>
-                </dl>
-
-                <div className="mt-5 pt-4 border-t border-gray-100 flex items-center gap-2 flex-wrap">
-                  {canDownload(cert) && (
-                    <button type="button" onClick={() => handleDownload(cert)} className={cx(btn.primary, btn.sm)}>
-                      <FaDownload aria-hidden="true" /> Descargar PDF
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setSelected(cert)} className={cx(btn.secondary, btn.sm)}>
-                    Ver detalle
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleShare(cert)}
-                    className={cx(btn.icon, 'ml-auto')}
-                    title="Compartir"
-                    aria-label={`Compartir certificado ${cert.certificateNumber}`}
-                  >
-                    <FaShare aria-hidden="true" />
-                  </button>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+          <Reveal>
+          <Card>
+            <table className="ctv-table">
+              <thead>
+                <tr>
+                  <th scope="col">Certificado</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col" className="ctv-num">CO₂e</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col"><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody className="ctv-rows">
+                {certificates.map((cert) => {
+                  const about = [cert.project, cert.flightRoute, unitsText(cert)].filter(Boolean).join(' · ');
+                  return (
+                    <tr key={cert.id}>
+                      <td data-label="Certificado" className="ctv-title">
+                        <span className="min-w-0">
+                          <span className="block font-mono text-sm text-gray-900">{cert.certificateNumber || cert.id.slice(0, 8)}</span>
+                          {about && <span className="block text-xs text-gray-500">{about}</span>}
+                        </span>
+                      </td>
+                      <td data-label="Fecha" className="whitespace-nowrap text-gray-600">{fmtDate(cert.date)}</td>
+                      <td data-label="CO₂e" className="ctv-num font-semibold text-gray-900">{fmtNum(cert.co2Compensated, 2)} t</td>
+                      <td data-label="Estado">
+                        <span className="inline-flex flex-wrap justify-end sm:justify-start gap-1.5">
+                          {statusBadge(cert.status)}
+                          {cert.nftTxHash && <Badge tone="chain" icon={FaCubes}>NFT</Badge>}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="flex w-full justify-end gap-2">
+                          <button type="button" onClick={() => setSelected(cert)} className={cx(btn.secondary, btn.sm, 'px-3')}>
+                            Ver detalle
+                          </button>
+                          {canDownload(cert) && (
+                            <button
+                              type="button"
+                              onClick={() => handleDownload(cert)}
+                              className={btn.icon}
+                              title="Descargar PDF"
+                              aria-label={`Descargar PDF del certificado ${cert.certificateNumber}`}
+                            >
+                              <FaDownload aria-hidden="true" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleShare(cert)}
+                            className={btn.icon}
+                            title="Compartir"
+                            aria-label={`Compartir certificado ${cert.certificateNumber}`}
+                          >
+                            <FaShare aria-hidden="true" />
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Card>
+          </Reveal>
+        </>
       )}
 
       <Dialog
@@ -226,11 +235,11 @@ const B2CCertificatesPage: React.FC = () => {
               <span className="font-mono text-gray-800">{selected.certificateNumber || selected.id.slice(0, 8)}</span>
               {statusBadge(selected.status)}
             </div>
-            <div className="rounded-xl bg-brand-50 border border-brand-100 p-5">
-              <div className="text-4xl font-bold text-brand-800 tabular-nums">
-                {fmtNum(selected.co2Compensated, 2)} <span className="text-base font-semibold">t CO₂e</span>
+            <div>
+              <div className="text-3xl font-semibold text-gray-900 tabular-nums font-display">
+                {fmtNum(selected.co2Compensated, 2)} <span className="text-base font-medium text-gray-500">tCO₂e</span>
               </div>
-              <div className="mt-1 text-sm text-brand-800">
+              <div className="mt-1 text-sm text-gray-600">
                 {unitsText(selected) ?? 'compensadas'}
               </div>
             </div>

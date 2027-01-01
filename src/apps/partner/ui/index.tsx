@@ -122,8 +122,3 @@ export const ScoreTile: React.FC<{
     </div>
   );
 };
-
-/** Clases de inputs del portal (mismo aspecto en todos los formularios). */
-export const inputCls =
-  'w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 disabled:bg-gray-50 disabled:text-gray-600 disabled:border-gray-200';
-export const labelCls = 'block text-sm font-medium text-gray-700 mb-1.5';

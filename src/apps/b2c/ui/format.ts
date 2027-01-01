@@ -32,11 +32,17 @@ export const fmtCLP = (n: unknown) =>
 /** 61 % */
 export const fmtPercent = (n: unknown, max = 0) => `${fmtNum(n, max)} %`;
 
+/** Fecha válida o null. Un día sin hora se lee a mediodía: en Chile, a medianoche UTC sería el día anterior. */
+export const toDate = (d: string | Date | null | undefined) => {
+  if (!d) return null;
+  const date = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00`) : new Date(d);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 /** "31 ago 2026" (corta) o "31 de agosto de 2026" (larga). */
 export const fmtDate = (d: string | Date | null | undefined, style: 'short' | 'long' = 'short') => {
-  if (!d) return '—';
-  const date = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00`) : new Date(d);
-  if (Number.isNaN(date.getTime())) return '—';
+  const date = toDate(d);
+  if (!date) return '—';
   return style === 'long'
     ? date.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })
     : date.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
@@ -48,3 +54,6 @@ export const firstName = (nombre?: string | null, email?: string | null) => {
   const first = base.split(/\s+/)[0] || '';
   return first ? first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '';
 };
+
+// La API entrega la unidad de impacto en singular; solo se pluraliza la conocida.
+export const unitFor = (n: unknown, unit: string) => (Number(n) !== 1 && unit === 'árbol' ? 'árboles' : unit);
