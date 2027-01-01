@@ -1,45 +1,70 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { ArrowRight, Leaf, Plane, RotateCcw } from 'lucide-react';
-import { FlightStep } from '../CarbonCalculator/Steps/FlightStep';
-import type { FormData } from '../CarbonCalculator/types';
+import { FaCheck } from 'react-icons/fa';
+import type { Airport } from '../../services/airportService';
 import calculatorService, { CABIN_LABELS, type CabinClass, type CalculationResponse } from '../../services/calculatorService';
-import { btn, Card, CardHeader, cx, fmtCLP, fmtInt, fmtKgAuto, fmtNum, PageHeader } from '../../ui';
+import { btn, Card, cx, fmtCLP, fmtInt, fmtKgAuto, fmtNum, labelCls } from '../../ui';
+import AirportField from '../calculator/AirportField';
+import RoutePreview from '../calculator/RoutePreview';
+import { ErrorNote, plural, tab } from '../viewKit';
 
-/**
- * Calculadora de CO₂ de un vuelo.
- *
- * Antes tenía tres pasos y el último era un pago simulado: esperaba dos
- * segundos, mostraba "pagado" y un número de certificado al azar, sin cobrar
- * ni crear nada (y si no había cálculo, usaba $12.500 y 400 kg inventados).
- * Ahora calcula con el backend y la compensación se hace con una orden real
- * desde Proyectos.
- */
-const CalculatorView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavigate }) => {
+const STEPS = ['Ruta', 'Viaje', 'Resultado'];
+const CABINS: CabinClass[] = ['economy', 'business', 'first'];
+const MAX_PASSENGERS = 9;
+
+/** Opción de un grupo: todo el recuadro es el área de toque. */
+const Option: React.FC<{ name: string; checked: boolean; onSelect: () => void; children: React.ReactNode }> = ({ name, checked, onSelect, children }) => (
+  <label
+    className={cx(
+      'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 text-base font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700',
+      checked ? 'border-brand-900 bg-gray-100 text-gray-900' : 'border-gray-400 bg-white text-gray-700 hover:bg-gray-50',
+    )}
+  >
+    <input type="radio" name={name} checked={checked} onChange={onSelect} className="size-4 flex-shrink-0 accent-brand-900 outline-none" />
+    {children}
+  </label>
+);
+
+const CalculatorView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
+  const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState<'next' | 'back'>('next');
+  const [origin, setOrigin] = useState<Airport | null>(null);
+  const [destination, setDestination] = useState<Airport | null>(null);
+  const [cabin, setCabin] = useState<CabinClass>('economy');
+  const [passengers, setPassengers] = useState(1);
+  const [roundTrip, setRoundTrip] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [result, setResult] = useState<CalculationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
 
-  const { register, setValue, watch, reset, formState: { errors } } = useForm<FormData>({
-    defaultValues: { origin: '', destination: '', aircraftType: 'economy', passengers: 1, roundTrip: false, projectType: '', email: '' },
-  });
+  useEffect(() => {
+    if (moved.current) heading.current?.focus();
+  }, [step]);
+
+  const goTo = (next: number) => {
+    moved.current = true;
+    setDirection(next > step ? 'next' : 'back');
+    setError(null);
+    setStep(next);
+  };
 
   const calculate = async () => {
-    const data = watch();
+    if (!origin || !destination) return;
     setError(null);
-    if (!data.origin || !data.destination) return setError('Elige el origen y el destino del vuelo.');
     setCalculating(true);
     try {
       const r = await calculatorService.calculateEmissions({
-        origin: data.origin,
-        destination: data.destination,
-        cabinCode: data.aircraftType as CabinClass,
-        passengers: data.passengers || 1,
-        roundTrip: data.roundTrip || false,
+        origin: origin.code,
+        destination: destination.code,
+        cabinCode: cabin,
+        passengers,
+        roundTrip,
       });
       if (r.status !== 'success') throw new Error(r.message || 'No pudimos calcular las emisiones.');
       setResult(r);
+      goTo(2);
     } catch (err: any) {
       setError(err?.message || 'No pudimos conectar con el servidor.');
     } finally {
@@ -48,106 +73,138 @@ const CalculatorView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNa
   };
 
   const startOver = () => {
-    reset();
+    setOrigin(null);
+    setDestination(null);
+    setCabin('economy');
+    setPassengers(1);
+    setRoundTrip(false);
     setResult(null);
-    setError(null);
+    goTo(0);
   };
 
-  const route = result?.meta?.route;
-  const from = route?.origin ? `${route.origin.city} (${route.origin.code})` : watch('origin');
-  const to = route?.destination ? `${route.destination.city} (${route.destination.code})` : watch('destination');
+  const ready = Boolean(origin && destination);
+  const title = 'm-0 text-2xl font-semibold leading-tight text-gray-900 outline-none!';
+  const stepButton = 'inline-flex size-12 cursor-pointer items-center justify-center rounded-lg border border-gray-500 bg-white text-xl text-brand-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50';
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <PageHeader
-        title="Calculadora de CO₂"
-        subtitle={
-          <>
-            Calcula las emisiones de un vuelo con factores DEFRA / GHG Protocol.{' '}
-            <Link to="/metodologia" className="font-semibold text-brand-700 hover:underline">
-              Ver metodología y tabla oficial
-            </Link>
-          </>
-        }
-      />
-
-      {!result ? (
-        <Card className="p-6 sm:p-8">
-          <div aria-busy={calculating}>
-            <FlightStep register={register} setValue={setValue} watch={watch} errors={errors} onNext={calculate} />
-          </div>
-          {calculating && <p className="m-0 mt-4 text-center text-sm text-gray-500">Calculando…</p>}
-          {error && (
-            <p role="alert" className="m-0 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-              {error}
-            </p>
-          )}
-        </Card>
-      ) : (
-        <Card>
-          <CardHeader
-            title="Emisiones del vuelo"
-            icon={Plane}
-            subtitle={
-              <>
-                {from} → {to} · {CABIN_LABELS[(watch('aircraftType') as CabinClass) || 'economy'] ?? 'Económica'} · {fmtInt(result.emissions.passengers)}{' '}
-                {result.emissions.passengers === 1 ? 'pasajero' : 'pasajeros'}
-                {result.meta?.tripType === 'round_trip' ? ' · ida y vuelta' : ' · solo ida'}
-              </>
-            }
-          />
-          <dl className="m-0 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-gray-200 p-4">
-              <dt className="text-sm text-gray-500">CO₂ emitido</dt>
-              <dd className="m-0 mt-1 text-3xl font-bold text-gray-900 tabular-nums">{fmtKgAuto(result.emissions.kgCO2e)}</dd>
-              {result.emissions.withoutRf && (
-                <p className="m-0 mt-1 text-xs text-gray-500">
-                  Incluye forzamiento radiativo. Sin él (línea base GHG Protocol): {fmtKgAuto(result.emissions.withoutRf.kgCO2e)}
-                </p>
+    <div className="flex flex-col gap-6">
+      <ol className="m-0 flex list-none gap-2 p-0" aria-label="Pasos de la calculadora">
+        {STEPS.map((name, i) => {
+          const canGo = i < step && !calculating;
+          const inner = (
+            <>
+              <span className={cx('block h-1 rounded-sm', i <= step ? 'bg-brand-900' : 'bg-gray-300')} aria-hidden="true" />
+              <span className={cx('mt-2 flex items-center gap-2 text-sm', i === step ? 'font-semibold text-gray-900' : 'text-gray-600')}>
+                {i < step && <FaCheck className="h-3 w-3" aria-hidden="true" />}
+                {name}
+              </span>
+            </>
+          );
+          return (
+            <li key={name} className="flex-1" aria-current={i === step ? 'step' : undefined}>
+              {canGo ? (
+                <button type="button" onClick={() => goTo(i)} className="flex min-h-11 w-full cursor-pointer flex-col items-stretch justify-start border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-700">
+                  {inner}
+                </button>
+              ) : (
+                <div className="min-h-11">{inner}</div>
               )}
-            </div>
-            <div className="rounded-xl border border-gray-200 p-4">
-              <dt className="text-sm text-gray-500">Distancia</dt>
-              <dd className="m-0 mt-1 text-3xl font-bold text-gray-900 tabular-nums">
-                {fmtInt(result.meta?.distanceKmTotal)} <span className="text-base font-medium text-gray-500">km</span>
-              </dd>
-            </div>
-            <div className="rounded-xl border border-brand-100 bg-brand-50 p-4">
-              <dt className="text-sm text-brand-800">Compensarlo cuesta aprox.</dt>
-              <dd className="m-0 mt-1 text-3xl font-bold text-brand-800 tabular-nums">{fmtCLP(result.pricing?.totalPriceCLP)}</dd>
-              {result.pricing?.pricePerTonCLP > 0 && <p className="m-0 mt-1 text-xs text-brand-800">{fmtCLP(result.pricing.pricePerTonCLP)} por tonelada</p>}
-            </div>
-          </dl>
+            </li>
+          );
+        })}
+      </ol>
 
-          {result.equivalencies?.trees > 0 && (
-            <p className="m-0 mt-4 flex items-center gap-2 text-sm text-gray-600">
-              <Leaf className="w-4 h-4 text-brand-700" aria-hidden="true" />
-              Equivale a lo que capturan unos {fmtInt(result.equivalencies.trees)} árboles urbanos en un año (US EPA).
-            </p>
-          )}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* overflow-x-clip: el paso entra desde el costado sin crear scroll lateral. */}
+        <div className="min-w-0 max-sm:overflow-x-clip lg:col-span-7">
+          <Card key={step} className={cx('p-5 sm:p-8', moved.current && (direction === 'next' ? 'ctv-step-next' : 'ctv-step-back'))}>
+            {step === 0 && (
+              <form onSubmit={(e) => { e.preventDefault(); if (ready) goTo(1); }} className="flex flex-col gap-5">
+                <div>
+                  <h2 ref={heading} tabIndex={-1} className={title}>¿Qué vuelo quieres calcular?</h2>
+                  <p className="m-0 mt-2 text-base text-gray-600">Para muchos vuelos, conviene <Link to={tab('manifiestos')} className="font-semibold text-brand-700 underline underline-offset-4">subir una planilla</Link>.</p>
+                </div>
+                <AirportField label="Origen" value={origin} onChange={setOrigin} />
+                <AirportField label="Destino" value={destination} onChange={setDestination} />
+                <button type="submit" disabled={!ready} className={cx(btn.primary, 'self-start')}>Continuar</button>
+              </form>
+            )}
 
-          <p className="m-0 mt-5 text-sm text-gray-600">
-            El precio final depende del proyecto que elijas. Para compensar estas {fmtNum(result.emissions.tonCO2e, 2)} t, genera una orden en Proyectos.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {onNavigate && (
-              <button type="button" className={btn.primary} onClick={() => onNavigate('proyectos')}>
-                Elegir proyecto y compensar
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+            {step === 1 && (
+              <form onSubmit={(e) => { e.preventDefault(); calculate(); }} className="flex flex-col gap-6" aria-busy={calculating}>
+                <h2 ref={heading} tabIndex={-1} className={title}>¿Cómo es el viaje?</h2>
+                <fieldset className="m-0 border-0 p-0">
+                  <legend className={labelCls}>Clase</legend>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {CABINS.map((c) => <Option key={c} name="cabin" checked={cabin === c} onSelect={() => setCabin(c)}>{CABIN_LABELS[c]}</Option>)}
+                  </div>
+                </fieldset>
+                <fieldset className="m-0 border-0 p-0">
+                  <legend className={labelCls}>Tramos</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Option name="trip" checked={!roundTrip} onSelect={() => setRoundTrip(false)}>Solo ida</Option>
+                    <Option name="trip" checked={roundTrip} onSelect={() => setRoundTrip(true)}>Ida y vuelta</Option>
+                  </div>
+                </fieldset>
+                <div role="group" aria-labelledby="calc-pax">
+                  <p id="calc-pax" className={cx(labelCls, 'mt-0')}>Pasajeros</p>
+                  <div className="flex items-center gap-4">
+                    <button type="button" className={stepButton} aria-label="Quitar un pasajero" disabled={passengers <= 1} onClick={() => setPassengers((n) => n - 1)}>−</button>
+                    <output aria-live="polite" className="w-6 text-center font-display text-2xl font-semibold text-gray-900 tabular-nums">{passengers}</output>
+                    <button type="button" className={stepButton} aria-label="Agregar un pasajero" disabled={passengers >= MAX_PASSENGERS} onClick={() => setPassengers((n) => n + 1)}>+</button>
+                  </div>
+                </div>
+                {error && <ErrorNote>{error}</ErrorNote>}
+                <div className="flex flex-wrap gap-3">
+                  <button type="submit" disabled={calculating} className={btn.primary}>{calculating ? 'Calculando' : 'Calcular emisiones'}</button>
+                  <button type="button" disabled={calculating} className={btn.ghost} onClick={() => goTo(0)}>Volver</button>
+                </div>
+              </form>
             )}
-            <button type="button" className={btn.secondary} onClick={startOver}>
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
-              Calcular otro vuelo
-            </button>
-            {onNavigate && (
-              <button type="button" className={cx(btn.ghost)} onClick={() => onNavigate('manifiestos')}>
-                ¿Muchos vuelos? Sube un manifiesto
-              </button>
+
+            {step === 2 && result && (
+              <div>
+                <h2 ref={heading} tabIndex={-1} className={cx(title, 'tabular-nums')}>
+                  <span className="block font-display text-4xl sm:text-5xl">{fmtKgAuto(result.emissions.kgCO2e)}</span>{' '}
+                  <span className="mt-1 block text-xl">de CO₂e</span>
+                </h2>
+                <p className="m-0 mt-3 text-base text-gray-600">
+                  {CABIN_LABELS[cabin]}, {plural(result.emissions.passengers, 'pasajero', 'pasajeros')}, {result.meta?.tripType === 'round_trip' ? 'ida y vuelta' : 'solo ida'}, {fmtInt(result.meta?.distanceKmTotal)} km en total.
+                </p>
+                <dl className="m-0 mt-6 divide-y divide-gray-200 border-y border-gray-200 text-sm tabular-nums">
+                  {result.pricing?.totalPriceCLP > 0 && (
+                    <div className="flex items-baseline justify-between gap-6 py-3.5">
+                      <dt className="text-gray-600">Compensarlo cuesta cerca de</dt>
+                      <dd className="m-0 text-right text-xl font-semibold text-gray-900">{fmtCLP(result.pricing.totalPriceCLP)}</dd>
+                    </div>
+                  )}
+                  {result.emissions.withoutRf && (
+                    <div className="flex items-baseline justify-between gap-6 py-3.5">
+                      <dt className="text-gray-600">Sin forzamiento radiativo (línea base GHG Protocol)</dt>
+                      <dd className="m-0 flex-shrink-0 font-medium text-gray-900">{fmtKgAuto(result.emissions.withoutRf.kgCO2e)}</dd>
+                    </div>
+                  )}
+                  {result.equivalencies?.trees > 0 && (
+                    <div className="flex items-baseline justify-between gap-6 py-3.5">
+                      <dt className="text-gray-600">Árboles urbanos que capturan eso en un año (US EPA)</dt>
+                      <dd className="m-0 flex-shrink-0 font-medium text-gray-900">{fmtInt(result.equivalencies.trees)}</dd>
+                    </div>
+                  )}
+                </dl>
+                <p className="m-0 mt-4 text-sm text-gray-600">
+                  El precio final depende del proyecto que elijas para estas {fmtNum(result.emissions.tonCO2e, 2)} t.{' '}
+                  <Link to="/metodologia" className="font-semibold text-brand-700 underline underline-offset-4">Cómo lo calculamos</Link>
+                </p>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                  <Link to={tab('proyectos')} className={btn.primary}>Elegir proyecto</Link>
+                  <button type="button" className={btn.secondary} onClick={startOver}>Calcular otro vuelo</button>
+                </div>
+              </div>
             )}
-          </div>
-        </Card>
-      )}
+          </Card>
+        </div>
+        <div className="lg:col-span-5"><RoutePreview origin={origin} destination={destination} /></div>
+      </div>
     </div>
   );
 };

@@ -1,80 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Activity,
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  Circle,
-  Clock,
-  FileText,
-  Leaf,
-  RefreshCw,
-  Shield,
-  ShieldCheck,
-  Upload,
-} from 'lucide-react';
-import { getCompanyDashboard, type DashboardResponse, type TimelineEvent } from '../../services/dashboardService';
-import { getEmissionDebt, type EmissionDebt } from '../../services/ordersService';
-import { getMyCertificates } from '../../services/certificatesService';
-import {
-  Badge,
-  btn,
-  Card,
-  CardHeader,
-  cx,
-  ErrorState,
-  fmtDate,
-  fmtInt,
-  fmtTons,
-  PageHeader,
-  Progress,
-  Skeleton,
-  StatCard,
-  type Tone,
-} from '../../ui';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
+import Reveal from '../../../../shared/components/panel/Reveal';
+import { getBatchDetail, listBatches, type UploadBatch, type UploadBatchDetail } from '../../services/batchService';
+import { getCompanyDashboard, type DashboardResponse } from '../../services/dashboardService';
+import { getEmissionDebt, getMyOrders, type B2BOrder, type EmissionDebt } from '../../services/ordersService';
+import { getProjects, type Project } from '../../services/projectsService';
+import { getTeamSummary, type TeamSummary } from '../../services/teamService';
+import { btn, Card, CardHeader, cx, ErrorState, fmtCLP, fmtDate, fmtInt, fmtNum, fmtPercent, Skeleton } from '../../ui';
+import { useViewHeader } from '../panelHeader';
+import MonthlyEmissions from '../summary/MonthlyEmissions';
+import { monthlyPoints, pendingItems } from '../summary/summaryData';
+import { useEmissionsReport } from '../summary/useEmissionsReport';
+import { EmptyScene, tab, tco2 } from '../viewKit';
 
-/**
- * Resumen de la empresa. Antes mostraba solo el onboarding (también con la
- * empresa ya activa) y nada de emisiones ni compensaciones: ahora parte por
- * la huella registrada, lo compensado y lo pendiente.
- */
-
-const STATUS: Record<string, { label: string; tone: Tone }> = {
-  registered: { label: 'Registrada', tone: 'info' },
-  pending_contract: { label: 'Contrato pendiente', tone: 'warning' },
-  signed: { label: 'Contrato firmado', tone: 'info' },
-  active: { label: 'Activa', tone: 'success' },
-  suspended: { label: 'Suspendida', tone: 'danger' },
+const MAX_DETAILS = 12;
+const percent = (n: number) => fmtPercent(n).replace(' ', '\u00a0');
+const onDark = {
+  primary: cx(btn.primary, '!bg-white !border-white !text-brand-900 hover:!bg-gray-100 focus-visible:!outline-white'),
+  secondary: cx(btn.secondary, '!bg-transparent !border-white/60 !text-white hover:!border-white hover:!bg-white/10 focus-visible:!outline-white'),
 };
-
-const INDUSTRY: Record<string, string> = {
-  aerolineas: 'Aerolíneas y aviación',
-  maritimo: 'Transporte marítimo',
-  terrestre: 'Transporte terrestre y logística',
-  mineria_energia: 'Minería y energía',
-  tecnologia: 'Tecnología',
-  retail: 'Retail y e-commerce',
-  manufactura: 'Manufactura e industria',
-  construccion: 'Construcción e inmobiliaria',
-  hoteleria_turismo: 'Hotelería y turismo',
-  servicios_financieros: 'Servicios financieros',
-  salud: 'Salud',
-  educacion: 'Educación',
-  alimentacion: 'Alimentación y agricultura',
-  telecomunicaciones: 'Telecomunicaciones',
-  gobierno: 'Sector público',
-  consultoria: 'Consultoría',
-  otra: 'Otra',
-  TRAVEL_AGENCY: 'Aerolíneas y agencias',
-  TRANSPORT: 'Transporte',
-  LOGISTICS: 'Logística',
-  CORPORATE: 'Corporativo',
-  EVENTS: 'Eventos',
-  OTHER: 'Otra',
-};
-
-const industryOf = (industry?: string, companyType?: string) =>
-  (industry && INDUSTRY[industry]) || (companyType && INDUSTRY[companyType]) || industry || 'Sin categoría';
 
 /** "Hace 3 días" o la fecha. */
 const relative = (iso: string) => {
@@ -84,233 +29,319 @@ const relative = (iso: string) => {
   if (hours < 1) return 'Hace menos de una hora';
   if (hours < 24) return `Hace ${hours} ${hours === 1 ? 'hora' : 'horas'}`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `Hace ${days} ${days === 1 ? 'día' : 'días'}`;
-  return fmtDate(iso);
+  return days < 7 ? `Hace ${days} ${days === 1 ? 'día' : 'días'}` : fmtDate(iso);
 };
 
-const DashboardPanelView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavigate }) => {
+interface SummaryData {
+  company: DashboardResponse;
+  debt: EmissionDebt | null;
+  /** null: la API no respondió. */
+  batches: UploadBatch[] | null;
+  details: UploadBatchDetail[];
+  orders: B2BOrder[] | null;
+  projects: Project[];
+  team: TeamSummary | null;
+}
+
+const valueOf = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'fulfilled' ? r.value : null);
+
+const loadSummary = async (): Promise<SummaryData | null> => {
+  const [company, debt, batches, orders, projects, team] = await Promise.allSettled([
+    getCompanyDashboard(),
+    getEmissionDebt(),
+    listBatches(),
+    getMyOrders(),
+    getProjects(),
+    getTeamSummary(),
+  ]);
+  const dashboard = valueOf(company);
+  if (!dashboard) return null;
+  const list = valueOf(batches)?.batches ?? null;
+  const details = await Promise.allSettled((list ?? []).filter((b) => b.status === 'done').slice(0, MAX_DETAILS).map((b) => getBatchDetail(b.id)));
+  return {
+    company: dashboard,
+    debt: valueOf(debt),
+    batches: list,
+    details: details.flatMap((d) => (d.status === 'fulfilled' && d.value?.batch ? [d.value.batch] : [])),
+    orders: valueOf(orders)?.orders ?? null,
+    projects: valueOf(projects) ?? [],
+    team: valueOf(team),
+  };
+};
+
+const DashboardPanelView: React.FC = () => {
+  const [data, setData] = useState<SummaryData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [data, setData] = useState<DashboardResponse | null>(null);
-  const [debt, setDebt] = useState<EmissionDebt | null>(null);
-  const [certificates, setCertificates] = useState<number | null>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const report = useEmissionsReport();
 
-  const load = async () => {
-    const [d, e, c] = await Promise.allSettled([getCompanyDashboard(), getEmissionDebt(), getMyCertificates()]);
-    setData(d.status === 'fulfilled' ? d.value : null);
-    setDebt(e.status === 'fulfilled' ? e.value ?? null : null);
-    setCertificates(c.status === 'fulfilled' ? c.value.total : null);
-  };
-
-  useEffect(() => {
-    load().finally(() => setLoading(false));
+  const load = useCallback(() => {
+    setLoading(true);
+    loadSummary().then(setData).finally(() => setLoading(false));
   }, []);
+  useEffect(load, [load]);
 
-  const refresh = async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  };
+  const emitted = data?.debt?.totalEmitted ?? 0;
+  const compensated = data?.debt?.totalCompensated ?? 0;
+  const pending = data?.debt?.tonsPending ?? 0;
+  const order = data?.orders?.find((o) => o.status === 'pending') ?? null;
+
+  const header = useMemo(() => {
+    if (!data?.debt || emitted === 0) return null;
+    const cta = cx(btn.primary, 'whitespace-nowrap');
+    return {
+      condensed: {
+        anchorRef: heroRef,
+        summary: pending > 0 ? `${tco2(pending)} por compensar` : `${tco2(compensated)} compensadas`,
+        action: order ? (
+          <Link to={tab('ordenes')} className={cta}>Ver orden</Link>
+        ) : pending > 0 ? (
+          <Link to={tab('proyectos')} className={cta}>Compensar</Link>
+        ) : (
+          <Link to={tab('certificados')} className={cta}>Ver certificados</Link>
+        ),
+      },
+    };
+  }, [data, emitted, compensated, pending, order]);
+  useViewHeader(header);
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-16 w-1/2" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-[118px]" />
-          ))}
-        </div>
-        <Skeleton className="h-72" />
+      <div className="flex flex-col gap-4" aria-busy="true">
+        <p className="sr-only" role="status">Cargando el resumen de tu empresa</p>
+        <Skeleton className="h-80" />
+        <Skeleton className="h-48" />
       </div>
     );
   }
+  if (!data) return <ErrorState title="No pudimos cargar el resumen de tu empresa" onRetry={load} />;
 
-  if (!data) {
-    return <ErrorState title="No pudimos cargar el resumen de tu empresa" onRetry={refresh} />;
-  }
-
-  const { company, progress, documents, domains, users, nextSteps, timeline } = data;
-  const status = STATUS[company.status] ?? { label: company.status, tone: 'neutral' as Tone };
-  const onboardingDone = (progress?.overall ?? 0) >= 100 || company.status === 'active';
-  const steps = Object.entries(progress?.steps ?? {});
-  const emitted = debt?.totalEmitted ?? 0;
-  const compensated = debt?.totalCompensated ?? 0;
-  const pending = Math.max(0, debt?.tonsPending ?? emitted - compensated);
+  const { company, debt, batches, details, projects, team } = data;
   const coverage = emitted > 0 ? Math.min(100, (compensated / emitted) * 100) : 0;
-  const activity: TimelineEvent[] = (timeline ?? []).slice(0, 6);
+  const items = pendingItems(batches ?? [], details, company.documents);
+  const usedBatches = (batches ?? []).filter((b) => b.status === 'done');
+  const flights = usedBatches.reduce((sum, b) => sum + (b.metrics?.rowsSuccess ?? 0), 0);
+  const points = monthlyPoints(details.flatMap((d) => d.metrics?.monthlySummaries ?? []));
+  const charted = points.reduce((sum, p) => sum + p.tons, 0);
+  const top = points.reduce<(typeof points)[number] | null>((best, p) => (!best || p.tons > best.tons ? p : best), null);
+  const biggest = [...usedBatches].sort((a, b) => (b.metrics?.totalTonsCO2e ?? 0) - (a.metrics?.totalTonsCO2e ?? 0)).slice(0, 4);
+  const project = projects.find((p) => p.status === 'active' && !p.isSoldOut) ?? null;
+  const activity = (company.timeline ?? []).slice(0, 5);
+  const teamTrips = team?.totals.trips ?? 0;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={company.razonSocial}
-        subtitle={`RUT ${company.rut} · ${industryOf(company.industry, company.companyType)}${company.createdAt ? ` · desde ${fmtDate(company.createdAt)}` : ''}`}
-        meta={<Badge tone={status.tone}>{status.label}</Badge>}
-        actions={
-          <button type="button" onClick={refresh} disabled={refreshing} className={btn.icon} aria-label="Actualizar" title="Actualizar">
-            <RefreshCw className={cx('w-4 h-4', refreshing && 'animate-spin')} aria-hidden="true" />
-          </button>
-        }
-      />
-
-      {!onboardingDone && (
-        <Card>
-          <CardHeader
-            title="Activa tu cuenta"
-            subtitle="Completa estos pasos para empezar a compensar."
-            action={<span className="text-2xl font-bold text-brand-700 tabular-nums">{fmtInt(progress?.overall)} %</span>}
-          />
-          <Progress value={progress?.overall ?? 0} label="Activación de la cuenta" />
-          <ul className="m-0 p-0 list-none mt-5 grid gap-2 sm:grid-cols-2">
-            {steps.map(([key, step]) => (
-              <li
-                key={key}
-                className={cx(
-                  'flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm',
-                  step.completed ? 'border-brand-100 bg-brand-50 text-brand-800' : 'border-gray-200 text-gray-700',
-                )}
-              >
-                {step.completed ? (
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-                ) : step.percentage > 0 ? (
-                  <Clock className="w-4 h-4 flex-shrink-0 text-amber-600" aria-hidden="true" />
+    <div className="flex flex-col gap-10 sm:gap-12">
+      <div ref={heroRef}>
+        {!debt ? (
+          <ErrorState title="No pudimos cargar la huella de tu empresa" onRetry={load} />
+        ) : emitted === 0 ? (
+          <EmptyScene
+            image="resumen-vacio"
+            title="Todavía no has subido vuelos"
+            text="Sube la planilla de vuelos de tu empresa. Con ella calculamos las emisiones de cada mes y cuánto falta por compensar."
+          >
+            <Link to={tab('manifiestos')} className={btn.primary}>Subir planilla</Link>
+            <Link to={tab('calculadora')} className={btn.secondary}>Calcular un vuelo</Link>
+          </EmptyScene>
+        ) : (
+          <section className="relative overflow-hidden rounded-xl bg-brand-900 text-white">
+            <img
+              src="/images/projects/ref-bosque-nativo.webp"
+              alt=""
+              width={960}
+              height={560}
+              fetchPriority="high"
+              className="h-28 w-full object-cover sm:absolute sm:inset-y-0 sm:right-0 sm:h-full sm:w-3/5"
+            />
+            <div className="absolute inset-y-0 right-0 hidden w-3/5 bg-linear-to-r from-brand-900 to-transparent sm:block" aria-hidden="true" />
+            <div className="relative p-5 sm:max-w-[34rem] sm:p-8 lg:py-10">
+              <h2 className="m-0 font-semibold leading-tight text-white tabular-nums">
+                {pending > 0 ? (
+                  <>
+                    <span className="block font-display text-4xl sm:text-5xl">{tco2(pending)}</span>
+                    <span className="mt-1 block text-xl">por compensar</span>
+                  </>
                 ) : (
-                  <Circle className="w-4 h-4 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                  <span className="block text-2xl sm:text-3xl">Toda la huella registrada está compensada</span>
                 )}
-                <span className="flex-1">{step.name}</span>
-                {!step.completed && step.percentage > 0 && <span className="text-xs text-gray-500 tabular-nums">{step.percentage} %</span>}
+              </h2>
+              <div
+                className="mt-6 h-3 overflow-hidden rounded-sm bg-white/20"
+                role="progressbar"
+                aria-valuenow={Math.round(coverage)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Parte de la huella compensada"
+              >
+                <div className="ctv-fill bg-brand-400" style={{ '--ctv-v': coverage } as React.CSSProperties} />
+              </div>
+              <p className="m-0 mt-3 text-base text-white tabular-nums">
+                {tco2(compensated)} compensadas de {tco2(emitted)} ({percent(coverage)})
+                {flights > 0 && `, en ${fmtInt(flights)} ${flights === 1 ? 'vuelo' : 'vuelos'}`}.
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                {order ? (
+                  <Link to={tab('ordenes')} className={onDark.primary}>Ver orden por transferir</Link>
+                ) : pending > 0 ? (
+                  <Link to={tab('proyectos')} className={onDark.primary}>Compensar la huella</Link>
+                ) : (
+                  <Link to={tab('certificados')} className={onDark.primary}>Ver certificados</Link>
+                )}
+                <Link to={tab('manifiestos')} className={onDark.secondary}>Subir vuelos</Link>
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      <section aria-labelledby="b2b-falta" className="grid gap-5 lg:grid-cols-[16rem_1fr] lg:gap-10">
+        <div>
+          <h2 id="b2b-falta" className="m-0 text-xl font-semibold leading-snug text-gray-900">
+            {items.length > 0 ? 'Qué falta completar' : batches ? 'No falta nada por completar' : 'Qué falta completar'}
+          </h2>
+          {emitted > 0 && (
+            <>
+              <p className="m-0 mt-2 text-sm text-gray-600">El informe de emisiones incluye los vuelos de tus planillas.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => report.download('pdf')} disabled={report.busy !== null} className={btn.secondary}>
+                  {report.busy === 'pdf' ? 'Generando PDF' : 'Informe en PDF'}
+                </button>
+                <button type="button" onClick={() => report.download('xlsx')} disabled={report.busy !== null} className={btn.ghost}>
+                  {report.busy === 'xlsx' ? 'Generando Excel' : 'En Excel'}
+                </button>
+              </div>
+              {report.error && <p role="alert" className="m-0 mt-2 text-sm text-rose-700">{report.error}</p>}
+            </>
+          )}
+        </div>
+
+        {!batches && (
+          <p role="alert" className="m-0 text-sm text-gray-700">
+            No pudimos revisar tus planillas.{' '}
+            <button type="button" onClick={load} className={cx(btn.ghost, '!px-1')}>Reintentar</button>
+          </p>
+        )}
+        {items.length > 0 && (
+          <ul className="m-0 list-none divide-y divide-gray-200 border-y border-gray-200 p-0 lg:col-start-2">
+            {items.map((it) => (
+              <li key={it.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-5">
+                <div className="flex min-w-0 flex-1 gap-3">
+                  <FaExclamationCircle className="mt-1 h-4 w-4 flex-shrink-0 text-amber-600" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h3 className="m-0 text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{it.title}</h3>
+                    <p className="m-0 mt-1 max-w-[60ch] text-sm text-gray-600">{it.text}</p>
+                  </div>
+                </div>
+                <Link to={tab(it.tab)} className={cx(btn.secondary, 'ml-7 flex-shrink-0 self-start sm:ml-0 sm:self-auto')}>{it.action}</Link>
               </li>
             ))}
           </ul>
-          {nextSteps?.length > 0 && (
-            <div className="mt-5 pt-5 border-t border-gray-100">
-              <h3 className="m-0 mb-2 text-sm font-semibold text-gray-900">Lo que falta</h3>
-              <ul className="m-0 p-0 list-none space-y-2">
-                {nextSteps.slice(0, 3).map((s, i) => (
-                  <li key={s.id || i} className="flex items-start gap-2 text-sm">
-                    <ArrowRight className={cx('w-4 h-4 mt-0.5 flex-shrink-0', s.priority === 'high' ? 'text-amber-600' : 'text-gray-400')} aria-hidden="true" />
-                    <span>
-                      <span className="font-medium text-gray-900">{s.title}</span>
-                      {s.description && <span className="text-gray-500"> · {s.description}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {onNavigate && documents && !documents.isValid && (
-            <button type="button" onClick={() => onNavigate('documentos')} className={cx(btn.primary, 'mt-5')}>
-              <Upload className="w-4 h-4" aria-hidden="true" />
-              Subir documentos
-            </button>
-          )}
-        </Card>
-      )}
+        )}
+        {items.length === 0 && batches && (
+          <p className="m-0 flex items-start gap-3 text-base text-gray-700">
+            <FaCheckCircle className="mt-1 h-4 w-4 flex-shrink-0 text-brand-700" aria-hidden="true" />
+            {emitted > 0 ? 'Todas las filas de tus planillas entraron al cálculo y tus documentos están al día.' : 'Tus documentos están al día.'}
+          </p>
+        )}
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label="Emisiones registradas" icon={Activity} value={debt ? fmtTons(emitted) : '—'} hint="CO₂ de tus vuelos y manifiestos" />
-        <StatCard label="Compensado" icon={Leaf} value={debt ? fmtTons(compensated) : '—'} tone="good" hint={emitted > 0 ? `${fmtInt(coverage)} % de lo emitido` : 'Con órdenes aprobadas'} />
-        <StatCard
-          label="Por compensar"
-          icon={Clock}
-          value={debt ? fmtTons(pending) : '—'}
-          tone={pending > 0 ? 'warning' : 'default'}
-          hint={pending > 0 ? 'Elige un proyecto para cubrirlo' : 'Estás al día'}
-        />
-        <StatCard label="Certificados" icon={ShieldCheck} value={certificates == null ? '—' : fmtInt(certificates)} hint="Emitidos a tu empresa" />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader title="Compensación de tu huella" subtitle="Cuánto de lo que emite tu empresa ya está compensado." icon={Leaf} />
-            {emitted === 0 ? (
-              <p className="m-0 text-sm text-gray-500">
-                Aún no hay emisiones registradas. Sube los vuelos de la empresa o usa la calculadora para empezar.
-              </p>
-            ) : (
-              <>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="text-gray-500">Cubierto</span>
-                  <span className="font-semibold text-gray-900 tabular-nums">
-                    {fmtTons(compensated)} de {fmtTons(emitted)}
-                  </span>
-                </div>
-                <Progress value={coverage} label="Huella compensada" className="mt-2" />
-              </>
-            )}
-            {onNavigate && (
-              <div className="mt-5 flex flex-wrap gap-2">
-                {pending > 0 && (
-                  <button type="button" onClick={() => onNavigate('proyectos')} className={btn.primary}>
-                    Compensar {fmtTons(pending)}
-                  </button>
-                )}
-                <button type="button" onClick={() => onNavigate('calculadora')} className={btn.secondary}>
-                  Calcular un vuelo
-                </button>
-              </div>
-            )}
-          </Card>
-
-          <Card className="p-0">
-            <div className="px-6 pt-6">
-              <CardHeader title="Actividad reciente" icon={Activity} className="mb-2" />
-            </div>
-            {activity.length === 0 ? (
-              <p className="m-0 px-6 pb-6 text-sm text-gray-500">Aún no hay actividad registrada.</p>
-            ) : (
-              <ul className="m-0 p-0 list-none pb-2">
-                {activity.map((ev, i) => {
-                  const Icon = ev.type === 'status_change' ? Shield : ev.type === 'document_upload' ? FileText : Activity;
+      {points.length > 0 && top && (
+        <Reveal as="section">
+          <h2 className="m-0 text-xl font-semibold leading-snug text-gray-900">De dónde viene la huella</h2>
+          <p className="m-0 mt-1 text-base text-gray-600 tabular-nums">
+            {points.length > 1
+              ? `El mes con más emisiones fue ${top.name}: ${tco2(top.tons)}, el ${percent((top.tons / charted) * 100)} del total de estos meses.`
+              : `Todos los vuelos son de ${top.name}.`}
+          </p>
+          <div className="mt-5 grid gap-4 lg:grid-cols-12">
+            <Card className="p-5 sm:p-6 lg:col-span-7">
+              <CardHeader
+                title="Emisiones por mes"
+                subtitle={usedBatches.length > details.length ? `En tCO₂e, con ${fmtInt(details.length)} de tus ${fmtInt(usedBatches.length)} planillas` : 'En tCO₂e'}
+              />
+              <MonthlyEmissions points={points} />
+            </Card>
+            <div className="lg:col-span-5 lg:px-4 lg:py-6">
+              <h3 className="m-0 text-base font-semibold text-gray-900">Planillas que más suman</h3>
+              <ul className="m-0 mt-4 flex list-none flex-col gap-5 p-0">
+                {biggest.map((b) => {
+                  const tons = b.metrics?.totalTonsCO2e ?? 0;
                   return (
-                    <li key={`${ev.timestamp}-${i}`} className="flex gap-3 px-6 py-3 border-t border-gray-100 first:border-t-0">
-                      <span className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="m-0 text-sm font-medium text-gray-900">{ev.title}</p>
-                        {ev.description && <p className="m-0 text-xs text-gray-500">{ev.description}</p>}
+                    <li key={b.id}>
+                      <div className="flex items-baseline justify-between gap-4 text-sm">
+                        <span className="min-w-0 truncate text-gray-700" title={b.filename}>{b.filename}</span>
+                        <span className="flex-shrink-0 font-semibold text-gray-900 tabular-nums">{tco2(tons)}</span>
                       </div>
-                      <span className="text-xs text-gray-400 whitespace-nowrap">{relative(ev.timestamp)}</span>
+                      <div className="mt-2 h-2 overflow-hidden rounded-sm bg-gray-200" aria-hidden="true">
+                        <div className="ctv-fill bg-brand-900" style={{ '--ctv-v': (tons / (biggest[0].metrics?.totalTonsCO2e || 1)) * 100 } as React.CSSProperties} />
+                      </div>
                     </li>
                   );
                 })}
               </ul>
-            )}
-          </Card>
-        </div>
+              {teamTrips > 0 && team && (
+                <p className="m-0 mt-6 border-t border-gray-200 pt-4 text-sm text-gray-600 tabular-nums">
+                  Aparte de este total, tu equipo registró {fmtInt(teamTrips)} {teamTrips === 1 ? 'viaje' : 'viajes'} en los últimos 30 días: {tco2(team.totals.co2Tons)}.{' '}
+                  <Link to={tab('equipo')} className="font-semibold text-brand-700 underline underline-offset-4">Ver equipo</Link>
+                </p>
+              )}
+            </div>
+          </div>
+        </Reveal>
+      )}
 
-        <Card>
-          <CardHeader title="Tu cuenta" icon={Building2} />
-          <dl className="m-0 space-y-4 text-sm">
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-gray-500">Documentos</dt>
-              <dd className="m-0 font-semibold text-gray-900 tabular-nums">
-                {fmtInt(documents?.uploaded)} de {fmtInt(documents?.required || documents?.total)}
-              </dd>
-            </div>
-            <Progress value={documents?.completionPercentage ?? 0} label="Documentos" />
-            <div className="flex items-baseline justify-between gap-3 pt-1">
-              <dt className="text-gray-500">Dominios verificados</dt>
-              <dd className="m-0 font-semibold text-gray-900 tabular-nums">
-                {fmtInt(domains?.verified)} de {fmtInt(domains?.total)}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-gray-500">Usuarios</dt>
-              <dd className="m-0 font-semibold text-gray-900 tabular-nums">
-                {fmtInt(users?.total)}
-                <span className="font-normal text-gray-500"> · {fmtInt(users?.admins)} admin.</span>
-              </dd>
-            </div>
-          </dl>
-          {onNavigate && (
-            <button type="button" onClick={() => onNavigate('documentos')} className={cx(btn.secondary, btn.sm, 'mt-5')}>
-              Ver documentos
-            </button>
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+        {(order || project) && (
+          <section className="lg:col-span-7">
+            <h2 className="m-0 text-xl font-semibold leading-snug text-gray-900">Qué puedes hacer ahora</h2>
+            {order ? (
+              <Card className="mt-5 flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+                <div className="min-w-0">
+                  <h3 className="m-0 text-base font-semibold text-gray-900">Transferir la orden de {tco2(order.tonsTco2)}</h3>
+                  <p className="m-0 mt-2 font-display text-3xl font-semibold text-gray-900 tabular-nums">{fmtCLP(order.amount)}</p>
+                  <p className="m-0 mt-2 text-sm text-gray-600">
+                    {order.project?.name ? `${order.project.name}, creada` : 'Creada'} el {fmtDate(order.createdAt)}
+                  </p>
+                </div>
+                <Link to={tab('ordenes')} className={cx(btn.primary, 'flex-shrink-0')}>Ver datos para transferir</Link>
+              </Card>
+            ) : project && (
+              <Card className="mt-5 overflow-hidden">
+                {project.photos[0] && (
+                  <img src={project.photos[0].url} alt={`Foto de ${project.name}`} width={800} height={400} loading="lazy" decoding="async" className="h-52 w-full object-cover" />
+                )}
+                <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+                  <div className="min-w-0">
+                    <h3 className="m-0 text-base font-semibold text-gray-900">{project.name}</h3>
+                    <p className="m-0 mt-1 text-sm text-gray-600">{project.location}</p>
+                    <p className="m-0 mt-3 text-sm text-gray-600">
+                      <span className="text-xl font-semibold text-gray-900 tabular-nums">{fmtCLP(project.pricePerTonCLP)}</span> por tonelada
+                    </p>
+                  </div>
+                  <Link to={tab('proyectos')} className={cx(btn.secondary, 'flex-shrink-0')}>Ver proyectos</Link>
+                </div>
+              </Card>
+            )}
+          </section>
+        )}
+        <section className={order || project ? 'lg:col-span-5' : 'lg:col-span-12'}>
+          <h2 className="m-0 text-xl font-semibold leading-snug text-gray-900">Actividad reciente</h2>
+          {activity.length === 0 ? (
+            <p className="m-0 mt-3 text-sm text-gray-600">Aquí verás los cambios de estado y los documentos de tu empresa.</p>
+          ) : (
+            <ul className="m-0 mt-3 list-none divide-y divide-gray-200 p-0">
+              {activity.map((ev, i) => (
+                <li key={`${ev.timestamp}-${i}`} className="flex items-baseline justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="m-0 text-sm font-medium text-gray-900">{ev.title}</p>
+                    {ev.description && <p className="m-0 mt-0.5 text-sm text-gray-600">{ev.description}</p>}
+                  </div>
+                  <span className="flex-shrink-0 text-sm text-gray-500">{relative(ev.timestamp)}</span>
+                </li>
+              ))}
+            </ul>
           )}
-        </Card>
+        </section>
       </div>
     </div>
   );

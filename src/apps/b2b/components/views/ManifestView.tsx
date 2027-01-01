@@ -1,439 +1,233 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Download, FileSpreadsheet, FileText, Leaf, RefreshCw, UploadCloud, XCircle } from 'lucide-react';
-import {
-  downloadEmissionsReport,
-  listBatches,
-  uploadManifest,
-  type BatchStatus,
-  type EmissionsReportFormat,
-  type UploadBatch,
-  type UploadBatchResult,
-} from '../../services/batchService';
-import {
-  Badge,
-  btn,
-  Card,
-  CardHeader,
-  cx,
-  EmptyState,
-  ErrorState,
-  fmtDate,
-  fmtInt,
-  fmtNum,
-  fmtTons,
-  PageHeader,
-  Skeleton,
-  StatCard,
-  type Tone,
-} from '../../ui';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FaExclamationCircle } from 'react-icons/fa';
+import { getBatchDetail, listBatches, type BatchStatus, type UploadBatch, type UploadBatchDetail, type UploadBatchResult } from '../../services/batchService';
+import { Badge, btn, Card, cx, ErrorState, fmtDate, fmtInt, inputCls, labelCls, Skeleton, type Tone } from '../../ui';
+import UploadPanel from '../manifests/UploadPanel';
+import UploadResult, { RowErrors } from '../manifests/UploadResult';
+import { useViewHeader } from '../panelHeader';
+import { useEmissionsReport } from '../summary/useEmissionsReport';
+import { EmptyScene, ErrorNote, FilterChips, plural, SectionTitle, StickyTable, tco2 } from '../viewKit';
 
+const MAX_DETAILS = 12;
 const STATUS: Record<BatchStatus, { label: string; tone: Tone }> = {
-  uploaded: { label: 'Subido', tone: 'info' },
+  uploaded: { label: 'Subida', tone: 'info' },
   validating: { label: 'Validando', tone: 'info' },
   processing: { label: 'Procesando', tone: 'info' },
-  done: { label: 'Procesado', tone: 'success' },
+  done: { label: 'Procesada', tone: 'success' },
   failed: { label: 'Con errores', tone: 'danger' },
 };
+const undatedOf = (d?: UploadBatchDetail) => (d?.metrics as { rowsWithoutDate?: number } | null | undefined)?.rowsWithoutDate ?? 0;
+const failedRows = (b: UploadBatch) => b.metrics?.rowsFailed ?? 0;
 
-const fileSize = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${fmtNum(bytes / (1024 * 1024), 1)} MB`;
-
-// cabin acepta economy/económica, premium, business/ejecutiva y first/primera.
-// tipo_viaje es opcional: negocio (GHG cat. 6) o turno (cat. 7, traslados a faena).
-const CSV_TEMPLATE = `flight_number,flight_date,origin,destination,cabin,passengers,round_trip,tipo_viaje
-LA500,2026-01-15,SCL,MIA,economy,1,false,negocio
-LA501,2026-01-16,SCL,JFK,ejecutiva,2,true,negocio
-LA340,2026-01-20,SCL,CJC,economy,12,true,turno`;
-
-const downloadTemplate = () => {
-  const url = URL.createObjectURL(new Blob([CSV_TEMPLATE], { type: 'text/csv' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'manifiesto_ejemplo.csv';
-  a.click();
-  URL.revokeObjectURL(url);
+/** Una planilla con algo por corregir; las filas se abren a pedido. */
+const ProblemRow: React.FC<{ batch: UploadBatch; detail?: UploadBatchDetail }> = ({ batch, detail }) => {
+  const undated = undatedOf(detail);
+  const errors = detail?.metrics?.errors ?? [];
+  const facts = [
+    batch.status === 'failed' && (batch.errorMessage || 'Ninguna de sus filas entró al cálculo.'),
+    batch.status === 'done' && failedRows(batch) > 0 && `${plural(failedRows(batch), 'fila quedó', 'filas quedaron')} fuera del cálculo.`,
+    undated > 0 && `${plural(undated, 'vuelo sin fecha, contado', 'vuelos sin fecha, contados')} en el mes de la subida.`,
+  ].filter(Boolean);
+  return (
+    <li className="flex gap-3 py-4">
+      <FaExclamationCircle className="mt-1 h-4 w-4 flex-shrink-0 text-amber-600" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <h3 className="m-0 text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{batch.filename}</h3>
+        <p className="m-0 mt-1 text-sm text-gray-600">{facts.join(' ')}</p>
+        {errors.length > 0 && (
+          <details className="mt-1">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-700 underline underline-offset-4">Ver filas con error</summary>
+            <RowErrors errors={errors} />
+          </details>
+        )}
+      </div>
+    </li>
+  );
 };
 
-const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavigate }) => {
+const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
   const [batches, setBatches] = useState<UploadBatch[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(true);
-  const [historyFailed, setHistoryFailed] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [details, setDetails] = useState<Record<string, UploadBatchDetail>>({});
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [result, setResult] = useState<UploadBatchResult | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [reportFrom, setReportFrom] = useState('');
-  const [reportTo, setReportTo] = useState('');
-  const [downloadingFormat, setDownloadingFormat] = useState<EmissionsReportFormat | null>(null);
-  const [reportError, setReportError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [filter, setFilter] = useState('all');
+  const report = useEmissionsReport();
+  const totalRef = useRef<HTMLDivElement>(null);
+  const pickRef = useRef<HTMLButtonElement>(null);
 
-  const downloadReport = async (formato: EmissionsReportFormat) => {
-    setDownloadingFormat(formato);
-    setReportError(null);
+  const load = useCallback(async () => {
+    setFailed(false);
     try {
-      const blob = await downloadEmissionsReport(reportFrom || undefined, reportTo || undefined, formato);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const stamp = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = formato === 'pdf' ? `resumen-emisiones-${stamp}.pdf` : `informe-emisiones-${stamp}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    } catch (err: any) {
-      setReportError(err?.message || 'No pudimos generar el informe.');
-    } finally {
-      setDownloadingFormat(null);
-    }
-  };
-
-  const loadHistory = useCallback(async () => {
-    setLoadingHistory(true);
-    setHistoryFailed(false);
-    try {
-      const res = await listBatches();
-      setBatches(res?.batches ?? []);
+      const list = (await listBatches())?.batches ?? [];
+      setBatches(list);
+      setLoading(false);
+      const loaded = await Promise.allSettled(list.filter((b) => b.status === 'done').slice(0, MAX_DETAILS).map((b) => getBatchDetail(b.id)));
+      setDetails(Object.fromEntries(loaded.flatMap((d) => (d.status === 'fulfilled' && d.value?.batch ? [[d.value.batch.id, d.value.batch]] : []))));
     } catch {
-      setHistoryFailed(true);
-    } finally {
-      setLoadingHistory(false);
+      setFailed(true);
+      setLoading(false);
     }
   }, []);
+  useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+  const done = batches.filter((b) => b.status === 'done');
+  const tons = done.reduce((acc, b) => acc + (b.metrics?.totalTonsCO2e ?? 0), 0);
+  const flights = done.reduce((acc, b) => acc + (b.metrics?.rowsSuccess ?? b.rowsCount ?? 0), 0);
 
-  const selectFile = (file: File) => {
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (!['csv', 'xlsx', 'xls'].includes(ext ?? '')) {
-      setUploadError('Solo se aceptan archivos CSV o Excel (.csv, .xlsx, .xls).');
-      return;
-    }
-    setSelectedFile(file);
-    setResult(null);
-    setUploadError(null);
+  const header = useMemo(() => {
+    if (done.length === 0) return null;
+    const goUpload = () => {
+      pickRef.current?.scrollIntoView({ block: 'center' });
+      pickRef.current?.focus({ preventScroll: true });
+    };
+    return {
+      condensed: {
+        anchorRef: totalRef,
+        summary: `${tco2(tons)} en ${plural(flights, 'vuelo', 'vuelos')}`,
+        action: <button type="button" onClick={goUpload} className={cx(btn.primary, 'whitespace-nowrap')}>Subir planilla</button>,
+      },
+    };
+  }, [done.length, tons, flights]);
+  useViewHeader(header);
+
+  const onUploaded = (r: UploadBatchResult) => {
+    setResult(r);
+    load();
   };
 
-  const upload = async () => {
-    if (!selectedFile) return;
-    setUploading(true);
-    setProgress(0);
-    setUploadError(null);
-    setResult(null);
-    try {
-      const r = await uploadManifest(selectedFile, setProgress);
-      setResult(r);
-      setSelectedFile(null);
-      await loadHistory();
-    } catch (err: any) {
-      setUploadError(err?.response?.data?.message || err?.message || 'No pudimos procesar el archivo.');
-    } finally {
-      setUploading(false);
-    }
-  };
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <p className="sr-only" role="status">Cargando tus planillas</p>
+        <Skeleton className="h-72" />
+        <Skeleton className="h-48" />
+      </div>
+    );
+  }
+  if (failed) return <ErrorState title="No pudimos cargar tus planillas" onRetry={() => { setLoading(true); load(); }} />;
 
-  const doneBatches = batches.filter((b) => b.status === 'done');
-  const totalTons = doneBatches.reduce((acc, b) => acc + (b.metrics?.totalTonsCO2e ?? 0), 0);
-  const totalRows = doneBatches.reduce((acc, b) => acc + (b.metrics?.rowsSuccess ?? b.rowsCount ?? 0), 0);
+  const problems = batches.filter((b) => b.status === 'failed' || failedRows(b) > 0 || undatedOf(details[b.id]) > 0);
+  const statuses = (Object.keys(STATUS) as BatchStatus[]).filter((s) => batches.some((b) => b.status === s));
+  const visible = filter === 'all' ? batches : batches.filter((b) => b.status === filter);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Manifiestos de vuelos"
-        subtitle="Sube un CSV o Excel con los vuelos de la empresa y calculamos sus emisiones mes a mes."
-        actions={
-          <button type="button" onClick={downloadTemplate} className={btn.secondary}>
-            <Download className="w-4 h-4" aria-hidden="true" />
-            Plantilla CSV
-          </button>
-        }
-      />
+    <div className="flex flex-col gap-8">
+      {done.length === 0 ? (
+        <EmptyScene
+          image="manifiestos"
+          title="Sube los vuelos de tu empresa"
+          text="Con la planilla calculamos las emisiones de cada mes. Si no tienes una, completa nuestra plantilla."
+        >
+          <div className="w-full"><UploadPanel pickRef={pickRef} onUploaded={onUploaded} /></div>
+        </EmptyScene>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <Card className="p-5 sm:p-8 lg:col-span-7">
+            <div ref={totalRef}>
+              <h2 className="m-0 font-semibold leading-tight text-gray-900 tabular-nums">
+                <span className="block font-display text-4xl sm:text-5xl">{tco2(tons)}</span>
+                <span className="mt-1 block text-xl">en {plural(flights, 'vuelo', 'vuelos')}</span>
+              </h2>
+              <p className="m-0 mt-2 text-base text-gray-600">
+                Suma de {plural(done.length, 'planilla procesada', 'planillas procesadas')}, con factores DEFRA 2025.
+              </p>
+            </div>
+            <div className="mt-6 border-t border-gray-200 pt-6">
+              <h3 className="m-0 text-base font-semibold text-gray-900">Informe de emisiones</h3>
+              <div className="mt-4 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+                <div>
+                  <label htmlFor="m-from" className={labelCls}>Desde</label>
+                  <input id="m-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={inputCls} />
+                </div>
+                <div>
+                  <label htmlFor="m-to" className={labelCls}>Hasta</label>
+                  <input id="m-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={inputCls} />
+                </div>
+              </div>
+              <p className="m-0 mt-2 text-sm text-gray-600">Sin fechas, incluye todos los vuelos.</p>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                <button type="button" className={btn.primary} onClick={() => report.download('pdf', from, to)} disabled={report.busy !== null}>
+                  {report.busy === 'pdf' ? 'Generando PDF' : 'Descargar resumen en PDF'}
+                </button>
+                <button type="button" className={btn.secondary} onClick={() => report.download('xlsx', from, to)} disabled={report.busy !== null}>
+                  {report.busy === 'xlsx' ? 'Generando Excel' : 'Detalle en Excel'}
+                </button>
+              </div>
+              {report.error && <ErrorNote className="mt-4">{report.error}</ErrorNote>}
+              <p className="m-0 mt-4 text-sm text-gray-600">
+                El Excel trae una fila por vuelo, con y sin forzamiento radiativo. Las planillas anteriores a noviembre de 2026 no guardaban ese detalle.
+              </p>
+            </div>
+          </Card>
+          <Card className="p-5 sm:p-8 lg:col-span-5">
+            <h2 className="m-0 mb-4 text-xl font-semibold leading-snug text-gray-900">Agregar vuelos</h2>
+            <UploadPanel pickRef={pickRef} onUploaded={onUploaded} />
+            <p className="m-0 mt-2 text-sm text-gray-600">Sube solo vuelos nuevos: si repites una planilla, se suman dos veces.</p>
+          </Card>
+        </div>
+      )}
+
+      {result && <UploadResult key={result.batchId} result={result} />}
+
+      {problems.length > 0 && (
+        <section aria-labelledby="m-fix" className="grid gap-5 lg:grid-cols-[16rem_1fr] lg:gap-10">
+          <SectionTitle id="m-fix">Por corregir</SectionTitle>
+          <div>
+            <ul className="m-0 list-none divide-y divide-gray-200 border-y border-gray-200 p-0">
+              {problems.map((b) => <ProblemRow key={b.id} batch={b} detail={details[b.id]} />)}
+            </ul>
+            {problems.some((b) => failedRows(b) > 0) && (
+              <p className="m-0 mt-3 max-w-[65ch] text-sm text-gray-600">Corrige solo las filas con error y súbelas en un archivo aparte.</p>
+            )}
+          </div>
+        </section>
+      )}
 
       {batches.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <StatCard label="Emisiones registradas" icon={Leaf} value={fmtTons(totalTons)} hint="En manifiestos procesados" />
-          <StatCard label="Vuelos procesados" value={fmtInt(totalRows)} />
-          <StatCard label="Manifiestos" value={fmtInt(batches.length)} hint={`${fmtInt(doneBatches.length)} procesados`} />
-        </div>
-      )}
-
-      <Card>
-        <CardHeader title="Subir manifiesto" subtitle="CSV, XLSX o XLS · máximo 10 MB · hasta 5.000 filas." />
-        <div
-          role="button"
-          tabIndex={selectedFile || uploading ? -1 : 0}
-          aria-label="Elegir archivo de vuelos"
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            const f = e.dataTransfer.files[0];
-            if (f) selectFile(f);
-          }}
-          onClick={() => !selectedFile && !uploading && fileInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (!selectedFile && !uploading && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              fileInputRef.current?.click();
-            }
-          }}
-          className={cx(
-            'rounded-xl border-2 border-dashed p-8 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
-            !selectedFile && !uploading && 'cursor-pointer hover:border-brand-600 hover:bg-gray-50',
-            dragging ? 'border-brand-600 bg-brand-50' : 'border-gray-300',
+        <StickyTable
+          title="Historial de planillas"
+          text={plural(batches.length, 'planilla', 'planillas')}
+          tools={statuses.length > 1 && (
+            <FilterChips
+              label="Filtrar por estado"
+              value={filter}
+              onChange={setFilter}
+              options={[{ id: 'all', label: 'Todas' }, ...statuses.map((s) => ({ id: s, label: STATUS[s].label }))]}
+            />
           )}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv,.xlsx,.xls"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) selectFile(f);
-              e.target.value = '';
-            }}
-          />
-          {selectedFile ? (
-            <p className="m-0 inline-flex items-center gap-2 text-sm">
-              <FileSpreadsheet className="w-5 h-5 text-brand-700" aria-hidden="true" />
-              <span className="font-semibold text-gray-900">{selectedFile.name}</span>
-              <span className="text-gray-500">· {fileSize(selectedFile.size)}</span>
-            </p>
-          ) : (
-            <>
-              <UploadCloud className="mx-auto w-8 h-8 text-gray-400" aria-hidden="true" />
-              <p className="m-0 mt-2 text-sm font-medium text-gray-700">Arrastra el archivo aquí o haz clic para elegirlo</p>
-            </>
-          )}
-        </div>
-
-        {uploading && (
-          <div className="mt-4">
-            <div className="h-2 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Subida del manifiesto">
-              <div className="h-full rounded-full bg-brand-600 transition-[width]" style={{ width: `${progress}%` }} />
-            </div>
-            <p className="m-0 mt-1.5 text-xs text-gray-500 text-center">{progress < 100 ? `Subiendo… ${progress} %` : 'Procesando filas…'}</p>
-          </div>
-        )}
-
-        {selectedFile && !uploading && (
-          <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <button type="button" className={btn.secondary} onClick={() => setSelectedFile(null)}>
-              Cancelar
-            </button>
-            <button type="button" className={btn.primary} onClick={upload}>
-              <UploadCloud className="w-4 h-4" aria-hidden="true" />
-              Procesar manifiesto
-            </button>
-          </div>
-        )}
-
-        {uploadError && (
-          <p role="alert" className="m-0 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            {uploadError}
-          </p>
-        )}
-      </Card>
-
-      {doneBatches.length > 0 && (
-        <Card className="p-6">
-          <CardHeader
-            title="Informe de emisiones"
-            subtitle="Descarga el detalle en Excel (una fila por vuelo, con y sin forzamiento radiativo) o el resumen ejecutivo en PDF por periodo para auditoría e inventario de alcance 3 (DEFRA 2025)."
-            icon={FileSpreadsheet}
-          />
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="text-sm text-gray-600">
-              Desde
-              <input type="date" value={reportFrom} onChange={(e) => setReportFrom(e.target.value)} className="mt-1 block rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-            </label>
-            <label className="text-sm text-gray-600">
-              Hasta
-              <input type="date" value={reportTo} onChange={(e) => setReportTo(e.target.value)} className="mt-1 block rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-            </label>
-            <button
-              type="button"
-              className={btn.primary}
-              onClick={() => downloadReport('pdf')}
-              disabled={downloadingFormat !== null}
-            >
-              <FileText className="w-4 h-4" aria-hidden="true" />
-              {downloadingFormat === 'pdf' ? 'Generando PDF…' : 'Descargar resumen (PDF)'}
-            </button>
-            <button
-              type="button"
-              className={btn.secondary}
-              onClick={() => downloadReport('xlsx')}
-              disabled={downloadingFormat !== null}
-            >
-              <Download className="w-4 h-4" aria-hidden="true" />
-              {downloadingFormat === 'xlsx' ? 'Generando Excel…' : 'Descargar detalle (Excel)'}
-            </button>
-          </div>
-          <p className="m-0 mt-3 text-xs text-gray-500">Sin fechas, incluye todos los vuelos. Las planillas subidas antes de noviembre de 2026 no guardaban el detalle por vuelo.</p>
-          {reportError && (
-            <p role="alert" className="m-0 mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-              {reportError}
-            </p>
-          )}
-        </Card>
-      )}
-
-      {result && (
-        <Card className={result.status === 'done' ? 'p-6 border-brand-100' : 'p-6 border-rose-200'}>
-          <CardHeader
-            title={result.status === 'done' ? 'Manifiesto procesado' : 'El manifiesto tiene errores'}
-            subtitle={result.filename}
-            icon={result.status === 'done' ? CheckCircle2 : XCircle}
-            action={
-              result.status === 'done' && onNavigate ? (
-                <button type="button" className={cx(btn.primary, btn.sm)} onClick={() => onNavigate('proyectos')}>
-                  Compensar estas emisiones
-                </button>
-              ) : undefined
-            }
-          />
-          <dl className="m-0 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              ['Filas', fmtInt(result.rowsTotal)],
-              ['Procesadas', fmtInt(result.rowsProcessed)],
-              ['Con error', fmtInt(result.rowsFailed)],
-              ['Emisiones', fmtTons(result.totalTonsCO2e)],
-            ].map(([l, v]) => (
-              <div key={l} className="rounded-xl border border-gray-200 p-3">
-                <dt className="text-xs text-gray-500">{l}</dt>
-                <dd className="m-0 mt-1 text-lg font-semibold text-gray-900 tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {(result.rowsWithoutDate ?? 0) > 0 && (
-            <p className="m-0 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              {fmtInt(result.rowsWithoutDate ?? 0)} {result.rowsWithoutDate === 1 ? 'vuelo no traía' : 'vuelos no traían'} fecha: se
-              registraron con la fecha de hoy. Para que el resumen mensual sea correcto, agrega la fecha y vuelve a subir la planilla.
-            </p>
-          )}
-
-          {result.monthlySummaries?.length > 0 && (
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full text-sm">
-                <caption className="text-left text-sm font-semibold text-gray-900 pb-2">Resumen mensual</caption>
-                <thead>
-                  <tr className="text-xs text-gray-500">
-                    {['Mes', 'Vuelos', 'Pasajeros', 'Km', 'Emisiones', 'Cobertura'].map((h) => (
-                      <th key={h} scope="col" className="px-3 py-2 text-left font-medium border-b border-gray-200 whitespace-nowrap">
-                        {h}
-                      </th>
-                    ))}
+          <table className="ctv-table">
+            <thead>
+              <tr>
+                <th scope="col">Archivo</th>
+                <th scope="col">Subida</th>
+                <th scope="col" className="ctv-num">Filas</th>
+                <th scope="col" className="ctv-num">Con error</th>
+                <th scope="col" className="ctv-num">Emisiones</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((b) => {
+                const st = STATUS[b.status] ?? { label: b.status, tone: 'neutral' as Tone };
+                return (
+                  <tr key={b.id} className="ctv-move" style={{ '--ctv-name': `b2b-planilla-${b.id}` } as React.CSSProperties}>
+                    <td className="ctv-title font-semibold text-gray-900 [overflow-wrap:anywhere]">{b.filename}</td>
+                    <td data-label="Subida" className="sm:whitespace-nowrap">{fmtDate(b.createdAt)}</td>
+                    <td data-label="Filas" className="ctv-num">{b.rowsCount != null ? fmtInt(b.rowsCount) : 'Sin dato'}</td>
+                    <td data-label="Con error" className="ctv-num">{b.metrics ? fmtInt(failedRows(b)) : 'Sin dato'}</td>
+                    <td data-label="Emisiones" className="ctv-num font-semibold text-gray-900">{b.metrics?.totalTonsCO2e != null ? tco2(b.metrics.totalTonsCO2e) : 'Sin dato'}</td>
+                    <td data-label="Estado"><Badge tone={st.tone}>{st.label}</Badge></td>
                   </tr>
-                </thead>
-                <tbody>
-                  {result.monthlySummaries.map((s, i) => (
-                    <tr key={i} className="border-b border-gray-100 last:border-0 tabular-nums">
-                      <td className="px-3 py-2 font-medium text-gray-900 whitespace-nowrap">
-                        {new Date(s.periodMonth).toLocaleDateString('es-CL', { year: 'numeric', month: 'long' })}
-                      </td>
-                      <td className="px-3 py-2">{fmtInt(s.flightsCount)}</td>
-                      <td className="px-3 py-2">{fmtInt(s.passengers)}</td>
-                      <td className="px-3 py-2">{fmtInt(s.distanceKm)}</td>
-                      <td className="px-3 py-2 font-semibold">{fmtTons(s.emissionsTco2)}</td>
-                      <td className="px-3 py-2">{fmtInt(s.coveragePct)} %</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {result.errors?.length > 0 && (
-            <details className="mt-5">
-              <summary className="cursor-pointer text-sm font-medium text-rose-700">
-                {fmtInt(result.errors.length)} {result.errors.length === 1 ? 'fila con error' : 'filas con error'}
-              </summary>
-              <ul className="m-0 mt-2 p-0 list-none space-y-1 max-h-48 overflow-y-auto">
-                {result.errors.map((err, i) => (
-                  <li key={i} className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs text-rose-800">
-                    {err}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </Card>
+                );
+              })}
+            </tbody>
+          </table>
+        </StickyTable>
       )}
-
-      <Card className="p-0">
-        <div className="px-6 pt-6">
-          <CardHeader
-            title="Historial"
-            className="mb-2"
-            action={
-              <button type="button" onClick={loadHistory} disabled={loadingHistory} className={btn.icon} aria-label="Actualizar historial" title="Actualizar">
-                <RefreshCw className={cx('w-4 h-4', loadingHistory && 'animate-spin')} aria-hidden="true" />
-              </button>
-            }
-          />
-        </div>
-        {loadingHistory ? (
-          <div className="px-6 pb-6">
-            <Skeleton className="h-32" />
-          </div>
-        ) : historyFailed ? (
-          <div className="px-6 pb-6">
-            <ErrorState title="No pudimos cargar el historial" onRetry={loadHistory} />
-          </div>
-        ) : batches.length === 0 ? (
-          <EmptyState icon={FileSpreadsheet} title="Aún no has subido manifiestos" text="Descarga la plantilla, complétala con tus vuelos y súbela aquí." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-xs text-gray-500">
-                  {['Archivo', 'Fecha', 'Filas', 'Emisiones', 'Estado'].map((h) => (
-                    <th key={h} scope="col" className="px-6 py-2 text-left font-medium border-b border-gray-200 whitespace-nowrap">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {batches.map((b) => {
-                  const st = STATUS[b.status] ?? { label: b.status, tone: 'neutral' as Tone };
-                  return (
-                    <tr key={b.id} className="border-b border-gray-100 last:border-0">
-                      <td className="px-6 py-3 font-medium text-gray-900 max-w-[16rem]">
-                        <span className="flex items-center gap-2">
-                          <FileSpreadsheet className="w-4 h-4 text-gray-400 flex-shrink-0" aria-hidden="true" />
-                          <span className="truncate">{b.filename}</span>
-                        </span>
-                        {b.status === 'failed' && b.errorMessage && <span className="block mt-0.5 text-xs font-normal text-rose-700">{b.errorMessage}</span>}
-                      </td>
-                      <td className="px-6 py-3 text-gray-600 whitespace-nowrap">{fmtDate(b.createdAt)}</td>
-                      <td className="px-6 py-3 text-gray-600 tabular-nums">{b.rowsCount != null ? fmtInt(b.rowsCount) : '—'}</td>
-                      <td className="px-6 py-3 font-semibold text-gray-900 tabular-nums whitespace-nowrap">
-                        {b.metrics?.totalTonsCO2e != null ? fmtTons(b.metrics.totalTonsCO2e) : '—'}
-                      </td>
-                      <td className="px-6 py-3">
-                        <Badge tone={st.tone}>{st.label}</Badge>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
     </div>
   );
 };

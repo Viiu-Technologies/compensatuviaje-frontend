@@ -1,0 +1,13 @@
+/* Errores: solo tras interactuar con el campo o intentar enviar. */
+.team-field-error {
+  display: none;
+}
+
+.team-form :is(input, select, textarea):user-invalid {
+  border-color: rgb(225 29 72);
+  background-color: rgb(255 241 242);
+}
+
+.team-form :is(input, select, textarea):user-invalid ~ .team-field-error {
+  display: flex;
+}

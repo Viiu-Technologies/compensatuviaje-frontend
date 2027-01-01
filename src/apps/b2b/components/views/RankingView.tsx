@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Trophy } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import Reveal from '../../../../shared/components/panel/Reveal';
+import { withPanelTransition } from '../../../../shared/components/panel/viewTransition';
+import { useAuth } from '../../../auth/context/AuthContext';
 import { getB2BRanking, type RankingEntry, type RankingPeriod } from '../../services/rankingService';
-import { Badge, btn, Card, cx, EmptyState, ErrorState, fmtInt, fmtNum, PageHeader, Skeleton } from '../../ui';
+import { btn, Card, cx, ErrorState, fmtInt, Skeleton } from '../../ui';
+import { EmptyScene, FilterChips, plural, tab, tco2 } from '../viewKit';
 
 const COMPANY_TYPE_LABEL: Record<string, string> = {
   TRAVEL_AGENCY: 'Aerolíneas y agencias',
@@ -9,141 +13,112 @@ const COMPANY_TYPE_LABEL: Record<string, string> = {
   LOGISTICS: 'Logística',
   CORPORATE: 'Corporativo',
   EVENTS: 'Eventos',
-  OTHER: 'Otro',
+  OTHER: 'Otro rubro',
 };
-
-const PERIODS: { value: RankingPeriod; label: string }[] = [
-  { value: 'all', label: 'Todo el tiempo' },
-  { value: 'year', label: 'Último año' },
-  { value: 'month', label: 'Último mes' },
+const PERIODS: { id: RankingPeriod; label: string }[] = [
+  { id: 'all', label: 'Todo el tiempo' },
+  { id: 'year', label: 'Último año' },
+  { id: 'month', label: 'Último mes' },
 ];
-
-// Oro, plata y bronce solo en el número del puesto; el resto usa la marca.
-const MEDAL: Record<number, string> = {
-  1: 'bg-amber-100 text-amber-800',
-  2: 'bg-gray-200 text-gray-700',
-  3: 'bg-orange-100 text-orange-800',
-};
+const tonsOf = (e: RankingEntry) => Number(e.tonsTco2) || 0;
 
 const RankingView: React.FC = () => {
+  const { user } = useAuth();
   const [ranking, setRanking] = useState<RankingEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [period, setPeriod] = useState<RankingPeriod>('all');
 
+  // Los datos anteriores siguen a la vista hasta que llegan los del nuevo periodo.
   const load = useCallback(async (p: RankingPeriod) => {
-    setLoading(true);
-    setFailed(false);
     try {
       const data = await getB2BRanking(p);
-      setRanking(data?.ranking ?? []);
+      withPanelTransition(() => {
+        setRanking(data?.ranking ?? []);
+        setStatus('ready');
+      });
     } catch {
-      setFailed(true);
-    } finally {
-      setLoading(false);
+      setStatus('failed');
     }
   }, []);
+  useEffect(() => { load(period); }, [load, period]);
 
-  useEffect(() => {
-    load(period);
-  }, [load, period]);
+  if (status === 'loading') {
+    return (
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <p className="sr-only" role="status">Cargando el ranking</p>
+        <Skeleton className="h-24 max-w-lg" />
+        <Skeleton className="h-80" />
+      </div>
+    );
+  }
+  if (status === 'failed') return <ErrorState title="No pudimos cargar el ranking" onRetry={() => { setStatus('loading'); load(period); }} />;
 
-  const max = Math.max(0, ...ranking.map((r) => Number(r.tonsTco2) || 0));
-  const me = ranking.find((r) => r.isCurrentCompany);
+  const isMine = (e: RankingEntry) => e.isCurrentCompany || (Boolean(user?.companyId) && e.companyId === user?.companyId);
+  const me = ranking.find(isMine);
+  const next = me ? ranking.find((e) => e.position === me.position - 1) : undefined;
+  const max = Math.max(0, ...ranking.map(tonsOf));
+  const filters = <FilterChips label="Periodo" value={period} onChange={(p) => setPeriod(p as RankingPeriod)} options={PERIODS} />;
+
+  if (ranking.length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        {filters}
+        <EmptyScene
+          image="ranking"
+          title={period === 'all' ? 'Aún no hay empresas en el ranking' : 'Sin empresas en este periodo'}
+          text="Aquí verás tu puesto según las toneladas que compensó cada empresa."
+        >
+          <Link to={tab('proyectos')} className={btn.primary}>Ver proyectos</Link>
+        </EmptyScene>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <PageHeader
-        title="Ranking de empresas"
-        subtitle="Empresas que más toneladas de CO₂ han compensado en la plataforma."
-        actions={
-          <button type="button" onClick={() => load(period)} disabled={loading} className={btn.secondary}>
-            <RefreshCw className={cx('w-4 h-4', loading && 'animate-spin')} aria-hidden="true" />
-            Actualizar
-          </button>
-        }
-      />
-
-      <div className="flex gap-2 flex-wrap" role="group" aria-label="Periodo">
-        {PERIODS.map((p) => (
-          <button
-            key={p.value}
-            type="button"
-            aria-pressed={period === p.value}
-            onClick={() => setPeriod(p.value)}
-            className={cx(
-              'rounded-full border px-3.5 py-1.5 text-sm font-medium cursor-pointer transition-colors',
-              period === p.value ? 'bg-brand-700 border-brand-700 text-white' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50',
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div>
+          <h2 className="m-0 font-semibold leading-tight text-gray-900 tabular-nums">
+            {me ? <span className="font-display text-3xl sm:text-4xl">Puesto {fmtInt(me.position)} de {fmtInt(ranking.length)}</span> : <span className="text-2xl">Tu empresa aún no aparece</span>}
+          </h2>
+          <p className="m-0 mt-2 max-w-[60ch] text-base text-gray-600 tabular-nums">
+            {!me && 'Entra al ranking con la primera orden aprobada de este periodo.'}
+            {me && next && `Compensó ${tco2(tonsOf(me))}. Para alcanzar a ${next.razonSocial} faltan ${tco2(Math.max(0, tonsOf(next) - tonsOf(me)))}.`}
+            {me && !next && `Compensó ${tco2(tonsOf(me))}, más que ninguna otra.`}
+          </p>
+        </div>
+        {filters}
       </div>
 
-      {loading ? (
-        <Skeleton className="h-80" />
-      ) : failed ? (
-        <ErrorState title="No pudimos cargar el ranking" onRetry={() => load(period)} />
-      ) : ranking.length === 0 ? (
-        <Card>
-          <EmptyState icon={Trophy} title="Aún no hay compensaciones en este periodo" text="El ranking se arma con las órdenes aprobadas de cada empresa." />
-        </Card>
-      ) : (
-        <>
-          {me && (
-            <Card className="p-5">
-              <p className="m-0 text-sm text-gray-500">Tu empresa</p>
-              <p className="m-0 mt-1 text-lg font-semibold text-gray-900">
-                Puesto {fmtInt(me.position)} de {fmtInt(ranking.length)}
-                <span className="ml-2 text-sm font-normal text-gray-500">
-                  · {fmtNum(me.tonsTco2, 1)} t compensadas · {fmtInt(me.ordersCount)} {me.ordersCount === 1 ? 'orden' : 'órdenes'}
-                </span>
-              </p>
-            </Card>
-          )}
-
-          <Card className="p-0">
-            <ol className="m-0 p-0 list-none">
-              {ranking.map((entry) => {
-                const tons = Number(entry.tonsTco2) || 0;
-                return (
-                  <li
-                    key={entry.companyId}
-                    className={cx(
-                      'relative flex items-center gap-4 px-5 py-4 border-t border-gray-100 first:border-t-0',
-                      entry.isCurrentCompany && 'bg-brand-50/50 before:absolute before:left-0 before:inset-y-0 before:w-[3px] before:bg-brand-600',
-                    )}
-                  >
-                    <span
-                      className={cx(
-                        'w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold tabular-nums flex-shrink-0',
-                        MEDAL[entry.position] ?? 'bg-gray-100 text-gray-500',
-                      )}
-                    >
-                      {entry.position}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="m-0 text-sm font-semibold text-gray-900 truncate">{entry.razonSocial}</p>
-                        {entry.isCurrentCompany && <Badge tone="success">Tu empresa</Badge>}
-                        <span className="text-xs text-gray-500">{COMPANY_TYPE_LABEL[entry.companyType] ?? entry.companyType}</span>
-                      </div>
-                      <div className="mt-2 h-1.5 rounded-full bg-gray-100 overflow-hidden" aria-hidden="true">
-                        <div className="h-full rounded-full bg-brand-600" style={{ width: `${max ? Math.max(2, (tons / max) * 100) : 0}%` }} />
-                      </div>
+      <Card className="px-5 sm:px-6">
+        <Reveal>
+          <ol className="m-0 list-none divide-y divide-gray-200 p-0">
+            {ranking.map((e) => {
+              const mine = isMine(e);
+              return (
+                <li key={e.companyId} className="ctv-move flex items-center gap-4 py-4 sm:gap-6" style={{ '--ctv-name': `b2b-puesto-${e.companyId}` } as React.CSSProperties}>
+                  <span className={cx('w-8 flex-shrink-0 text-center font-display text-2xl font-semibold tabular-nums', e.position <= 3 || mine ? 'text-gray-900' : 'text-gray-600')}>{e.position}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <p className="m-0 min-w-0 text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">
+                        {e.razonSocial}{mine && <span className="font-normal text-gray-600"> (tu empresa)</span>}
+                      </p>
+                      <p className="m-0 flex-shrink-0 text-base font-semibold text-gray-900 tabular-nums">{tco2(tonsOf(e))}</p>
                     </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className="m-0 text-base font-semibold text-gray-900 tabular-nums">{fmtNum(tons, 1)} t</p>
-                      <p className="m-0 text-xs text-gray-500">{fmtInt(entry.ordersCount)} {entry.ordersCount === 1 ? 'orden' : 'órdenes'}</p>
+                    <div className="mt-2 h-2 overflow-hidden rounded-sm bg-gray-200" aria-hidden="true">
+                      <div className={cx('ctv-fill', mine ? 'bg-brand-600' : 'bg-brand-900')} style={{ '--ctv-v': max ? (tonsOf(e) / max) * 100 : 0 } as React.CSSProperties} />
                     </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
-        </>
-      )}
+                    <p className="m-0 mt-2 flex justify-between gap-4 text-sm text-gray-600 tabular-nums">
+                      <span>{COMPANY_TYPE_LABEL[e.companyType] ?? e.companyType}</span>
+                      <span>{plural(e.ordersCount, 'orden', 'órdenes')}</span>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </Reveal>
+      </Card>
     </div>
   );
 };

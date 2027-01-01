@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .b2b-arc {
+    stroke-dasharray: 1;
+    animation: b2b-arc var(--ctv-t-draw) var(--ctv-ease-out) backwards;
+  }
+}
+
+@keyframes b2b-arc {
+  from { stroke-dashoffset: 1; }
+}

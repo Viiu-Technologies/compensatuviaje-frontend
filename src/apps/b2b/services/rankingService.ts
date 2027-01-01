@@ -22,8 +22,8 @@ export const getB2BRanking = async (
   period: RankingPeriod = 'all',
   limit = 20,
 ): Promise<RankingResponse> => {
-  const res = await api.get<RankingResponse>('/b2b/ranking', {
+  // El interceptor de api ya devuelve el cuerpo de la respuesta.
+  return api.get<unknown, RankingResponse>('/b2b/ranking', {
     params: { period, limit },
   });
-  return res.data;
 };
