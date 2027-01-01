@@ -54,6 +54,8 @@ export interface PanelShellProps {
   scenery?: (collapsed: boolean) => React.ReactNode;
   /** El contenido ocupa todo el alto y maneja su propio scroll. */
   fullBleed?: boolean;
+  /** El contenido llega a los bordes y pone sus propios márgenes; la página conserva su scroll. */
+  wide?: boolean;
   children: React.ReactNode;
 }
 
@@ -226,7 +228,7 @@ const SideNav: React.FC<{
 
 /** Marco de los paneles: lateral plegable, encabezado y, en celular, menú y barra inferior. */
 const PanelShell: React.FC<PanelShellProps> = (props) => {
-  const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, children, activeId, tone, traveler } = props;
+  const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, wide = false, children, activeId, tone, traveler } = props;
   const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
   const [menuOpen, setMenuOpen] = useState(false);
   const modal = useModalDialog({ open: menuOpen, onClose: () => setMenuOpen(false) });
@@ -320,7 +322,7 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
       >
         {condensed && <span ref={sentinelRef} className="pointer-events-none absolute top-[200px] h-px w-px" aria-hidden="true" />}
         <header className="ctv-panel-header sticky top-0 z-40 border-b border-gray-200 bg-white">
-          <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+          <div className={`mx-auto flex min-h-16 items-center gap-3 px-4 py-2 sm:px-6 lg:px-8 ${wide ? '' : 'max-w-6xl'}`}>
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
@@ -354,6 +356,8 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
 
         {fullBleed ? (
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        ) : wide ? (
+          children
         ) : (
           <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</div>
         )}

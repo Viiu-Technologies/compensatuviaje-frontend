@@ -1,26 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
-import Reveal from '../../../../shared/components/panel/Reveal';
-import { getBatchDetail, listBatches, type UploadBatch, type UploadBatchDetail } from '../../services/batchService';
+import Rolling from '../../../../shared/components/panel/Rolling';
+import { getBatchDetail, getFlightRoutes, listBatches, type FlightRoute, type UploadBatch, type UploadBatchDetail } from '../../services/batchService';
 import { getCompanyDashboard, type DashboardResponse } from '../../services/dashboardService';
 import { getEmissionDebt, getMyOrders, type B2BOrder, type EmissionDebt } from '../../services/ordersService';
 import { getProjects, type Project } from '../../services/projectsService';
 import { getTeamSummary, type TeamSummary } from '../../services/teamService';
-import { btn, Card, CardHeader, cx, ErrorState, fmtCLP, fmtDate, fmtInt, fmtNum, fmtPercent, Skeleton } from '../../ui';
+import { btn, Card, cx, ErrorState, fmtCLP, fmtDate, fmtInt, fmtNum, fmtPercent, Skeleton } from '../../ui';
 import { useViewHeader } from '../panelHeader';
-import MonthlyEmissions from '../summary/MonthlyEmissions';
+import RouteChart from '../summary/RouteChart';
 import { monthlyPoints, pendingItems } from '../summary/summaryData';
 import { useEmissionsReport } from '../summary/useEmissionsReport';
 import { EmptyScene, tab, tco2 } from '../viewKit';
 
 const MAX_DETAILS = 12;
+/** Los mismos márgenes que PanelShell: aquí el mapa llega al borde y el resto no. */
+const MARGINS = 'mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8';
 const percent = (n: number) => fmtPercent(n).replace(' ', '\u00a0');
-const onDark = {
-  primary: cx(btn.primary, '!bg-white !border-white !text-brand-900 hover:!bg-gray-100 focus-visible:!outline-white'),
-  secondary: cx(btn.secondary, '!bg-transparent !border-white/60 !text-white hover:!border-white hover:!bg-white/10 focus-visible:!outline-white'),
-};
-
 /** "Hace 3 días" o la fecha. */
 const relative = (iso: string) => {
   const d = new Date(iso);
@@ -41,18 +38,21 @@ interface SummaryData {
   orders: B2BOrder[] | null;
   projects: Project[];
   team: TeamSummary | null;
+  routes: FlightRoute[] | null;
+  batchesWithoutDetail: number;
 }
 
 const valueOf = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'fulfilled' ? r.value : null);
 
 const loadSummary = async (): Promise<SummaryData | null> => {
-  const [company, debt, batches, orders, projects, team] = await Promise.allSettled([
+  const [company, debt, batches, orders, projects, team, flown] = await Promise.allSettled([
     getCompanyDashboard(),
     getEmissionDebt(),
     listBatches(),
     getMyOrders(),
     getProjects(),
     getTeamSummary(),
+    getFlightRoutes(),
   ]);
   const dashboard = valueOf(company);
   if (!dashboard) return null;
@@ -66,6 +66,8 @@ const loadSummary = async (): Promise<SummaryData | null> => {
     orders: valueOf(orders)?.orders ?? null,
     projects: valueOf(projects) ?? [],
     team: valueOf(team),
+    routes: valueOf(flown)?.routes ?? null,
+    batchesWithoutDetail: valueOf(flown)?.batchesWithoutDetail ?? 0,
   };
 };
 
@@ -107,14 +109,14 @@ const DashboardPanelView: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true">
+      <div className={cx(MARGINS, 'flex flex-col gap-4')} aria-busy="true">
         <p className="sr-only" role="status">Cargando el resumen de tu empresa</p>
         <Skeleton className="h-80" />
         <Skeleton className="h-48" />
       </div>
     );
   }
-  if (!data) return <ErrorState title="No pudimos cargar el resumen de tu empresa" onRetry={load} />;
+  if (!data) return <div className={MARGINS}><ErrorState title="No pudimos cargar el resumen de tu empresa" onRetry={load} /></div>;
 
   const { company, debt, batches, details, projects, team } = data;
   const coverage = emitted > 0 ? Math.min(100, (compensated / emitted) * 100) : 0;
@@ -122,78 +124,69 @@ const DashboardPanelView: React.FC = () => {
   const usedBatches = (batches ?? []).filter((b) => b.status === 'done');
   const flights = usedBatches.reduce((sum, b) => sum + (b.metrics?.rowsSuccess ?? 0), 0);
   const points = monthlyPoints(details.flatMap((d) => d.metrics?.monthlySummaries ?? []));
-  const charted = points.reduce((sum, p) => sum + p.tons, 0);
-  const top = points.reduce<(typeof points)[number] | null>((best, p) => (!best || p.tons > best.tons ? p : best), null);
-  const biggest = [...usedBatches].sort((a, b) => (b.metrics?.totalTonsCO2e ?? 0) - (a.metrics?.totalTonsCO2e ?? 0)).slice(0, 4);
   const project = projects.find((p) => p.status === 'active' && !p.isSoldOut) ?? null;
   const activity = (company.timeline ?? []).slice(0, 5);
   const teamTrips = team?.totals.trips ?? 0;
 
   return (
-    <div className="flex flex-col gap-10 sm:gap-12">
-      <div ref={heroRef}>
-        {!debt ? (
-          <ErrorState title="No pudimos cargar la huella de tu empresa" onRetry={load} />
-        ) : emitted === 0 ? (
-          <EmptyScene
-            image="resumen-vacio"
-            title="Todavía no has subido vuelos"
-            text="Sube la planilla de vuelos de tu empresa. Con ella calculamos las emisiones de cada mes y cuánto falta por compensar."
-          >
-            <Link to={tab('manifiestos')} className={btn.primary}>Subir planilla</Link>
-            <Link to={tab('calculadora')} className={btn.secondary}>Calcular un vuelo</Link>
-          </EmptyScene>
-        ) : (
-          <section className="relative overflow-hidden rounded-xl bg-brand-900 text-white">
-            <img
-              src="/images/projects/ref-bosque-nativo.webp"
-              alt=""
-              width={960}
-              height={560}
-              fetchPriority="high"
-              className="h-28 w-full object-cover sm:absolute sm:inset-y-0 sm:right-0 sm:h-full sm:w-3/5"
-            />
-            <div className="absolute inset-y-0 right-0 hidden w-3/5 bg-linear-to-r from-brand-900 to-transparent sm:block" aria-hidden="true" />
-            <div className="relative p-5 sm:max-w-[34rem] sm:p-8 lg:py-10">
-              <h2 className="m-0 font-semibold leading-tight text-white tabular-nums">
-                {pending > 0 ? (
-                  <>
-                    <span className="block font-display text-4xl sm:text-5xl">{tco2(pending)}</span>
-                    <span className="mt-1 block text-xl">por compensar</span>
-                  </>
-                ) : (
-                  <span className="block text-2xl sm:text-3xl">Toda la huella registrada está compensada</span>
-                )}
-              </h2>
-              <div
-                className="mt-6 h-3 overflow-hidden rounded-sm bg-white/20"
-                role="progressbar"
-                aria-valuenow={Math.round(coverage)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Parte de la huella compensada"
-              >
-                <div className="ctv-fill bg-brand-400" style={{ '--ctv-v': coverage } as React.CSSProperties} />
-              </div>
-              <p className="m-0 mt-3 text-base text-white tabular-nums">
-                {tco2(compensated)} compensadas de {tco2(emitted)} ({percent(coverage)})
-                {flights > 0 && `, en ${fmtInt(flights)} ${flights === 1 ? 'vuelo' : 'vuelos'}`}.
-              </p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                {order ? (
-                  <Link to={tab('ordenes')} className={onDark.primary}>Ver orden por transferir</Link>
-                ) : pending > 0 ? (
-                  <Link to={tab('proyectos')} className={onDark.primary}>Compensar la huella</Link>
-                ) : (
-                  <Link to={tab('certificados')} className={onDark.primary}>Ver certificados</Link>
-                )}
-                <Link to={tab('manifiestos')} className={onDark.secondary}>Subir vuelos</Link>
-              </div>
+    <>
+      {!debt || emitted === 0 ? (
+        <div className={cx(MARGINS, '!pb-0')}>
+          {!debt ? (
+            <ErrorState title="No pudimos cargar la huella de tu empresa" onRetry={load} />
+          ) : (
+            <EmptyScene
+              image="resumen-vacio"
+              title="Todavía no has subido vuelos"
+              text="Sube la planilla de vuelos de tu empresa. Con ella calculamos las emisiones de cada mes y cuánto falta por compensar."
+            >
+              <Link to={tab('manifiestos')} className={btn.primary}>Subir planilla</Link>
+              <Link to={tab('calculadora')} className={btn.secondary}>Calcular un vuelo</Link>
+            </EmptyScene>
+          )}
+        </div>
+      ) : (
+        <RouteChart routes={data.routes} batchesWithoutDetail={data.batchesWithoutDetail} batchMonths={points} onRetry={load}>
+          <div ref={heroRef}>
+            <h2 className="leading-tight tabular-nums">
+              {pending > 0 ? (
+                <>
+                  <span className="block font-display text-5xl"><Rolling value={fmtNum(pending, 1)} /></span>
+                  <span className="mt-1 block text-xl">tCO₂e por compensar</span>
+                </>
+              ) : (
+                <span className="block text-2xl">Toda la huella registrada está compensada</span>
+              )}
+            </h2>
+            <div
+              className="mt-5 h-3 overflow-hidden rounded-sm border border-[#9a6a1c] bg-[#e3ad58]"
+              role="progressbar"
+              aria-valuenow={Math.round(coverage)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Parte de la huella compensada"
+            >
+              <div className="ctv-fill bg-[#2b8437]" style={{ '--ctv-v': coverage } as React.CSSProperties} />
             </div>
-          </section>
-        )}
-      </div>
+            <p className="!mt-3 text-base text-gray-700 tabular-nums">
+              {tco2(compensated)} compensadas de {tco2(emitted)} ({percent(coverage)})
+              {flights > 0 && `, en ${fmtInt(flights)} ${flights === 1 ? 'vuelo' : 'vuelos'}`}.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {order ? (
+                <Link to={tab('ordenes')} className={btn.primary}>Ver orden por transferir</Link>
+              ) : pending > 0 ? (
+                <Link to={tab('proyectos')} className={btn.primary}>Compensar la huella</Link>
+              ) : (
+                <Link to={tab('certificados')} className={btn.primary}>Ver certificados</Link>
+              )}
+              <Link to={tab('manifiestos')} className={btn.secondary}>Subir vuelos</Link>
+            </div>
+          </div>
+        </RouteChart>
+      )}
 
+      <div className={cx(MARGINS, 'flex flex-col gap-10 sm:gap-12')}>
       <section aria-labelledby="b2b-falta" className="grid gap-5 lg:grid-cols-[16rem_1fr] lg:gap-10">
         <div>
           <h2 id="b2b-falta" className="m-0 text-xl font-semibold leading-snug text-gray-900">
@@ -245,49 +238,11 @@ const DashboardPanelView: React.FC = () => {
         )}
       </section>
 
-      {points.length > 0 && top && (
-        <Reveal as="section">
-          <h2 className="m-0 text-xl font-semibold leading-snug text-gray-900">De dónde viene la huella</h2>
-          <p className="m-0 mt-1 text-base text-gray-600 tabular-nums">
-            {points.length > 1
-              ? `El mes con más emisiones fue ${top.name}: ${tco2(top.tons)}, el ${percent((top.tons / charted) * 100)} del total de estos meses.`
-              : `Todos los vuelos son de ${top.name}.`}
-          </p>
-          <div className="mt-5 grid gap-4 lg:grid-cols-12">
-            <Card className="p-5 sm:p-6 lg:col-span-7">
-              <CardHeader
-                title="Emisiones por mes"
-                subtitle={usedBatches.length > details.length ? `En tCO₂e, con ${fmtInt(details.length)} de tus ${fmtInt(usedBatches.length)} planillas` : 'En tCO₂e'}
-              />
-              <MonthlyEmissions points={points} />
-            </Card>
-            <div className="lg:col-span-5 lg:px-4 lg:py-6">
-              <h3 className="m-0 text-base font-semibold text-gray-900">Planillas que más suman</h3>
-              <ul className="m-0 mt-4 flex list-none flex-col gap-5 p-0">
-                {biggest.map((b) => {
-                  const tons = b.metrics?.totalTonsCO2e ?? 0;
-                  return (
-                    <li key={b.id}>
-                      <div className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className="min-w-0 truncate text-gray-700" title={b.filename}>{b.filename}</span>
-                        <span className="flex-shrink-0 font-semibold text-gray-900 tabular-nums">{tco2(tons)}</span>
-                      </div>
-                      <div className="mt-2 h-2 overflow-hidden rounded-sm bg-gray-200" aria-hidden="true">
-                        <div className="ctv-fill bg-brand-900" style={{ '--ctv-v': (tons / (biggest[0].metrics?.totalTonsCO2e || 1)) * 100 } as React.CSSProperties} />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {teamTrips > 0 && team && (
-                <p className="m-0 mt-6 border-t border-gray-200 pt-4 text-sm text-gray-600 tabular-nums">
-                  Aparte de este total, tu equipo registró {fmtInt(teamTrips)} {teamTrips === 1 ? 'viaje' : 'viajes'} en los últimos 30 días: {tco2(team.totals.co2Tons)}.{' '}
-                  <Link to={tab('equipo')} className="font-semibold text-brand-700 underline underline-offset-4">Ver equipo</Link>
-                </p>
-              )}
-            </div>
-          </div>
-        </Reveal>
+      {teamTrips > 0 && team && (
+        <p className="m-0 border-y border-gray-200 py-4 text-base text-gray-700 tabular-nums">
+          Aparte de este total, tu equipo registró {fmtInt(teamTrips)} {teamTrips === 1 ? 'viaje' : 'viajes'} en los últimos 30 días: {tco2(team.totals.co2Tons)}.{' '}
+          <Link to={tab('equipo')} className="font-semibold text-brand-700 underline underline-offset-4">Ver equipo</Link>
+        </p>
       )}
 
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
@@ -343,7 +298,8 @@ const DashboardPanelView: React.FC = () => {
           )}
         </section>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 

@@ -99,10 +99,50 @@ export function mixView(a: View, b: View, t: number): View {
   };
 }
 
-/** Repeticiones del mundo que asoman en el encuadre (0 es la principal). */
+/** Eurasia y África cruzan la línea de fecha: en land.generated.ts empiezan en -8990. */
+const LAND_OVERHANG = 8990;
+
+/** Repeticiones de la tierra que asoman en el encuadre (0 es la principal). */
 export function worldCopies(view: View, width: number): number[] {
   const half = width / 2 / view.k;
   const first = Math.floor((view.x - half) / WORLD);
-  const last = Math.floor((view.x + half) / WORLD);
+  const last = Math.floor((view.x + half + LAND_OVERHANG) / WORLD);
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+
+const EARTH_KM = 40_075;
+const SCALES_KM = [50, 100, 200, 500, 1000, 2000, 5000];
+
+export interface GridLine {
+  /** Posición en pantalla, en píxeles. */
+  at: number;
+  label: string;
+}
+
+const degreeLabel = (value: number, positive: string, negative: string) =>
+  `${Math.abs(value)}°${value === 0 ? '' : ` ${value > 0 ? positive : negative}`}`;
+
+/** Cuadrícula y escala de una carta para el encuadre dado. */
+export function chartGrid(view: View, width: number, height: number) {
+  const degreePx = (WORLD / 360) * view.k;
+  const step = [2, 5, 10, 20, 30].find((s) => s * degreePx >= 90) ?? 30;
+  const x = (px: number) => (px - width / 2) / view.k + view.x;
+  const lonAt = (px: number) => (x(px) / WORLD) * 360 - 180;
+
+  const meridians: GridLine[] = [];
+  for (let lon = Math.ceil(lonAt(0) / step) * step; lon <= lonAt(width); lon += step) {
+    const real = ((((lon + 180) % 360) + 360) % 360) - 180;
+    meridians.push({ at: Math.round((project(0, lon)[0] - view.x) * view.k + width / 2), label: degreeLabel(real, 'E', 'O') });
+  }
+  const parallels: GridLine[] = [];
+  for (let lat = -80; lat <= 80; lat += step) {
+    const at = Math.round((project(lat, 0)[1] - view.y) * view.k + height / 2);
+    if (at > 24 && at < height - 4) parallels.push({ at, label: degreeLabel(lat, 'N', 'S') });
+  }
+
+  // En Mercator la escala depende de la latitud: se mide en el centro del mapa.
+  const lat = 2 * Math.atan(Math.exp(((WORLD / 2 - view.y) * 2 * Math.PI) / WORLD)) - Math.PI / 2;
+  const pxPerKm = (WORLD * view.k) / (EARTH_KM * Math.cos(lat));
+  const km = [...SCALES_KM].reverse().find((s) => s * pxPerKm <= 140) ?? SCALES_KM[0];
+  return { meridians, parallels, scale: { km, px: Math.round(km * pxPerKm) } };
 }

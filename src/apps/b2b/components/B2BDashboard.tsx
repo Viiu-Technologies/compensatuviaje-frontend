@@ -149,6 +149,9 @@ const B2BDashboard: React.FC = () => {
   return (
     <ViewHeaderContext.Provider value={setHeader}>
       <PanelShell
+        tone="paper"
+        traveler={<FaPlane />}
+        wide={activeTab === 'panel'}
         groups={groups}
         footerItems={[SETTINGS]}
         activeId={activeTab}

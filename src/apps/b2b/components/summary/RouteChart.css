@@ -1,0 +1,82 @@
+/* Carta de la empresa: el margen con las cifras a un lado y el mapa hasta el borde. */
+.carta { display: flex; flex-direction: column; border-bottom: 1px solid var(--ctv-brand-deep); }
+.carta h2 { margin: 0; font-weight: 600; color: var(--ctv-brand-deep); text-wrap: balance; }
+.carta p { margin: 0; }
+.carta-margen { display: flex; flex-direction: column; gap: 2rem; padding: 1.5rem 1rem; }
+.carta-mapa { display: flex; flex-direction: column; min-width: 0; border-top: 1px solid var(--ctv-brand-deep); }
+.carta-lienzo { height: 24rem; border-block: 1px solid var(--ctv-brand-deep); }
+
+@media (min-width: 640px) { .carta-margen { padding-inline: 1.5rem; } }
+@media (min-width: 1024px) {
+  .carta {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    min-height: clamp(33rem, 100dvh - 4rem - var(--ctv-demo-h, 0px), 58rem);
+  }
+  .carta-margen { padding: 2rem; }
+  .carta-mapa { border-top: 0; border-left: 1px solid var(--ctv-brand-deep); }
+  .carta-lienzo { flex: 1 0 15rem; height: auto; }
+}
+
+.carta-tramos h2 { padding-bottom: 0.5rem; border-bottom: 1px solid var(--ctv-brand-deep); font-size: 1.125rem; }
+.carta-tramos ol { margin: 0; padding: 0; list-style: none; }
+.carta-tramos li + li { border-top: 1px solid var(--ctv-rule); }
+.carta-tramos li button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--ctv-ink);
+  cursor: pointer;
+}
+.carta-tramos li button:hover { background: rgba(7, 61, 61, 0.05); }
+.carta-tramos li button[aria-pressed='true'] { background: #efe7d5; box-shadow: inset 0 0 0 1px var(--ctv-brand-deep); }
+.carta-tramos li strong { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* La misma línea del mapa: la lista es también su leyenda. */
+.carta-trazo { display: grid; align-items: center; flex-shrink: 0; width: 2rem; height: 1rem; padding-left: 0.5rem; }
+.carta-trazo > span { border-radius: 99px; background: var(--ctv-brand-deep); }
+
+.carta-titulo { padding: 1.25rem 1rem; }
+.carta-titulo h2 { font-size: 1.25rem; line-height: 1.25; }
+.carta-titulo p,
+.carta-meses p { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--ctv-ink-soft); font-variant-numeric: tabular-nums; }
+.carta-aviso { display: grid; flex: 1; place-items: center; min-height: 14rem; padding: 2rem; background: #dbe7e3; text-align: center; }
+.carta-aviso p { max-width: 42ch; }
+.carta-nota { padding: 0.6rem 1rem; font-size: 0.875rem; color: var(--ctv-ink-soft); }
+
+.carta-meses { display: grid; gap: 1rem; padding: 1.25rem 1rem; }
+.carta-meses h2 { font-size: 1.125rem; line-height: 1.25; }
+.carta-meses ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.carta-meses li > * {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ctv-ink);
+}
+.carta-meses li button { cursor: pointer; }
+.carta-meses li button:hover { background: rgba(7, 61, 61, 0.05); }
+.carta-meses li button[aria-pressed='true'] { background: #efe7d5; font-weight: 600; box-shadow: inset 0 0 0 1px var(--ctv-brand-deep); }
+.carta-zona { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 6.25rem; border-bottom: 1px solid var(--ctv-brand-deep); }
+.carta-cifra { font-weight: 600; font-variant-numeric: tabular-nums; }
+.carta-barra { width: min(70%, 2.75rem); height: calc(var(--alto) * 4.75rem); background: var(--ctv-brand-deep); }
+@media (min-width: 640px) {
+  .carta-titulo, .carta-meses { padding-inline: 1.5rem; }
+  .carta-meses { grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; align-items: end; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .carta-barra { transform-origin: 50% 100%; animation: carta-crece 700ms var(--ctv-ease-out) calc(var(--i) * 45ms) backwards; }
+  @keyframes carta-crece { from { transform: scaleY(0); } }
+}
