@@ -16,7 +16,7 @@ export const NextAchievement: React.FC<{ achievement: NextAchievementItem }> = (
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex items-center gap-4 sm:gap-6">
-        <div className="w-16 h-16 flex-shrink-0" aria-hidden="true">
+        <div className="size-20 flex-shrink-0 sm:size-28" aria-hidden="true">
           <Art className="w-full h-full" />
         </div>
         <div className="flex-1 min-w-0">

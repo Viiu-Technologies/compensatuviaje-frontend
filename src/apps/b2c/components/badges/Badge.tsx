@@ -8,8 +8,8 @@ interface BadgeProps {
 }
 
 export function Badge({ SvgComponent, title, isUnlocked, size }: BadgeProps) {
-  const dimension = size === 'sm' ? 'w-10 h-10' : 'w-24 h-24';
-  const lockedClasses = 'grayscale opacity-40';
+  const dimension = size === 'sm' ? 'w-10 h-10' : 'w-36 h-36';
+  const lockedClasses = 'grayscale opacity-70';
   const unlockedClasses = '';
 
   return (

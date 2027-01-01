@@ -2,10 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { formatCLP, formatCLPPerTon } from '../../../utils/currency';
 import { calculateTonsFromUnits, calculateUnitsFromKg } from '../../../utils/carbon';
-import { useModalDialog } from '../../../shared/components/ui/useModalDialog';
 import {
-  FaGlobeAmericas, FaLeaf, FaTimes, FaMapMarkerAlt, FaCertificate, FaSpinner, FaShieldAlt,
-  FaExternalLinkAlt, FaExclamationTriangle,
+  FaGlobeAmericas, FaCertificate, FaSpinner, FaShieldAlt, FaExternalLinkAlt, FaExclamationTriangle,
 } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
 import { SandboxHelp, useIsSandbox } from '../components/SandboxHelp';
@@ -13,18 +11,10 @@ import ForestPassage from '../components/ForestPassage';
 import b2cApi, { createPaymentTransaction, type B2CProject } from '../services/b2cApi';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import {
-  Badge, Card, EmptyState, ErrorState, Progress, Skeleton, btn, cx, fmtInt, fmtNum, projectTypeLabel, unitFor
+  Badge, Card, Dialog, EmptyState, ErrorState, Progress, Skeleton, btn, cx, fmtInt, fmtNum, projectTypeLabel, unitFor,
 } from '../ui';
 
-/**
- * Proyectos disponibles y pago de la compensación (Webpay).
- *
- * La lógica de pago, de stock y de aceptación de términos no cambió. Antes:
- * los filtros decían "Proyecto, Proyecto…" porque no reconocían los tipos
- * reales; la barra "Progreso mensual" usaba un porcentaje distinto al de su
- * propio texto (vendidas / aprobadas); y cada tarjeta mostraba un emoji en
- * vez de la foto del proyecto.
- */
+/** Proyectos disponibles y pago de la compensación (Webpay). */
 
 /** Porcentaje del cupo del mes ya vendido, calculado con los mismos números que se muestran. */
 const monthlySoldPct = (p: B2CProject) => {
@@ -87,13 +77,6 @@ const B2CProjectsPage: React.FC = () => {
     };
     fetchProjects();
   }, [reloadKey]);
-
-  // <dialog> nativo: Esc, clic fuera, foco atrapado y foco de vuelta al origen los pone el navegador.
-  const projectModal = useModalDialog({
-    open: selectedProject !== null,
-    onClose: () => setSelectedProject(null),
-    busy: payingProjectId !== null,
-  });
 
   /** Total en CLP de compensar la huella del usuario con un proyecto. */
   const getProjectTotalCLP = (project: B2CProject): number | null => {
@@ -177,8 +160,9 @@ const B2CProjectsPage: React.FC = () => {
 
   if (loading) {
     return layout(
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
-        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-96" />)}
+      <div className="space-y-3" aria-busy="true">
+        <p className="sr-only">Cargando proyectos</p>
+        {[0, 1].map((i) => <Skeleton key={i} className="h-40" />)}
       </div>,
     );
   }
@@ -187,9 +171,16 @@ const B2CProjectsPage: React.FC = () => {
     return layout(<ErrorState title="No pudimos cargar los proyectos" text={loadError} onRetry={() => setReloadKey((k) => k + 1)} />);
   }
 
+  const openProject = (project: B2CProject) => {
+    setSelectedProject(project);
+    setAcceptedTerms(false);
+    setError(null);
+  };
+  const place = (p: B2CProject) => [p.region, p.country].filter(Boolean).join(', ');
+
   return layout(
     <div className="space-y-6">
-      {hasCalculation && (
+      {hasCalculation ? (
         <div>
           <h2 className="m-0 text-2xl font-semibold leading-tight text-gray-900 tabular-nums">
             {tripCount > 1 ? `Tus ${tripCount} viajes suman` : 'Tu huella es de'}{' '}
@@ -197,10 +188,14 @@ const B2CProjectsPage: React.FC = () => {
           </h2>
           <p className="m-0 mt-1.5 text-base text-gray-600">Elige un proyecto: el precio se calcula según tu huella.</p>
         </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 text-base text-gray-600">Calcula tu huella para ver cuánto pagarías en cada proyecto.</p>
+          <Link to="/b2c/calculator" className={btn.secondary}>Calcular mi huella</Link>
+        </div>
       )}
-      {hasCalculation && isSandbox && <SandboxHelp />}
 
-      {error && (
+      {error && !selectedProject && (
         <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>
       )}
 
@@ -208,24 +203,24 @@ const B2CProjectsPage: React.FC = () => {
         <h2 className="m-0 text-base font-semibold text-gray-900">
           {filteredProjects.length === 1 ? '1 proyecto disponible' : `${filteredProjects.length} proyectos disponibles`}
         </h2>
-      {filters.length > 2 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo de proyecto">
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              aria-pressed={filter === f.id}
-              className={cx(
-                'min-h-11 sm:min-h-9 rounded-lg border px-3.5 text-sm font-medium cursor-pointer',
-                filter === f.id ? 'bg-brand-900 border-brand-900 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100',
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      )}
+        {filters.length > 2 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo de proyecto">
+            {filters.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+                className={cx(
+                  'min-h-11 sm:min-h-9 rounded-lg border px-3.5 text-sm font-medium cursor-pointer',
+                  filter === f.id ? 'bg-brand-900 border-brand-900 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {filteredProjects.length === 0 ? (
@@ -237,7 +232,7 @@ const B2CProjectsPage: React.FC = () => {
           />
         </Card>
       ) : (
-        <ul className="ctv-projects-grid list-none m-0 p-0 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr gap-4">
+        <ul className="ctv-projects-grid list-none m-0 p-0 grid grid-cols-1 gap-3">
           {filteredProjects.map((project, index) => {
             const soldOut = project.isSoldOut;
             const photo = project.photos?.[0]?.thumbnailUrl || project.photos?.[0]?.url || null;
@@ -247,92 +242,68 @@ const B2CProjectsPage: React.FC = () => {
             return (
               <li
                 key={`${filter}-${project.id}`}
-                className="flex"
+                className="relative flex flex-col md:flex-row overflow-hidden rounded-xl border border-gray-200 bg-white hover:border-brand-900"
                 style={SUPPORTS_SIBLING_INDEX ? undefined : ({ '--sibling-index': index + 1 } as React.CSSProperties)}
               >
-              <button
-                type="button"
-                onClick={() => { setSelectedProject(project); setAcceptedTerms(false); }}
-                className={cx(
-                  'w-full text-left bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col cursor-pointer p-0 hover:border-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900',
-                  soldOut && 'opacity-70',
-                )}
-              >
-                <div className="h-40 bg-gray-100 relative">
-                  {photo ? (
-                    <img src={photo} alt="" className="w-full h-full object-cover" loading="lazy" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-300">
-                      <FaLeaf className="text-4xl" aria-hidden="true" />
+                {photo && <img src={photo} alt="" className="h-36 w-full object-cover md:h-auto md:w-44" loading="lazy" />}
+
+                <div className="flex-1 min-w-0 p-5">
+                  <h3 className="m-0 text-base font-semibold leading-snug text-gray-900">{project.name}</h3>
+                  <p className="m-0 mt-1 text-sm text-gray-500">
+                    {[projectTypeLabel(project.projectType), place(project), project.partner?.name].filter(Boolean).join(' · ')}
+                  </p>
+                  {(soldOut || project.veritasAI?.level) && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {soldOut && <Badge tone="warning">Agotado este mes</Badge>}
+                      {project.veritasAI?.level && (
+                        <Badge tone="success" icon={FaShieldAlt}>
+                          Veritas AI{project.veritasAI.finalScore !== null ? ` · ${project.veritasAI.finalScore}` : ''}
+                        </Badge>
+                      )}
                     </div>
                   )}
-                  <span className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                    <Badge tone="neutral" className="bg-white">{projectTypeLabel(project.projectType)}</Badge>
-                    {project.veritasAI?.level && (
-                      <Badge tone="success" icon={FaShieldAlt} className="bg-white">
-                        Veritas AI{project.veritasAI.finalScore !== null ? ` · ${project.veritasAI.finalScore}` : ''}
-                      </Badge>
-                    )}
-                  </span>
-                  {soldOut && (
-                    <span className="absolute top-3 right-3"><Badge tone="neutral" className="bg-white">Agotado este mes</Badge></span>
-                  )}
+                  {project.description && <p className="m-0 mt-2 line-clamp-2 text-sm text-gray-600">{project.description}</p>}
+                  <p className="m-0 mt-3 text-sm text-gray-700">
+                    {fmtInt(project.availableUnits)} {unitFor(project.availableUnits, unitName(project))} disponibles este mes
+                    {project.carbon_capture_per_unit && project.availableUnits > 0
+                      ? ` (${fmtNum(calculateTonsFromUnits(project.availableUnits, project.carbon_capture_per_unit), 2)} t CO₂e)`
+                      : ''}
+                  </p>
+                  <Progress value={monthlySoldPct(project)} label="Cupo del mes vendido" className="mt-2 max-w-xs" />
+                  <p className="m-0 mt-1.5 text-xs text-gray-500">
+                    {fmtInt(sold)} de {fmtInt(approved)} {unitFor(approved, unitName(project))} del cupo mensual ya compensados
+                  </p>
                 </div>
 
-                <div className="p-5 flex flex-col flex-1">
-                  <h3 className="text-base font-semibold text-gray-900 m-0 leading-snug">{project.name}</h3>
-                  <div className="mt-1 text-sm text-gray-500 flex items-center gap-1.5">
-                    <FaMapMarkerAlt className="text-xs flex-shrink-0" aria-hidden="true" />
-                    {[project.region, project.country].filter(Boolean).join(', ')}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 p-5 md:w-60 md:flex-col md:items-end md:justify-center md:border-t-0 md:border-l">
+                  <div className="md:text-right">
+                    <div className="text-sm text-gray-500">{total ? 'Total a pagar' : 'Precio'}</div>
+                    <div className={cx('font-display font-semibold text-gray-900 tabular-nums', total ? 'text-2xl' : 'text-base')}>
+                      {total ? formatCLP(total) : formatCLPPerTon(project.pricePerTonCLP)}
+                    </div>
+                    {total ? <div className="text-xs text-gray-500">{formatCLPPerTon(project.pricePerTonCLP)}</div> : null}
                   </div>
-                  {project.partner?.name && <div className="mt-0.5 text-sm text-gray-500">{project.partner.name}</div>}
-
-                  <dl className="mt-4 space-y-1.5 text-sm m-0">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-500">Precio</dt>
-                      <dd className="m-0 font-semibold text-gray-900">{formatCLPPerTon(project.pricePerTonCLP)}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-500">Disponible este mes</dt>
-                      <dd className="m-0 font-semibold text-gray-900 text-right">
-                        {fmtInt(project.availableUnits)} {unitFor(project.availableUnits, unitName(project))}
-                        {project.carbon_capture_per_unit && project.availableUnits > 0 ? (
-                          <span className="block text-xs font-normal text-gray-500">
-                            {fmtNum(calculateTonsFromUnits(project.availableUnits, project.carbon_capture_per_unit), 2)} t CO₂e
-                          </span>
-                        ) : null}
-                      </dd>
-                    </div>
-                    {total ? (
-                      <div className="flex justify-between gap-3 pt-2 border-t border-gray-100">
-                        <dt className="text-brand-800 font-medium">Tu compensación</dt>
-                        <dd className="m-0 font-bold text-brand-800">{formatCLP(total)}</dd>
-                      </div>
-                    ) : null}
-                  </dl>
-
-                  <div className="mt-auto pt-4">
-                    <Progress value={monthlySoldPct(project)} label="Cupo del mes vendido" />
-                    <div className="mt-1.5 text-xs text-gray-500">
-                      {fmtInt(sold)} de {fmtInt(approved)} {unitFor(approved, unitName(project))} del cupo mensual ya compensados
-                    </div>
-                    <span className="mt-4 block text-sm font-semibold text-brand-700 underline underline-offset-4">
-                      {soldOut ? 'Ver detalle' : hasCalculation ? 'Elegir este proyecto' : 'Ver proyecto'}
-                    </span>
-                  </div>
+                  {/* after:inset-0 deja toda la fila como área de clic. */}
+                  <button
+                    type="button"
+                    className={cx(soldOut || !hasCalculation ? btn.secondary : btn.primary, 'after:absolute after:inset-0')}
+                    onClick={() => openProject(project)}
+                  >
+                    {soldOut ? 'Ver detalle' : hasCalculation ? 'Elegir este proyecto' : 'Ver proyecto'}
+                    <span className="sr-only">: {project.name}</span>
+                  </button>
                 </div>
-              </button>
               </li>
             );
           })}
         </ul>
       )}
 
-      {/* m-auto: el preflight de Tailwind pone margin 0 y el <dialog> dejaría de centrarse. */}
-      <dialog
-        {...projectModal}
-        aria-label={selectedProject?.name}
-        className="m-auto p-0 bg-white rounded-xl w-[calc(100%-2rem)] max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain backdrop:bg-black/50 backdrop:overflow-hidden backdrop:overscroll-contain"
+      <Dialog
+        open={selectedProject !== null}
+        title={selectedProject?.name ?? ''}
+        onClose={() => setSelectedProject(null)}
+        busy={payingProjectId !== null}
       >
       {selectedProject && (() => {
         const p = selectedProject;
@@ -351,11 +322,10 @@ const B2CProjectsPage: React.FC = () => {
         const availableStock = p.monthlyStockRemaining ?? 0;
         const hasInsufficientStock = neededUnits !== null && neededUnits > availableStock;
         // Webpay no acepta menos de $50 (el backend responde AMOUNT_BELOW_MINIMUM).
-        // Antes se llegaba a ese error después de pulsar "Pagar"; ahora se avisa
-        // antes y se ofrece juntar el viaje con otros.
         const totalForMin = hasCalculation ? getProjectTotalCLP(p) : null;
         const belowMinimum = totalForMin !== null && totalForMin < WEBPAY_MIN_CLP;
         const isCtaDisabled = soldOut || hasInsufficientStock || belowMinimum || payingProjectId !== null || (hasCalculation && !acceptedTerms);
+        const canPay = hasCalculation && !soldOut && !hasInsufficientStock && !belowMinimum;
 
         // Co-beneficios: arreglo de textos u objeto { clave: true }
         const raw = p.coBenefits;
@@ -367,165 +337,150 @@ const B2CProjectsPage: React.FC = () => {
 
         const total = hasCalculation ? getProjectTotalCLP(p) : null;
         const tons = tonsParam ? parseFloat(tonsParam) : (emissionsKg ?? 0) / 1000;
+        const row = 'flex justify-between gap-3';
 
         return (
-          <>
-              <div className="relative h-48 bg-gray-100">
-                {heroPhoto ? (
-                  <img src={heroPhoto} alt="" className="w-full h-full object-cover" />
+          <div className="flex flex-col gap-4 pb-3">
+            <p className="m-0 text-sm text-gray-500">
+              {[projectTypeLabel(p.projectType), place(p), p.partner?.name].filter(Boolean).join(' · ')}
+            </p>
+
+            <dl className="m-0 space-y-1.5 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm tabular-nums">
+              {total ? (
+                <div className={row}>
+                  <dt className="text-gray-600">Compensas</dt>
+                  <dd className="m-0 font-medium text-gray-900">{fmtNum(tons, 3)} t CO₂e</dd>
+                </div>
+              ) : null}
+              {neededUnits !== null && p.impact_unit && (
+                <div className={row}>
+                  <dt className="text-gray-600">Tu aporte</dt>
+                  <dd className="m-0 font-medium text-gray-900">{fmtInt(neededUnits)} {unitFor(neededUnits, p.impact_unit)}</dd>
+                </div>
+              )}
+              <div className={row}>
+                <dt className="text-gray-600">Precio</dt>
+                <dd className="m-0 font-medium text-gray-900">{formatCLPPerTon(p.pricePerTonCLP)}</dd>
+              </div>
+              {total ? (
+                <div className={cx(row, 'items-baseline border-t border-gray-200 pt-2')}>
+                  <dt className="font-semibold text-gray-900">Total a pagar</dt>
+                  <dd className="m-0 font-display text-2xl font-semibold text-gray-900">{formatCLP(total)}</dd>
+                </div>
+              ) : null}
+            </dl>
+
+            {hasInsufficientStock && neededUnits !== null && (
+              <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+                <FaExclamationTriangle className="mt-0.5 flex-shrink-0" aria-hidden="true" />
+                <p className="m-0">
+                  <b>Stock insuficiente.</b> Tu huella necesita {fmtInt(neededUnits)} {unitFor(neededUnits, unitName(p))} y este proyecto tiene{' '}
+                  {fmtInt(availableStock)} disponibles este mes.
+                </p>
+              </div>
+            )}
+
+            {belowMinimum && !soldOut && !hasInsufficientStock && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+                <b>El monto es menor al mínimo de Webpay ({formatCLP(WEBPAY_MIN_CLP)}).</b> Junta este viaje con otros
+                pendientes y compénsalos en un solo pago.{' '}
+                <Link to="/b2c/flights" className="font-semibold text-amber-900 underline">Elegir viajes</Link>
+              </div>
+            )}
+
+            {canPay && isSandbox && <SandboxHelp />}
+
+            {canPay && (
+              <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer leading-relaxed">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-1 size-5 flex-shrink-0 accent-brand-700"
+                />
+                <span>
+                  Acepto los{' '}
+                  <Link to="/terminos" target="_blank" className="text-brand-700 underline">Términos y Condiciones</Link>{' '}
+                  y entiendo que, al confirmarse el pago, la compensación se asigna de inmediato y{' '}
+                  <Link to="/reembolsos" target="_blank" className="text-brand-700 underline">no aplica el derecho de retracto</Link>.
+                </span>
+              </label>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                className={cx(btn.primary, 'w-full')}
+                disabled={isCtaDisabled}
+                onClick={() => {
+                  if (isCtaDisabled) return;
+                  if (hasCalculation) handlePayProject(p);
+                  else { setSelectedProject(null); window.location.href = '/b2c/calculator'; }
+                }}
+              >
+                {payingProjectId === p.id ? (
+                  <><FaSpinner className="animate-spin" aria-hidden="true" /> Procesando pago…</>
+                ) : soldOut ? (
+                  'Agotado este mes'
+                ) : hasInsufficientStock ? (
+                  'Stock insuficiente este mes'
+                ) : belowMinimum ? (
+                  `Mínimo de pago: ${formatCLP(WEBPAY_MIN_CLP)}`
+                ) : hasCalculation ? (
+                  'Pagar con Webpay'
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-300"><FaLeaf className="text-5xl" aria-hidden="true" /></div>
+                  'Calcular mi huella'
                 )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedProject(null)}
-                  className="absolute top-3 right-3 w-11 h-11 rounded-lg bg-white text-gray-700 flex items-center justify-center border-0 cursor-pointer"
-                  aria-label="Cerrar"
-                >
-                  <FaTimes aria-hidden="true" />
-                </button>
-              </div>
+              </button>
+              {canPay && !acceptedTerms && (
+                <p className="m-0 text-center text-xs text-gray-500">Marca la casilla de términos para pagar.</p>
+              )}
+              {error && (
+                <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>
+              )}
+            </div>
 
-              <div className="p-6 space-y-5">
-                <div>
-                  <div className="flex flex-wrap gap-2 mb-2">
-                    <Badge tone="neutral">{projectTypeLabel(p.projectType)}</Badge>
-                    {soldOut && <Badge tone="neutral">Agotado este mes</Badge>}
-                  </div>
-                  <h2 className="text-xl font-semibold text-gray-900 m-0 leading-snug">{p.name}</h2>
-                  <div className="mt-1 text-sm text-gray-500">
-                    {[p.region, p.country].filter(Boolean).join(', ')}
-                    {p.partner?.name && ` · ${p.partner.name}`}
-                  </div>
-                </div>
-
-                {(veritasLabel || p.certification) && (
-                  <div className="flex flex-wrap items-center gap-3 border-y border-gray-200 py-3">
-                    <FaShieldAlt className="text-brand-700 flex-shrink-0" aria-hidden="true" />
-                    <div className="text-sm">
-                      {veritasLabel ? (
-                        <>
-                          <span className="text-gray-500">Evaluado por Veritas AI · </span>
-                          <span className="font-semibold text-gray-900">{veritasLabel}</span>
-                        </>
-                      ) : (
-                        <span className="font-semibold text-gray-900">{p.certification}</span>
-                      )}
-                    </div>
-                    {veritasLabel && p.certification && (
-                      <span className="ml-auto text-xs text-gray-500 flex items-center gap-1">
-                        <FaCertificate aria-hidden="true" /> {p.certification}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {p.description && <p className="text-sm text-gray-600 leading-relaxed m-0">{p.description}</p>}
-
-                {coBenefits.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {coBenefits.map((c) => <Badge key={c} tone="success">{c}</Badge>)}
-                  </div>
-                )}
-
-                <div>
-                  <div className="flex justify-between text-sm mb-2">
-                    <span className="font-medium text-gray-700">Cupo del mes</span>
-                    <span className="text-gray-600">{fmtInt(sold)} de {fmtInt(approved)} {unitFor(approved, unitName(p))} compensados</span>
-                  </div>
-                  <Progress value={monthlySoldPct(p)} label="Cupo del mes vendido" />
-                  <div className="mt-2 text-xs text-gray-500">Precio: {formatCLPPerTon(p.pricePerTonCLP)}</div>
-                </div>
-
-                {total ? (
-                  <div className="border-t border-gray-200 pt-4">
-                    <div className="text-sm text-gray-700">Vas a compensar {fmtNum(tons, 3)} t CO₂e</div>
-                    {neededUnits !== null && p.impact_unit && (
-                      <div className="text-sm text-gray-700 mt-0.5">
-                        Tu aporte: <b>{fmtInt(neededUnits)} {unitFor(neededUnits, p.impact_unit)}</b>
-                      </div>
-                    )}
-                    <div className="mt-3">
-                      <div className="text-sm text-gray-600">Total a pagar</div>
-                      <div className="font-display text-3xl font-semibold text-gray-900 tabular-nums">{formatCLP(total)}</div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {hasInsufficientStock && neededUnits !== null && (
-                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 flex items-start gap-2 text-sm text-amber-900">
-                    <FaExclamationTriangle className="mt-0.5 flex-shrink-0" aria-hidden="true" />
-                    <p className="m-0">
-                      <b>Stock insuficiente.</b> Tu huella necesita {fmtInt(neededUnits)} {unitFor(neededUnits, unitName(p))} y este proyecto tiene{' '}
-                      {fmtInt(availableStock)} disponibles este mes.
-                    </p>
-                  </div>
-                )}
-
-                {belowMinimum && !soldOut && !hasInsufficientStock && (
-                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
-                    <b>El monto es menor al mínimo de Webpay ({formatCLP(WEBPAY_MIN_CLP)}).</b> Junta este viaje con otros
-                    pendientes y compénsalos en un solo pago.{' '}
-                    <Link to="/b2c/flights" className="font-semibold text-amber-900 underline">Elegir viajes</Link>
-                  </div>
-                )}
-
-                {hasCalculation && !soldOut && !hasInsufficientStock && !belowMinimum && (
-                  <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer leading-relaxed">
-                    <input
-                      type="checkbox"
-                      checked={acceptedTerms}
-                      onChange={(e) => setAcceptedTerms(e.target.checked)}
-                      className="mt-1 w-4 h-4 flex-shrink-0 accent-brand-700"
-                    />
-                    <span>
-                      Acepto los{' '}
-                      <Link to="/terminos" target="_blank" className="text-brand-700 underline">Términos y Condiciones</Link>{' '}
-                      y entiendo que, al confirmarse el pago, la compensación se asigna de inmediato y{' '}
-                      <Link to="/reembolsos" target="_blank" className="text-brand-700 underline">no aplica el derecho de retracto</Link>.
+            <div className="flex flex-col gap-3 border-t border-gray-200 pt-4">
+              <h3 className="m-0 text-sm font-semibold text-gray-900">Sobre el proyecto</h3>
+              {heroPhoto && <img src={heroPhoto} alt="" className="h-40 w-full rounded-lg object-cover" />}
+              {p.description && <p className="m-0 text-sm leading-relaxed text-gray-600">{p.description}</p>}
+              {(veritasLabel || p.certification) && (
+                <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-700">
+                  {veritasLabel && (
+                    <span className="flex items-center gap-1.5">
+                      <FaShieldAlt className="text-brand-700" aria-hidden="true" /> Evaluado por Veritas AI: <b>{veritasLabel}</b>
                     </span>
-                  </label>
-                )}
-
-                <button
-                  type="button"
-                  className={cx(btn.primary, 'w-full')}
-                  disabled={isCtaDisabled}
-                  onClick={() => {
-                    if (isCtaDisabled) return;
-                    if (hasCalculation) handlePayProject(p);
-                    else { setSelectedProject(null); window.location.href = '/b2c/calculator'; }
-                  }}
-                >
-                  {payingProjectId === p.id ? (
-                    <><FaSpinner className="animate-spin" aria-hidden="true" /> Procesando pago…</>
-                  ) : soldOut ? (
-                    'Agotado este mes'
-                  ) : hasInsufficientStock ? (
-                    'Stock insuficiente este mes'
-                  ) : belowMinimum ? (
-                    `Mínimo de pago: ${formatCLP(WEBPAY_MIN_CLP)}`
-                  ) : hasCalculation ? (
-                    'Pagar y compensar con este proyecto'
-                  ) : (
-                    'Primero calcula tu huella'
                   )}
-                </button>
-
-                <div className="text-center text-sm">
-                  {p.transparencyUrl ? (
-                    <a href={p.transparencyUrl} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-gray-800 inline-flex items-center gap-1.5">
-                      Ver evidencia y auditoría del proyecto <FaExternalLinkAlt className="text-xs" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <span className="text-gray-500">La página de transparencia estará disponible pronto</span>
+                  {p.certification && (
+                    <span className="flex items-center gap-1.5">
+                      <FaCertificate className="text-brand-700" aria-hidden="true" /> {p.certification}
+                    </span>
                   )}
+                </p>
+              )}
+              {coBenefits.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {coBenefits.map((c) => <Badge key={c} tone="success">{c}</Badge>)}
                 </div>
+              )}
+              <div>
+                <Progress value={monthlySoldPct(p)} label="Cupo del mes vendido" />
+                <p className="m-0 mt-1.5 text-xs text-gray-500">
+                  {fmtInt(sold)} de {fmtInt(approved)} {unitFor(approved, unitName(p))} del cupo mensual ya compensados
+                </p>
               </div>
-          </>
+              {p.transparencyUrl ? (
+                <a href={p.transparencyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-brand-700 underline">
+                  Ver evidencia y auditoría del proyecto <FaExternalLinkAlt className="text-xs" aria-hidden="true" />
+                </a>
+              ) : (
+                <p className="m-0 text-sm text-gray-500">La página de transparencia estará disponible pronto.</p>
+              )}
+            </div>
+          </div>
         );
       })()}
-      </dialog>
+      </Dialog>
     </div>,
   );
 };

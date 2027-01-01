@@ -110,7 +110,7 @@ const B2CNFTCertificatesPage: React.FC = () => {
               </div>
             }
           />
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             <p className="text-sm text-gray-600 m-0">
                 Tus NFT quedan en custodia de CompensaTuViaje y no necesitas billetera para verlos. Si quieres, puedes reclamarlos a tu propia billetera.
             </p>
