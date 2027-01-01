@@ -82,7 +82,7 @@ describe('Ventanilla', () => {
     conMovimiento(false);
     const { container } = montar();
     expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
-    expect(container.querySelector('.vt-kg')).toHaveTextContent('310');
+    expect(container.querySelector('.vt-kg')).toHaveTextContent('274');
   });
 
   test('tras varios cambios seguidos queda el último destino', async () => {

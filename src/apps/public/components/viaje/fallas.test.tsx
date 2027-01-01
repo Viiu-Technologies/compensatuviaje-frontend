@@ -41,7 +41,7 @@ test('al girar el teléfono la cifra final reemplaza al conteo en cero', async (
   expect(container.querySelector('.vt-kg')).toHaveTextContent(/^0 kg/);
   movimiento = false;
   act(() => oyentes.forEach((f) => f()));
-  expect(container.querySelector('.vt-kg')).toHaveTextContent(/^310 kg/);
+  expect(container.querySelector('.vt-kg')).toHaveTextContent(/^274 kg/);
 });
 
 test('las anclas de las escenas llegan cuando ya hay algo que ver', () => {

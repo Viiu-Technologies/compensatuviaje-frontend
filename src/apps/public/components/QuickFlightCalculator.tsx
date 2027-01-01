@@ -14,6 +14,7 @@ import AirportPicker from './AirportPicker';
 import type { AirportOption } from '../services/publicApi';
 
 const QUICK_ROUTES = [
+  { origin: 'SCL', destination: 'PUQ', label: 'Santiago → Punta Arenas' },
   { origin: 'SCL', destination: 'LIM', label: 'Santiago → Lima' },
   { origin: 'SCL', destination: 'BUE', label: 'Santiago → Bs. Aires' },
   { origin: 'SCL', destination: 'MIA', label: 'Santiago → Miami' },
@@ -72,7 +73,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
   onError,
   variant = 'default',
   onFly,
-  initialDestination = 'LIM',
+  initialDestination = 'PUQ',
 }) => {
   const barra = variant === 'barra';
   const compact = variant !== 'default';

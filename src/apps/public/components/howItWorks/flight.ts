@@ -2,7 +2,7 @@
 //
 // Es el último cálculo de la calculadora del hero (mismos km, factor, kg y
 // aporte que devolvió el backend). Mientras no hay cálculo, un ejemplo
-// SCL → LIM hecho con la misma tabla DEFRA 2025 que usa el backend, y marcado
+// SCL → PUQ hecho con la misma tabla DEFRA 2025 que usa el backend, y marcado
 // como ejemplo.
 import { useSyncExternalStore } from 'react';
 import { CABIN_LABEL, factorOf, haulOf, HAUL_LABEL, type Cabin } from '../factorBench/model.ts';
@@ -41,12 +41,12 @@ const place = (code: string): Place => {
   return { code, lat: airport?.lat ?? NaN, lon: airport?.lon ?? NaN };
 };
 
-const EXAMPLE_KM = 2461.89; // SCL → LIM, la misma distancia que calcula el backend
+const EXAMPLE_KM = 2180.49; // SCL → PUQ, la misma distancia que calcula el backend
 const EXAMPLE: Flight = {
   from: place('SCL'),
-  to: place('LIM'),
+  to: place('PUQ'),
   cityFrom: 'Santiago',
-  cityTo: 'Lima',
+  cityTo: 'Punta Arenas',
   km: EXAMPLE_KM,
   cabin: 'economy',
   pax: 1,

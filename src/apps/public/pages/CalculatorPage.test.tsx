@@ -92,7 +92,7 @@ test('los anillos de factores viven en metodología', async () => {
 
 test.each([
   ['?destino=MAD', 'MAD'],
-  ['?destino=XXX', 'LIM'],
+  ['?destino=XXX', 'PUQ'],
 ])('el enlace %s calcula hacia %s', async (busqueda, destino) => {
   vi.mocked(estimateEmissions).mockResolvedValue(LIMA as never);
   render(<MemoryRouter initialEntries={[`/calculadora${busqueda}`]}><CalculatorPage /></MemoryRouter>);

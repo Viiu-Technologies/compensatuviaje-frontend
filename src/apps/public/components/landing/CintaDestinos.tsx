@@ -5,10 +5,10 @@ import { useMedia } from '../viaje/useMedia';
 import './CintaDestinos.css';
 
 const CIUDADES = [
+  ['PUQ', 'Punta Arenas'],
   ['LIM', 'Lima'],
   ['MIA', 'Miami'],
   ['MAD', 'Madrid'],
-  ['PUQ', 'Punta Arenas'],
 ] as const;
 const COPIAS = [0, 1, 2, 3];
 /** Píxeles por segundo en reposo; el scroll los acelera. */

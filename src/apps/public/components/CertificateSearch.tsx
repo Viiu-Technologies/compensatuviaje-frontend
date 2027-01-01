@@ -7,24 +7,14 @@ import {
 import { searchCertificateByNumber, publicVerifyCertificate } from '../../../shared/services/blockchainApi';
 import type { PublicVerification } from '../../../types/blockchain.types';
 import { useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
-import { enterFrom, expandPlate, parallax } from '../hooks/motion';
+import { enterFrom, expandPlate } from '../hooks/motion';
 import { tituloVivo } from '../hooks/vida';
 import { useDarkHeaderOver } from '../hooks/useHeaderTheme';
 import { Button, Input } from '../../../shared/components/ui';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
-import VerificationFlow, { type FlowData } from './verificationFlow/VerificationFlow';
+import CertificadoVivo, { type EstadoCertificado } from './certificadoVivo/CertificadoVivo';
 import ClampText from './landing/ClampText';
 import './CertificateSearch.css';
-
-// Curvas de nivel del fondo: un mismo contorno, centrado en el origen, repetido
-// a distintas escalas en dos cerros.
-const TOPO_CONTOUR =
-  'M-10 -165 C110 -185 230 -105 210 15 C195 115 90 185 -20 165 C-140 145 -220 65 -200 -45 C-185 -115 -110 -150 -10 -165 Z';
-const TOPO_SCALES = [0.3, 0.55, 0.8, 1.05, 1.3, 1.6, 1.95];
-const TOPO_CLUSTERS = [
-  { x: 1010, y: 150, rotate: 0 },
-  { x: 140, y: 610, rotate: 140 },
-];
 
 const CertificateSearch: React.FC = () => {
   const navigate = useNavigate();
@@ -36,16 +26,15 @@ const CertificateSearch: React.FC = () => {
 
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
     expandPlate('.cs-plate', root);
-    // En móvil las curvas no se mueven: repintarlas en cada cuadro cuesta y apenas se aprecian.
-    if (window.matchMedia('(min-width: 768px)').matches) parallax('.cs-plate__topo', root, 70);
 
-    // El texto y el buscador entran por la izquierda; el recorrido de la
-    // verificación, por la derecha y girando.
+    // El texto y el buscador entran por la izquierda; el certificado, por la
+    // derecha y girando, y al final cae el sello.
     const tl = sectionTimeline(root);
     tl.add(tituloVivo(root, '.cs-title'), 0.05);
     tl.add(enterFrom('.cs-sub', 'left', { x: -60 }), 0.25);
     tl.from('.cs-form', { clipPath: 'inset(0% 100% 0% 0% round 16px)', duration: 0.9, ease: 'power3.inOut', clearProps: 'clipPath' }, 0.35);
     tl.add(enterFrom('.cs-visual', 'right', { x: 260, rotationY: -55, rotation: 8, duration: 1.2 }), 0.15);
+    tl.from('.cv-sello', { scale: 3, rotation: -35, opacity: 0, duration: 0.45, ease: 'power4.in' }, 1.2);
   }, []);
   // Sección oscura: el header pasa a texto claro mientras está encima.
   useDarkHeaderOver(scopeRef);
@@ -73,38 +62,21 @@ const CertificateSearch: React.FC = () => {
     }
   };
 
-  // Un certificado es válido si está emitido, tenga o no NFT. La ilustración
-  // de la cadena de bloques solo usa datos reales cuando el NFT existe.
+  // Un certificado es válido si está emitido, tenga o no NFT.
   const minted = Boolean(result?.blockchain?.minted && result.blockchain.txHash && result.certificate?.tokenId);
 
-  // La ilustración cuenta el resultado: esquema de ejemplo, certificado
-  // registrado en blockchain (con sus datos reales) o no encontrado.
-  const flow: FlowData =
-    result?.valid && result.certificate && minted
-      ? {
-          status: 'valid',
-          kg: result.certificate.co2AmountKg,
-          tokenId: result.certificate.tokenId!,
-          network: 'Polygon',
-          txHash: result.blockchain!.txHash!,
-        }
-      : searched && !loading && (error || (result && !result.valid))
-        ? { status: 'invalid' }
-        : { status: 'demo' };
+  // Un fallo de conexión no dice nada del certificado: la imagen sigue como ejemplo.
+  const estado: EstadoCertificado = loading
+    ? 'buscando'
+    : result?.valid && result.certificate
+      ? 'valido'
+      : result
+        ? 'invalido'
+        : 'ejemplo';
 
   return (
     <section ref={scopeRef} className="cs-section" id="verificar" data-tone="dark">
-      <div className="cs-plate" aria-hidden="true">
-        <svg className="cs-plate__topo" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" focusable="false">
-          {TOPO_CLUSTERS.map(({ x, y, rotate }) => (
-            <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${rotate})`}>
-              {TOPO_SCALES.map((s) => (
-                <path key={s} d={TOPO_CONTOUR} transform={`scale(${s})`} vectorEffect="non-scaling-stroke" />
-              ))}
-            </g>
-          ))}
-        </svg>
-      </div>
+      <div className="cs-plate" aria-hidden="true" />
       <div className="cs-container">
         <div className="cs-grid">
           {/* Columna izquierda: formulario y resultados */}
@@ -130,8 +102,13 @@ const CertificateSearch: React.FC = () => {
                 autoComplete="off"
                 spellCheck={false}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="CERT-2024-SCL-MIA-001"
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setResult(null);
+                  setError(null);
+                  setSearched(false);
+                }}
+                placeholder="CERT-XXXXXXXX"
               />
               <Button
                 type="submit"
@@ -241,9 +218,9 @@ const CertificateSearch: React.FC = () => {
             )}
           </div>
 
-          {/* Columna derecha: cómo se verifica (certificado → huella → cadena → registro) */}
+          {/* Columna derecha: el certificado que emite la plataforma */}
           <div className="cs-visual ctv-reveal">
-            <VerificationFlow data={flow} />
+            <CertificadoVivo estado={estado} numero={result?.certificate?.certificateNumber ?? query} />
           </div>
         </div>
       </div>

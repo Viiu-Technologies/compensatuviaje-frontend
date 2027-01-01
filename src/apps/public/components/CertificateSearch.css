@@ -28,28 +28,6 @@
   will-change: clip-path;
 }
 
-/* Curvas de nivel: el terreno que recuperan los proyectos. */
-.cs-plate__topo {
-  position: absolute;
-  /* Más alta que la placa: el desplazamiento no deja ver sus bordes. */
-  inset: -80px 0;
-  width: 100%;
-  height: calc(100% + 160px);
-  will-change: transform;
-}
-
-.cs-plate__topo path {
-  fill: none;
-  stroke: rgba(180, 230, 200, 0.16);
-  stroke-width: 1;
-}
-
-@media (max-width: 767px) {
-  .cs-plate__topo {
-    will-change: auto;
-  }
-}
-
 .cs-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -59,7 +37,7 @@
 
 @media (min-width: 1024px) {
   .cs-grid {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   }
 }
 
@@ -292,23 +270,10 @@
   background: rgba(7, 61, 61, 0.14);
 }
 
-/* Las conexiones van sobre la placa: pasan al verde luminoso para no perderse. */
-.cs-section .vf-link,
-.cs-section .vf-external {
-  stroke: #5EE08A;
-}
-
-.cs-section .vf-chain__spoke {
-  stroke: rgba(94, 224, 138, 0.45);
-}
-
-.cs-section .vf-card {
-  stroke: rgba(255, 255, 255, 0.5);
-}
-
-/* En el teléfono el buscador basta: la ilustración repite lo que dice el texto. */
-@media (max-width: 767.98px) {
-  .cs-visual {
-    display: none;
-  }
+/* Deshabilitado se distingue por el contorno, sin perder el texto. */
+.cs-form .ctvb--secondary:disabled {
+  opacity: 1;
+  background-color: transparent;
+  border-color: var(--ctv-ink-mute);
+  color: var(--ctv-ink-soft);
 }
