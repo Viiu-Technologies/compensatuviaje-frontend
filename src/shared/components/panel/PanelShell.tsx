@@ -284,7 +284,7 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
   return (
     <div className="ctv-panel min-h-screen w-full font-sans" data-tone={tone}>
       {tiles ? (
-        <aside className={`ctv-panel-side ctv-tiles fixed inset-y-0 left-0 z-50 hidden flex-col lg:flex ${pairs ? 'w-52' : 'w-[9.5rem]'}`}>
+        <aside className={`ctv-panel-side ctv-tiles fixed inset-y-0 left-0 z-50 hidden flex-col lg:flex ${pairs ? 'w-56' : 'w-[9.5rem]'}`}>
           {logo(false)}
           <TileNav groups={props.groups} pairs={pairs} activeId={activeId} onLogout={props.onLogout} />
         </aside>
@@ -333,7 +333,7 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
       </dialog>
 
       <main
-        className={`relative min-w-0 ${pairs ? 'lg:pl-52' : tiles ? 'lg:pl-[9.5rem]' : collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
+        className={`relative min-w-0 ${pairs ? 'lg:pl-56' : tiles ? 'lg:pl-[9.5rem]' : collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
           fullBleed
             ? `flex h-dvh flex-col ${bottomItems.length ? 'pb-14 lg:pb-0' : ''}`
             : `min-h-screen ${bottomItems.length ? 'pb-20 lg:pb-0' : ''}`
