@@ -1,31 +1,23 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FaCheckCircle, FaSpinner, FaInfoCircle, FaMinus, FaPlus,
 } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
+import { findAirport, searchAirports, toMapPlace, type Airport } from '../services/airports';
+import RouteMap, { type MapRoute } from '../../../shared/components/map/RouteMap';
 import B2CLayout from './B2CLayout';
-import FlightRoute from './FlightRoute';
 import CalculatorModeSwitch from './CalculatorModeSwitch';
-import { cx, fmtInt, fmtNum } from '../ui';
+import { cx, fmtCLP, fmtInt } from '../ui';
 import './B2CCalculator.css';
 
 /**
- * Calculadora de huella de un vuelo (área B2C).
- * El pago ocurre en Proyectos y vuelve por PaymentResultPage. No se muestran
- * equivalencias (árboles, litros): no coincidían con las de los certificados.
+ * Calculadora de huella de un vuelo (área B2C): el formulario y, al lado, el
+ * pasaje con la ruta, la huella y el costo, que cambian mientras se completa.
+ * Estimar no guarda nada; el viaje se guarda al elegir proyecto o al pedirlo.
+ * El pago ocurre en Proyectos y vuelve por PaymentResultPage.
  */
-
-interface Airport {
-  code: string;
-  name: string;
-  city: string;
-  country: string;
-  lat?: number;
-  lon?: number;
-}
-
 interface CalculationResult {
   status: string;
   meta: {
@@ -44,9 +36,9 @@ interface CalculationResult {
     factorUsed: number;
     passengers: number;
   };
+  /** Precio con el proyecto disponible más barato; null si ninguno tiene cupo. */
+  pricing?: { fromTotalCLP: number } | null;
 }
-
-type Step = 'form' | 'result';
 
 interface B2CCalculatorProps {
   projectId?: string | null;
@@ -92,11 +84,8 @@ const AirportSearchInput: React.FC<{
   useEffect(() => {
     if (debouncedQuery.length >= 2 && !value) {
       setIsLoading(true);
-      fetch(`${API_URL}/public/airports/search?q=${encodeURIComponent(debouncedQuery)}`)
-        .then((res) => res.json())
-        .then((data) => {
-          // El backend responde { success: true, data: airports[] }
-          const airports = data.success ? data.data : data.airports || [];
+      searchAirports(debouncedQuery)
+        .then((airports) => {
           setResults(airports);
           setShowResults(airports.length > 0);
         })
@@ -198,27 +187,50 @@ interface TripInput {
 const tripKey = (t: TripInput) =>
   [t.origin.code, t.destination.code, t.cabinCode, t.passengers, t.roundTrip].join('|');
 
-/** Busca un aeropuerto por código IATA; si no hay coincidencia exacta, el primero que devuelva la búsqueda. */
-async function findAirport(code: string): Promise<Airport | null> {
-  const res = await fetch(`${API_URL}/public/airports/search?q=${encodeURIComponent(code)}`);
-  const data = await res.json();
-  // El backend responde { success: true, data: airports[] }
-  const list: Airport[] = data.success ? data.data : data.airports || [];
-  return list.find((a) => a.code === code) || list[0] || null;
+/** Pide la estimación. Con `save`, el backend además guarda el viaje en la cuenta. */
+async function requestEstimate(
+  trip: TripInput,
+  { signal, save }: { signal?: AbortSignal; save?: { userId: string; token: string | null } } = {},
+): Promise<CalculationResult & { calculationId?: string | null; message?: string }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (save?.token) headers.Authorization = `Bearer ${save.token}`;
+  const response = await fetch(`${API_URL}/public/calculator/estimate`, {
+    method: 'POST',
+    headers,
+    signal,
+    body: JSON.stringify({
+      origin: trip.origin.code,
+      destination: trip.destination.code,
+      cabinCode: trip.cabinCode,
+      passengers: trip.passengers,
+      roundTrip: trip.roundTrip,
+      // Sin token ni userId el backend no guarda.
+      userId: save?.userId,
+      saveCalculation: Boolean(save),
+    }),
+  });
+  return response.json();
 }
+
+const CALC_ERROR = 'No pudimos calcular. Revisa tu conexión y vuelve a intentarlo.';
+/** Espera antes de estimar, para no pedir un cálculo por cada toque. */
+const ESTIMATE_DELAY = 300;
 
 const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [currentStep, setCurrentStep] = useState<Step>('form');
-  /** Vacío en la primera visita: el formulario solo se desliza al volver del resultado. */
-  const [stepDirection, setStepDirection] = useState('');
-  const [isCalculating, setIsCalculating] = useState(false);
+  /** Acción en curso: guardar el viaje, o guardarlo y pasar a elegir proyecto. */
+  const [busy, setBusyState] = useState<'save' | 'compensate' | null>(null);
+  // Dos clics seguidos llegan antes del nuevo render y guardarían el viaje dos veces.
+  const busyRef = useRef(false);
+  const setBusy = (next: typeof busy) => {
+    busyRef.current = next !== null;
+    setBusyState(next);
+  };
   const [error, setError] = useState<string | null>(null);
   // Si se llega con un vuelo en la URL (desde el landing o "Mis viajes") se
-  // calcula solo. Mientras tanto se muestra "Calculando…": sin esto el
-  // formulario aparecía un instante y luego saltaba al resultado.
+  // calcula solo; mientras tanto no se pide otra estimación.
   const [autoCalculating, setAutoCalculating] = useState(
     () => Boolean(searchParams.get('origin') && searchParams.get('destination')),
   );
@@ -228,9 +240,10 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
   // que guardan su propio texto, se monten de nuevo vacíos.
   const [formKey, setFormKey] = useState(0);
 
-  const [result, setResult] = useState<CalculationResult | null>(null);
-  const [calculationId, setCalculationId] = useState<string | null>(null);
-  const [distance, setDistance] = useState(0);
+  const [estimate, setEstimate] = useState<{ trip: TripInput; key: string; data: CalculationResult } | null>(null);
+  const [savedId, setSavedId] = useState<{ key: string; id: string } | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   /**
    * Cálculo ya guardado para el viaje actual. El backend guarda un cálculo
@@ -239,6 +252,10 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
    * desde "Mis viajes" y pulsar "Calcular huella" duplicaba el viaje.
    */
   const savedTrip = useRef<{ key: string; id: string } | null>(null);
+  const markSaved = (value: { key: string; id: string } | null) => {
+    savedTrip.current = value;
+    setSavedId(value);
+  };
   // URL ya procesada: en desarrollo StrictMode ejecuta los efectos dos veces,
   // y cada cálculo automático con userId terminaría guardado dos veces.
   const autoRanFor = useRef<string | null>(null);
@@ -250,49 +267,60 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
     };
   }, []);
 
-  /** Calcula el viaje y pasa al resultado. Devuelve el id del cálculo, si lo hay. */
-  const runCalculation = async (trip: TripInput): Promise<string | null> => {
-    const key = tripKey(trip);
-    const reuseId = savedTrip.current?.key === key ? savedTrip.current.id : null;
-    setIsCalculating(true);
-    setError(null);
-    try {
-      const token = !reuseId && user?.id ? await authService.getAccessToken() : null;
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers.Authorization = `Bearer ${token}`;
+  const trip = useMemo<TripInput | null>(
+    () => (formData.origin && formData.destination
+      ? { ...formData, origin: formData.origin, destination: formData.destination }
+      : null),
+    [formData],
+  );
+  const key = trip && tripKey(trip);
+  const estimateKey = estimate?.key;
 
-      const response = await fetch(`${API_URL}/public/calculator/estimate`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          origin: trip.origin.code,
-          destination: trip.destination.code,
-          cabinCode: trip.cabinCode,
-          passengers: trip.passengers,
-          roundTrip: trip.roundTrip,
-          // Sin token ni userId el backend no guarda: un viaje ya guardado no se duplica.
-          userId: reuseId ? undefined : user?.id,
-          saveCalculation: !reuseId && Boolean(user?.id),
-        }),
-      });
-      const data = await response.json();
+  // Estimación en vivo: al cambiar cualquier dato del viaje, sin guardarlo.
+  useEffect(() => {
+    if (!trip || !key || autoCalculating || estimateKey === key) return;
+    setError(null);
+    const request = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const data = await requestEstimate(trip, { signal: request.signal });
+        if (request.signal.aborted) return;
+        if (data.status === 'success') setEstimate({ trip, key, data });
+        else setError(data.message || 'No pudimos calcular las emisiones de este vuelo.');
+      } catch (err) {
+        if (request.signal.aborted) return;
+        console.error('Error estimating:', err);
+        setError(CALC_ERROR);
+      }
+    }, ESTIMATE_DELAY);
+    return () => {
+      clearTimeout(timer);
+      request.abort();
+    };
+  }, [trip, key, estimateKey, autoCalculating, retry]);
+
+  /** Calcula el viaje y lo guarda en la cuenta. Devuelve lo que necesita Proyectos. */
+  const runCalculation = async (input: TripInput) => {
+    const inputKey = tripKey(input);
+    const reuseId = savedTrip.current?.key === inputKey ? savedTrip.current.id : null;
+    setError(null);
+    setNeedsLogin(false);
+    try {
+      const save = !reuseId && user?.id
+        ? { userId: user.id, token: await authService.getAccessToken() }
+        : undefined;
+      const data = await requestEstimate(input, { save });
       if (data.status === 'success') {
         const id: string | null = reuseId ?? data.calculationId ?? null;
-        if (id) savedTrip.current = { key, id };
-        setResult(data);
-        // Explícito, también cuando es null: antes se conservaba el id del
-        // viaje anterior aunque el usuario hubiera cambiado la ruta.
-        setCalculationId(id);
-        setCurrentStep('result');
-        return id;
+        if (id) markSaved({ key: inputKey, id });
+        else setNeedsLogin(true);
+        setEstimate({ trip: input, key: inputKey, data });
+        return { id, data };
       }
       setError(data.message || 'No pudimos calcular las emisiones de este vuelo.');
     } catch (err) {
       console.error('Error calculating:', err);
-      // Antes: "Verifica que el servidor esté corriendo" (mensaje para desarrolladores).
-      setError('No pudimos calcular. Revisa tu conexión y vuelve a intentarlo.');
-    } finally {
-      setIsCalculating(false);
+      setError(CALC_ERROR);
     }
     return null;
   };
@@ -307,13 +335,12 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
       // en vez de seguir mostrando el resultado anterior.
       if (autoRanFor.current !== null) {
         autoRanFor.current = null;
-        savedTrip.current = null;
+        markSaved(null);
         setFormData(EMPTY_FORM);
         setFormKey((k) => k + 1);
-        setResult(null);
-        setCalculationId(null);
+        setEstimate(null);
+        setNeedsLogin(false);
         setError(null);
-        setCurrentStep('form');
       }
       return;
     }
@@ -328,7 +355,6 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
     const calcId = searchParams.get('calculationId');
 
     setFormData((prev) => ({ ...prev, cabinCode, passengers, roundTrip }));
-    if (calcId) setCalculationId(calcId);
 
     const prefillAndCalculate = async () => {
       try {
@@ -344,9 +370,9 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
           return;
         }
 
-        const trip: TripInput = { origin: originAirport, destination: destAirport, cabinCode, passengers, roundTrip };
-        if (calcId) savedTrip.current = { key: tripKey(trip), id: calcId };
-        const id = await runCalculation(trip);
+        const urlTrip: TripInput = { origin: originAirport, destination: destAirport, cabinCode, passengers, roundTrip };
+        if (calcId) markSaved({ key: tripKey(urlTrip), id: calcId });
+        const id = (await runCalculation(urlTrip))?.id;
 
         // Deja el id en la URL: si el usuario recarga, se reutiliza en vez de
         // guardar el mismo viaje otra vez.
@@ -369,270 +395,229 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
-  // Distancia de referencia (gran círculo) mientras se completa el formulario
-  useEffect(() => {
-    if (formData.origin?.lat && formData.destination?.lat) {
-      const R = 6371;
-      const dLat = (((formData.destination.lat || 0) - (formData.origin.lat || 0)) * Math.PI) / 180;
-      const dLon = (((formData.destination.lon || 0) - (formData.origin.lon || 0)) * Math.PI) / 180;
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(((formData.origin.lat || 0) * Math.PI) / 180) *
-          Math.cos(((formData.destination.lat || 0) * Math.PI) / 180) *
-          Math.sin(dLon / 2) ** 2;
-      setDistance(Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))));
-    } else {
-      setDistance(0);
-    }
-  }, [formData.origin, formData.destination]);
+  const isSaved = Boolean(key && savedId?.key === key);
 
-  const handleCalculate = () => {
-    const { origin, destination } = formData;
-    if (!origin || !destination) return;
-    runCalculation({ ...formData, origin, destination });
+  const handleSave = async () => {
+    if (!trip || busyRef.current) return;
+    setBusy('save');
+    await runCalculation(trip);
+    if (mounted.current) setBusy(null);
   };
 
-  const handleViewProjects = () => {
-    if (!calculationId || !result) return;
+  const handleCompensate = async () => {
+    if (!trip || busyRef.current) return;
+    setBusy('compensate');
+    const saved = isSaved && estimate?.key === key
+      ? { id: savedId!.id, data: estimate!.data }
+      : await runCalculation(trip);
+    if (!mounted.current) return;
+    setBusy(null);
+    if (!saved?.id) return;
     const params = new URLSearchParams({
-      calcId: calculationId,
-      tons: String(result.emissions.tonCO2e),
-      kg: String(result.emissions.kgCO2e),
+      calcId: saved.id,
+      tons: String(saved.data.emissions.tonCO2e),
+      kg: String(saved.data.emissions.kgCO2e),
     });
     navigate(`/b2c/projects?${params.toString()}`);
   };
 
-  const canCalculate = Boolean(formData.origin && formData.destination);
+  const { origin, destination } = formData;
+  const from = useMemo(() => toMapPlace(origin), [origin]);
+  const to = useMemo(() => toMapPlace(destination), [destination]);
+  const routes = useMemo<MapRoute[]>(
+    () => (from && to && from.code !== to.code ? [{ id: `${from.code}-${to.code}`, from, to, tone: 'plan' }] : []),
+    [from, to],
+  );
+  const places = useMemo(() => [from, to].filter((p) => p !== null), [from, to]);
+
+  // Al cambiar cabina o pasajeros la cifra anterior se atenúa hasta que llega
+  // la nueva. Con otra ruta no se muestra: sería la huella de otro viaje.
+  const fresh = Boolean(estimate && estimate.key === key);
+  const sameRoute = Boolean(trip && estimate
+    && estimate.trip.origin.code === trip.origin.code && estimate.trip.destination.code === trip.destination.code);
+  const shown = sameRoute && !error ? estimate!.data : null;
+  const price = shown?.pricing?.fromTotalCLP;
+  const cabinLabel = CABIN_OPTIONS.find((c) => c.value === formData.cabinCode)?.label;
+  const routeText = trip ? `${trip.origin.city} a ${trip.destination.city}` : '';
 
   return (
     <B2CLayout title="Calcular CO₂">
-      {autoCalculating && (
-        <div className="b2cc-result">
-          <div className="b2cc-card b2cc-loading" role="status" aria-live="polite">
-            <FaSpinner aria-hidden="true" />
-            <p className="b2cc-loading-title">Calculando la huella de tu vuelo…</p>
-            <p className="b2cc-loading-sub">Usamos los datos que ingresaste, no tienes que escribirlos de nuevo.</p>
-          </div>
-        </div>
-      )}
-
-      {!autoCalculating && currentStep === 'form' && <CalculatorModeSwitch active="flight" />}
-
-      {!autoCalculating && currentStep === 'form' && (
-        <div className={cx('b2cc-grid', stepDirection)} key={formKey}>
-          <div className="b2cc-card">
-            <div className="b2cc-card-header">
-              <h2 className="b2cc-card-title">Datos del vuelo</h2>
-              <p className="b2cc-card-subtitle">Busca por ciudad o código IATA</p>
-            </div>
-
-            <form
-              className="b2cc-form"
-              onSubmit={(e) => { e.preventDefault(); if (canCalculate && !isCalculating) handleCalculate(); }}
-            >
-              <div className="b2cc-row">
-                <AirportSearchInput
-                  id="calc-origin"
-                  value={formData.origin}
-                  onChange={(airport) => setFormData((prev) => ({ ...prev, origin: airport }))}
-                  placeholder="Ej.: Santiago o SCL"
-                  label="Origen"
-                />
-                <AirportSearchInput
-                  id="calc-destination"
-                  value={formData.destination}
-                  onChange={(airport) => setFormData((prev) => ({ ...prev, destination: airport }))}
-                  placeholder="Ej.: Madrid o MAD"
-                  label="Destino"
-                />
-              </div>
-
-              {/* La ruta ocupa su lugar desde el inicio: al elegir aeropuertos nada se corre. */}
-              <FlightRoute
-                low
-                replayKey={distance > 0 ? `${formData.origin?.code}-${formData.destination?.code}` : undefined}
-                tone="route"
-                percent={distance > 0 ? 100 : 0}
-                start={distance > 0 ? 'Distancia aproximada' : 'Elige origen y destino para ver la distancia.'}
-                end={distance > 0 && (
-                  <strong className="font-semibold text-gray-900">
-                    {fmtInt(distance)} km{formData.roundTrip && ` · ${fmtInt(distance * 2)} km ida y vuelta`}
-                  </strong>
-                )}
+      <CalculatorModeSwitch active="flight" />
+      <p className="sr-only" role="status">
+        {fresh && shown
+          ? `${routeText}, ${formData.roundTrip ? 'ida y vuelta' : 'solo ida'}: ${fmtInt(shown.emissions.kgCO2e)} kilos de CO₂e${price ? `, desde ${fmtCLP(price)}` : ''}.`
+          : ''}
+      </p>
+      <div className="b2cc-live" key={formKey}>
+        <form className="b2cc-trip" aria-label="Datos del vuelo" onSubmit={(e) => e.preventDefault()}>
+          <div className="b2cc-trip-route">
+            <h2 className="b2cc-live-title">¿A dónde vuelas?</h2>
+            <div className="b2cc-row">
+              <AirportSearchInput
+                id="calc-origin"
+                value={origin}
+                onChange={(airport) => setFormData((prev) => ({ ...prev, origin: airport }))}
+                placeholder="Ciudad o código, p. ej. SCL"
+                label="Origen"
               />
-
-              <fieldset className="b2cc-fieldset">
-                <legend className="b2cc-field-label">Clase de cabina</legend>
-                <div className="b2cc-chip-group b2cc-chip-group--4">
-                  {CABIN_OPTIONS.map((cabin) => (
-                    <button
-                      key={cabin.value}
-                      type="button"
-                      aria-pressed={formData.cabinCode === cabin.value}
-                      onClick={() => setFormData((prev) => ({ ...prev, cabinCode: cabin.value }))}
-                      className={cx('b2cc-chip', formData.cabinCode === cabin.value && 'b2cc-chip--active')}
-                    >
-                      {cabin.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              <div className="b2cc-row">
-                <div>
-                  <span className="b2cc-field-label">
-                    Pasajeros
-                  </span>
-                  <div className="b2cc-stepper">
-                    <button
-                      type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, passengers: Math.max(1, prev.passengers - 1) }))}
-                      disabled={formData.passengers <= 1}
-                      className="b2cc-stepper-btn"
-                      aria-label="Quitar un pasajero"
-                    >
-                      <FaMinus aria-hidden="true" />
-                    </button>
-                    <output className="b2cc-stepper-display" aria-live="polite">
-                      {formData.passengers}
-                    </output>
-                    <button
-                      type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, passengers: Math.min(10, prev.passengers + 1) }))}
-                      disabled={formData.passengers >= 10}
-                      className="b2cc-stepper-btn"
-                      aria-label="Agregar un pasajero"
-                    >
-                      <FaPlus aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="b2cc-field-label">
-                    Tipo de viaje
-                  </span>
-                  {/* Mismo interruptor segmentado que la calculadora del landing. */}
-                  <div className="b2cc-toggle" role="radiogroup" aria-label="Tipo de viaje">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={!formData.roundTrip}
-                      onClick={() => setFormData((prev) => ({ ...prev, roundTrip: false }))}
-                      className={cx('b2cc-toggle-btn', !formData.roundTrip && 'b2cc-toggle-btn--active')}
-                    >
-                      Solo ida
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={formData.roundTrip}
-                      onClick={() => setFormData((prev) => ({ ...prev, roundTrip: true }))}
-                      className={cx('b2cc-toggle-btn', formData.roundTrip && 'b2cc-toggle-btn--active')}
-                    >
-                      Ida y vuelta
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {error && (
-                <div role="alert" className="b2cc-error">
-                  <FaInfoCircle className="b2cc-error-icon" aria-hidden="true" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <button type="submit" disabled={!canCalculate || isCalculating} className="b2cc-submit-btn">
-                {isCalculating ? (
-                  <><FaSpinner className="b2cc-spin" aria-hidden="true" /> Calculando…</>
-                ) : (
-                  'Calcular huella'
-                )}
-              </button>
-            </form>
+              <AirportSearchInput
+                id="calc-destination"
+                value={destination}
+                onChange={(airport) => setFormData((prev) => ({ ...prev, destination: airport }))}
+                placeholder="Ciudad o código, p. ej. MAD"
+                label="Destino"
+              />
+            </div>
           </div>
 
-          <div className="b2cc-card b2cc-card--side text-sm text-gray-600 leading-relaxed">
-            <img
-              src="/clips/calculadora.webp"
-              alt=""
-              width={1280}
-              height={720}
-              loading="lazy"
-              decoding="async"
-              className="mb-5 block aspect-[16/9] h-auto w-full rounded-lg object-cover"
-            />
-            <h2 className="b2cc-card-title mb-2">Después de calcular</h2>
-            <p className="m-0">
-              Eliges un proyecto, pagas con Webpay y recibes un certificado con lo que tu compensación financió.
-            </p>
-            <p className="m-0 mt-3">
-              Las emisiones se estiman según la distancia, la cabina y los pasajeros, con factores DEFRA 2025 y GHG
-              Protocol.{' '}
-              <Link to="/metodologia" className="font-semibold text-brand-700 underline">
-                Ver metodología
-              </Link>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {!autoCalculating && currentStep === 'result' && result && (
-        <div className="b2cc-result ctv-step-next">
-          <div className="b2cc-card">
-            <FlightRoute
-              tone="route"
-              percent={100}
-              label={`Ruta de ${result.meta.route.origin.code} a ${result.meta.route.destination.code}`}
-              start={
-                <>
-                  <div className="b2cc-result-code">{result.meta.route.origin.code}</div>
-                  <div className="b2cc-result-city">{result.meta.route.origin.city}</div>
-                </>
-              }
-              end={
-                <>
-                  <div className="b2cc-result-code">{result.meta.route.destination.code}</div>
-                  <div className="b2cc-result-city">{result.meta.route.destination.city}</div>
-                </>
-              }
-            />
-            <p className="b2cc-result-meta m-0 mt-3">
-              {result.meta.tripType === 'round_trip' ? 'Ida y vuelta' : 'Solo ida'} · {fmtInt(result.meta.distanceKmTotal)} km ·{' '}
-              {fmtInt(result.emissions.passengers)} {result.emissions.passengers === 1 ? 'pasajero' : 'pasajeros'}
-            </p>
-
-            <div className="b2cc-impact-panel">
-              <div className="b2cc-impact-caption">Huella de este vuelo</div>
-              <div className="b2cc-impact-number">
-                {fmtInt(result.emissions.kgCO2e)} <span>kg CO₂e</span>
+          <div className="b2cc-trip-options">
+            <div>
+              <span className="b2cc-field-label">Tipo de viaje</span>
+              <div className="b2cc-toggle" role="group" aria-label="Tipo de viaje">
+                <button
+                  type="button"
+                  aria-pressed={!formData.roundTrip}
+                  onClick={() => setFormData((prev) => ({ ...prev, roundTrip: false }))}
+                  className={cx('b2cc-toggle-btn', !formData.roundTrip && 'b2cc-toggle-btn--active')}
+                >
+                  Solo ida
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={formData.roundTrip}
+                  onClick={() => setFormData((prev) => ({ ...prev, roundTrip: true }))}
+                  className={cx('b2cc-toggle-btn', formData.roundTrip && 'b2cc-toggle-btn--active')}
+                >
+                  Ida y vuelta
+                </button>
               </div>
-              <div className="b2cc-impact-tons">{fmtNum(result.emissions.tonCO2e, 2)} toneladas</div>
             </div>
 
-            <p className="b2cc-result-note">
-              En el siguiente paso eliges el proyecto y ves exactamente qué financia tu compensación y cuánto cuesta.
-            </p>
+            <fieldset className="b2cc-fieldset">
+              <legend className="b2cc-field-label">Cabina</legend>
+              <div className="b2cc-chip-group b2cc-chip-group--4">
+                {CABIN_OPTIONS.map((cabin) => (
+                  <button
+                    key={cabin.value}
+                    type="button"
+                    aria-pressed={formData.cabinCode === cabin.value}
+                    onClick={() => setFormData((prev) => ({ ...prev, cabinCode: cabin.value }))}
+                    className={cx('b2cc-chip', formData.cabinCode === cabin.value && 'b2cc-chip--active')}
+                  >
+                    {cabin.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
 
-            <div className="b2cc-result-actions">
-              <button
-                type="button"
-                onClick={() => { setStepDirection('ctv-step-back'); setCurrentStep('form'); }}
-                className="b2cc-btn-secondary"
-              >
-                Modificar vuelo
-              </button>
-              <button type="button" onClick={handleViewProjects} disabled={!calculationId} className="b2cc-submit-btn">
-                Elegir proyecto para compensar
-              </button>
+            <div className="b2cc-trip-passengers">
+              <span className="b2cc-field-label">Pasajeros</span>
+              <div className="b2cc-stepper">
+                <button
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, passengers: Math.max(1, prev.passengers - 1) }))}
+                  disabled={formData.passengers <= 1}
+                  className="b2cc-stepper-btn"
+                  aria-label="Quitar un pasajero"
+                >
+                  <FaMinus aria-hidden="true" />
+                </button>
+                <output className="b2cc-stepper-display" aria-live="polite">{formData.passengers}</output>
+                <button
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, passengers: Math.min(10, prev.passengers + 1) }))}
+                  disabled={formData.passengers >= 10}
+                  className="b2cc-stepper-btn"
+                  aria-label="Agregar un pasajero"
+                >
+                  <FaPlus aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            {!calculationId && (
-              <p className="b2cc-login-note">Para compensar necesitas iniciar sesión: el cálculo se guarda en tu cuenta.</p>
+          </div>
+        </form>
+
+        <section className="b2cc-ticket" aria-label="Tu viaje">
+          <div className="b2cc-ticket-top">
+            <RouteMap
+              routes={routes}
+              places={places}
+              label={trip ? `Mapa de la ruta de ${routeText}` : 'Mapa de Sudamérica, sin ruta elegida'}
+              className="b2cc-ticket-map"
+            />
+            <div className="b2cc-ticket-route">
+              <div>
+                <span className="b2cc-ticket-code" data-empty={!origin || undefined}>{origin?.code ?? 'Origen'}</span>
+                <span className="b2cc-ticket-city">{origin?.city ?? 'Por elegir'}</span>
+              </div>
+              <div>
+                <span className="b2cc-ticket-code" data-empty={!destination || undefined}>{destination?.code ?? 'Destino'}</span>
+                <span className="b2cc-ticket-city">{destination?.city ?? 'Por elegir'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="b2cc-ticket-stub">
+            {error ? (
+              <div role="alert" className="b2cc-error">
+                <FaInfoCircle className="b2cc-error-icon" aria-hidden="true" />
+                <span>
+                  {error}
+                  {trip && (
+                    <button type="button" className="b2cc-link" onClick={() => { setEstimate(null); setRetry((n) => n + 1); }}>
+                      Calcular de nuevo
+                    </button>
+                  )}
+                </span>
+              </div>
+            ) : shown ? (
+              <div className="b2cc-ticket-figures" data-stale={!fresh || undefined}>
+                <div>
+                  <span className="b2cc-ticket-label">Huella del viaje</span>
+                  <strong className="b2cc-ticket-kg">{fmtInt(shown.emissions.kgCO2e)} <span>kg CO₂e</span></strong>
+                </div>
+                <div>
+                  <span className="b2cc-ticket-label">Compensarla cuesta</span>
+                  <strong className="b2cc-ticket-price">
+                    {price ? <><span>desde</span> {fmtCLP(price)}</> : <span>según el proyecto</span>}
+                  </strong>
+                </div>
+                <p className="b2cc-ticket-meta">
+                  {shown.meta.tripType === 'round_trip' ? 'Ida y vuelta' : 'Solo ida'} · {fmtInt(shown.meta.distanceKmTotal)} km ·{' '}
+                  {fmtInt(shown.emissions.passengers)} {shown.emissions.passengers === 1 ? 'pasajero' : 'pasajeros'} · {cabinLabel}
+                </p>
+              </div>
+            ) : (
+              <p className="b2cc-ticket-hint">
+                {trip || autoCalculating
+                  ? 'Calculando la huella de tu vuelo…'
+                  : 'Elige origen y destino: aquí verás la huella del viaje y cuánto cuesta compensarla.'}
+              </p>
             )}
+
+            <button type="button" onClick={handleCompensate} disabled={!fresh || Boolean(error) || Boolean(busy)} className="b2cc-submit-btn">
+              {busy === 'compensate'
+                ? <><FaSpinner className="b2cc-spin" aria-hidden="true" /> Guardando tu viaje…</>
+                : 'Elegir proyecto para compensar'}
+            </button>
+            {isSaved ? (
+              <p className="b2cc-ticket-saved" role="status">
+                <FaCheckCircle aria-hidden="true" /> Guardado. <Link to="/b2c/flights">Ver en Mis viajes</Link>
+              </p>
+            ) : (
+              <button type="button" onClick={handleSave} disabled={!fresh || Boolean(error) || Boolean(busy)} className="b2cc-btn-secondary">
+                {busy === 'save' ? 'Guardando…' : 'Guardar y compensar después'}
+              </button>
+            )}
+            {needsLogin && (
+              <p className="b2cc-login-note" role="alert">Para compensar necesitas iniciar sesión: el cálculo se guarda en tu cuenta.</p>
+            )}
+            <p className="b2cc-ticket-method">
+              Estimado con factores DEFRA 2025 y GHG Protocol. <Link to="/metodologia">Ver metodología</Link>
+            </p>
           </div>
-        </div>
-      )}
+        </section>
+      </div>
     </B2CLayout>
   );
 };

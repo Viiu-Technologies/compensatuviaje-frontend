@@ -13,17 +13,13 @@ interface FlightRouteProps {
   tone: 'balance' | 'route';
   /** Lo que lee el lector de pantalla. Sin él, la escena es decorativa. */
   label?: string;
-  /** Al cambiar, el trazo se dibuja de nuevo (otra ruta). */
-  replayKey?: string;
   start?: React.ReactNode;
   end?: React.ReactNode;
-  /** Franja más baja, para ir dentro de un formulario. */
-  low?: boolean;
   className?: string;
 }
 
 /** Ruta de vuelo: el avión se detiene en el porcentaje real. */
-const FlightRoute: React.FC<FlightRouteProps> = ({ percent, tone, label, replayKey, start, end, low, className }) => {
+const FlightRoute: React.FC<FlightRouteProps> = ({ percent, tone, label, start, end, className }) => {
   const v = Math.max(0, Math.min(100, percent || 0));
   const a11y = !label
     ? { 'aria-hidden': true }
@@ -33,9 +29,9 @@ const FlightRoute: React.FC<FlightRouteProps> = ({ percent, tone, label, replayK
 
   return (
     <div className={className}>
-      <div className="ctv-route ctv-route-sky" data-tone={tone} data-low={low ? '' : undefined} {...a11y}>
+      <div className="ctv-route ctv-route-sky" data-tone={tone} {...a11y}>
         <img src="/clips/metodologia.webp" alt="" width={1280} height={720} decoding="async" fetchPriority="high" />
-        <svg key={replayKey} viewBox="0 0 600 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg viewBox="0 0 600 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <path className="ctv-route-case" d={PATH} />
           <path className="ctv-route-line" d={PATH} />
           {v > 0 && <path className="ctv-route-done" d={PATH} pathLength={100} style={{ strokeDasharray: `${v} 100` }} />}

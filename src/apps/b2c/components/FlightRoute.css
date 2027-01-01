@@ -7,7 +7,6 @@
   background: #123a52;
   aspect-ratio: 600 / 190;
 }
-.ctv-route-sky[data-low] { aspect-ratio: 600 / 148; }
 
 /* La foto se recorta por abajo: cordillera y cielo limpio, sin las estelas de arriba. */
 .ctv-route-sky img {

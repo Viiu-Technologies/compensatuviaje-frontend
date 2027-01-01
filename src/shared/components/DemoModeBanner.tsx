@@ -3,11 +3,12 @@ import { useLocation } from 'react-router-dom';
 import { useSiteConfig } from '../services/siteConfig';
 
 /**
- * Rutas donde el modo demostración importa: pagar y ver o verificar un
- * certificado. En la portada y los paneles el aviso solo estorba; ahí ya avisan
+ * Rutas donde el modo demostración importa: ver un precio, pagar y ver o
+ * verificar un certificado. En la portada y los paneles el aviso solo estorba; ahí ya avisan
  * el PDF, el correo y el verificador del certificado.
  */
 const DEMO_NOTICE_ROUTES = [
+  '/b2c/calculator', // muestra cuánto cuesta compensar
   '/b2c/projects', // único punto de pago B2C (Webpay)
   '/b2c/payment-result',
   '/b2c/certificates',
