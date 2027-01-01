@@ -9,6 +9,7 @@ import { findAirport, searchAirports, toMapPlace, type Airport } from '../servic
 import RouteMap, { type MapRoute } from '../../../shared/components/map/RouteMap';
 import B2CLayout from './B2CLayout';
 import CalculatorModeSwitch from './CalculatorModeSwitch';
+import Rolling from '../../../shared/components/panel/Rolling';
 import { cx, fmtCLP, fmtInt } from '../ui';
 import './B2CCalculator.css';
 
@@ -574,12 +575,12 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
               <div className="b2cc-ticket-figures" data-stale={!fresh || undefined}>
                 <div>
                   <span className="b2cc-ticket-label">Huella del viaje</span>
-                  <strong className="b2cc-ticket-kg">{fmtInt(shown.emissions.kgCO2e)} <span>kg CO₂e</span></strong>
+                  <strong className="b2cc-ticket-kg"><Rolling value={fmtInt(shown.emissions.kgCO2e)} /> <small>kg CO₂e</small></strong>
                 </div>
                 <div>
                   <span className="b2cc-ticket-label">Compensarla cuesta</span>
                   <strong className="b2cc-ticket-price">
-                    {price ? <><span>desde</span> {fmtCLP(price)}</> : <span>según el proyecto</span>}
+                    {price ? <><small>desde</small> <Rolling value={fmtCLP(price)} /></> : <small>según el proyecto</small>}
                   </strong>
                 </div>
                 <p className="b2cc-ticket-meta">

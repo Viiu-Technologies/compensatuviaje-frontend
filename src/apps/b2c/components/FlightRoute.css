@@ -65,7 +65,13 @@
   offset-rotate: auto;
 }
 
+/* Árboles por crecer, apenas visibles; los de la parte compensada, en verde. */
+.ctv-route-tree { fill: rgba(255, 255, 255, 0.13); transform-origin: 0 0; }
+.ctv-route-tree[data-grown] { fill: #63c65a; }
+
 @media (prefers-reduced-motion: no-preference) {
+  .ctv-route-tree[data-grown] { animation: ctv-route-tree 600ms var(--ctv-ease-out) calc(250ms + var(--i) * 32ms) backwards; }
+  [data-reveal='wait'] .ctv-route-tree[data-grown] { animation: none; }
   .ctv-route-done {
     transition: stroke-dasharray var(--ctv-t-slow) var(--ctv-ease-in-out);
     animation: ctv-route-draw var(--ctv-t-draw) var(--ctv-ease-in-out) 200ms backwards;
@@ -82,4 +88,7 @@
 }
 @keyframes ctv-route-fly {
   from { offset-distance: 0%; }
+}
+@keyframes ctv-route-tree {
+  from { transform: scaleY(0); }
 }

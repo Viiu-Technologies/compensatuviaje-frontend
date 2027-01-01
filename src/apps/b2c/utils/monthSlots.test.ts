@@ -31,6 +31,11 @@ describe('monthSlots', () => {
     expect(months[11].trips).toHaveLength(1);
   });
 
+  it('puede mostrar seis meses y retroceder de a seis', () => {
+    expect(monthSlots([], NOW, 0, 6).map((m) => m.id)).toEqual(['2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01']);
+    expect(monthSlots([], NOW, 1, 6)[5].id).toBe('2026-07');
+  });
+
   it('no cuenta viajes sin fecha válida', () => {
     expect(monthSlots([trip({ date: '' })], NOW).every((m) => m.trips.length === 0)).toBe(true);
   });

@@ -68,6 +68,60 @@ html[data-demo-mode] aside.ctv-panel-side {
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
+/* Menú como ruta: línea de puntos, una parada por sección y quien viaja por ella. */
+.ctv-panel-side [data-route]::before {
+  content: '';
+  position: absolute;
+  top: 1.25rem;
+  bottom: 1.25rem;
+  left: 11px;
+  width: 2px;
+  background: radial-gradient(circle, #5d8a84 1px, transparent 1.3px) 0 0 / 2px 7px;
+}
+.ctv-stop::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -24px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: 2px solid #5d8a84;
+  border-radius: 50%;
+  background: #012120;
+}
+.ctv-stop:hover::before { border-color: #ffffff; }
+.ctv-traveler {
+  position: absolute;
+  top: -12px;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #012120;
+  color: var(--ctv-brand-bright);
+  font-size: 17px;
+}
+.ctv-traveler[hidden] { display: none; }
+
+.ctv-panel-bottomnav[data-route]::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: radial-gradient(circle, #5b8580 1px, transparent 1.3px) 0 0 / 7px 2px;
+}
+.ctv-panel-bottomnav .ctv-traveler { top: -12px; left: -11px; width: 22px; height: 22px; background: #ffffff; color: var(--ctv-accent-contrast); font-size: 15px; }
+/* Aire para que el avión no pise el ícono de la sección. */
+.ctv-panel-bottomnav[data-route] { padding-top: 6px; border-top-color: transparent; }
+
+@media (forced-colors: active) {
+  .ctv-traveler { color: CanvasText; }
+}
+
 /* Tabla que en celular pasa a filas apiladas. Cada <td> lleva data-label. */
 .ctv-table {
   width: 100%;

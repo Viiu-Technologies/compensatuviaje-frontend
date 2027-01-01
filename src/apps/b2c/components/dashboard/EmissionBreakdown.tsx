@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import b2cApi, { type DashboardData, type DashboardPeriod } from '../../services/b2cApi';
+import b2cApi, { type DashboardData, type DashboardPeriod, type EmissionCategoryItem } from '../../services/b2cApi';
+import Reveal from '../../../../shared/components/panel/Reveal';
 import { Skeleton, btn, cx, fmtInt, fmtKgAuto } from '../../ui';
+import './EmissionBreakdown.css';
 
 const PERIODS: { id: DashboardPeriod; label: string }[] = [
   { id: '30d', label: 'Últimos 30 días' },
@@ -8,6 +10,17 @@ const PERIODS: { id: DashboardPeriod; label: string }[] = [
   { id: '1y', label: 'Últimos 12 meses' },
   { id: 'all', label: 'Histórico total' },
 ];
+
+/** Un color por tipo de viaje, siempre el mismo aunque cambie el orden. */
+const COLORS: Record<string, string> = { international: '#1d5b96', national: '#4296d8', ground: '#b0661c' };
+
+const headline = (categories: EmissionCategoryItem[]) => {
+  const [first, second] = [...categories].sort((a, b) => b.tons - a.tons);
+  if (!first) return 'De dónde viene tu huella';
+  const name = first.name.toLowerCase();
+  if (!second) return `Toda tu huella viene de ${name}`;
+  return first.percentage === second.percentage ? 'De dónde viene tu huella' : `Los ${name} pesan más`;
+};
 
 /** Variación contra el período anterior; vacío cuando no hay con qué comparar. */
 const deltaText = (pct: number | null) =>
@@ -41,7 +54,7 @@ const EmissionBreakdown: React.FC = () => {
   return (
     <section aria-labelledby="origen-titulo" aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="origen-titulo" className="sigue-titulo !mb-0">De dónde viene tu huella</h2>
+        <h2 id="origen-titulo" className="sigue-titulo !mb-0">{failed ? 'De dónde viene tu huella' : headline(categories)}</h2>
         <div>
           <label htmlFor="b2c-period" className="sr-only">Período</label>
           <select
@@ -72,21 +85,22 @@ const EmissionBreakdown: React.FC = () => {
               : 'No registraste viajes en este período.'}
           </p>
           {categories.length > 0 && (
-            <ul className="m-0 mt-5 grid list-none gap-5 p-0">
-              {categories.map((cat) => (
-                <li key={cat.id}>
-                  <div className="flex items-baseline justify-between gap-3 text-base">
-                    <span className="font-medium text-gray-900">{cat.name}</span>
-                    <span className="text-gray-600 tabular-nums whitespace-nowrap">
-                      {fmtKgAuto(cat.tons * 1000)}, {cat.percentage} %
-                    </span>
-                  </div>
-                  <div className="mt-2 h-3 overflow-hidden rounded-sm bg-[#ebe3d1]" aria-hidden="true">
-                    <div className="ctv-fill bg-brand-900" style={{ '--ctv-v': Math.max(0, Math.min(100, cat.percentage || 0)) } as React.CSSProperties} />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <Reveal key={period}>
+              <div className="origen-barra" aria-hidden="true">
+                {categories.map((cat) => (
+                  <span key={cat.id} style={{ flexGrow: cat.tons, background: COLORS[cat.id] }} />
+                ))}
+              </div>
+              <ul className="origen-lista">
+                {categories.map((cat) => (
+                  <li key={cat.id} style={{ '--color': COLORS[cat.id] } as React.CSSProperties}>
+                    <strong>{cat.percentage} %</strong>
+                    <span>{cat.name}</span>
+                    <span>{fmtKgAuto(cat.tons * 1000)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
           )}
         </>
       )}

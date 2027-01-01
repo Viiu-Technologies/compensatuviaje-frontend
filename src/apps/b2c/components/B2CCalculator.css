@@ -464,8 +464,8 @@
 }
 .b2cc-ticket-kg { font-size: 2.25rem; }
 .b2cc-ticket-price { font-size: 1.5rem; line-height: 1.75; }
-.b2cc-ticket-kg span,
-.b2cc-ticket-price span { font-size: 1rem; font-weight: 500; }
+.b2cc-ticket-kg small,
+.b2cc-ticket-price small { font-size: 1rem; font-weight: 500; }
 .b2cc-ticket-meta { grid-column: 1 / -1; margin: 0; font-size: 0.875rem; color: var(--ctv-ink-soft); }
 .b2cc-ticket-hint { margin: 0 0 0.5rem; max-width: 34ch; font-size: 1rem; line-height: 1.5; color: var(--ctv-ink-soft); text-wrap: pretty; }
 .b2cc-ticket-saved {

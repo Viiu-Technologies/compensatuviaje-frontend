@@ -4,10 +4,11 @@ import B2CLayout from './B2CLayout';
 import b2cApi, { type B2CCalculation, type DashboardData } from '../services/b2cApi';
 import { useAirports } from '../services/airports';
 import EmissionBreakdown from './dashboard/EmissionBreakdown';
-import MonthWindows from './dashboard/MonthWindows';
+import MonthChart from './dashboard/MonthChart';
 import NextSteps from './dashboard/NextSteps';
 import { NewsletterPrompt } from './NewsletterPreference';
 import FlightRoute from './FlightRoute';
+import Rolling from '../../../shared/components/panel/Rolling';
 import Reveal from '../../../shared/components/panel/Reveal';
 import { useAuth } from '../context/AuthContext';
 import { ErrorState, Skeleton, btn, cx, fmtInt, fmtKgAuto, fmtPercent, firstName } from '../ui';
@@ -102,7 +103,7 @@ export const B2CDashboard: React.FC = () => {
           <div>
             <h2 ref={summaryRef}>
               {hasPending
-                ? <>Te quedan <b>{fmtKgAuto(stats.totalPendingKg)}</b> por compensar</>
+                ? <>Te quedan <b><Rolling value={fmtKgAuto(stats.totalPendingKg)} /></b> por compensar</>
                 : hasTrips ? 'Compensaste todos tus viajes' : 'Todavía no registras viajes'}
             </h2>
             <p>
@@ -124,8 +125,8 @@ export const B2CDashboard: React.FC = () => {
               tone="balance"
               percent={stats.compensationRate}
               label="Parte de tu huella compensada"
-              start={`${fmtPercent(stats.compensationRate)} compensado`}
-              end="100 %"
+              start={<><strong className="inicio-avance"><Rolling value={fmtPercent(stats.compensationRate)} /></strong> compensado</>}
+              end={hasPending ? `Faltan ${fmtKgAuto(stats.totalPendingKg)}` : 'Sin pendientes'}
             />
           ) : (
             <FlightRoute tone="balance" percent={0} />
@@ -146,7 +147,7 @@ export const B2CDashboard: React.FC = () => {
                   certificates={stats.certificatesCount}
                 />
               </Reveal>
-              <MonthWindows trips={trips} tripTitle={tripTitle} />
+              <MonthChart trips={trips} tripTitle={tripTitle} />
             </>
           ) : (
             <div aria-busy="true">

@@ -82,14 +82,14 @@ export interface MonthSlot {
 }
 
 /**
- * Doce meses seguidos, del más antiguo al más reciente, tengan viajes o no.
- * `back` retrocede de doce en doce. Cada viaje cuenta en su propio mes, aunque
+ * Meses seguidos, del más antiguo al más reciente, tengan viajes o no.
+ * `back` retrocede de a `size` meses. Cada viaje cuenta en su propio mes, aunque
  * se haya compensado después.
  */
-export function monthSlots(trips: B2CCalculation[], now: Date, back = 0): MonthSlot[] {
+export function monthSlots(trips: B2CCalculation[], now: Date, back = 0, size = 12): MonthSlot[] {
   const byMonth = new Map(groupByMonth(trips).map((m) => [m.id, m.trips]));
-  return Array.from({ length: 12 }, (_, i) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - 11 - back * 12 + i, 1);
+  return Array.from({ length: size }, (_, i) => {
+    const date = new Date(now.getFullYear(), now.getMonth() + 1 - (back + 1) * size + i, 1);
     const id = monthId(date);
     const inMonth = byMonth.get(id) ?? [];
     const pending = inMonth.filter((t) => !t.isCompensated);

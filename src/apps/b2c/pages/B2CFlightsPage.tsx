@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FaPlane, FaCheckCircle, FaClock, FaPlus, FaTrashAlt, FaCertificate, FaCar } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
 import Reveal from '../../../shared/components/panel/Reveal';
+import Rolling from '../../../shared/components/panel/Rolling';
 import { withPanelTransition } from '../../../shared/components/panel/viewTransition';
 import RouteMap from '../../../shared/components/map/RouteMap';
 import b2cApi, { type B2CCalculation } from '../services/b2cApi';
@@ -196,7 +197,7 @@ const B2CFlightsPage: React.FC = () => {
         <div>
           <h2 className="viajes-title">
             {pending.length > 0
-              ? `Te faltan ${fmtKgAuto(pendingKg)} por compensar`
+              ? <>Te faltan <Rolling value={fmtKgAuto(pendingKg)} /> por compensar</>
               : 'Todos tus viajes están compensados'}
           </h2>
           <p className="m-0 mt-2 text-base text-gray-600 tabular-nums">
