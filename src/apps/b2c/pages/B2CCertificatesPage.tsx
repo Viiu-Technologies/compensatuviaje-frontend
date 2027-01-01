@@ -8,7 +8,7 @@ import { downloadCertificatePDF } from '../utils/CertificatePDF';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import { toast } from 'sonner';
 import {
-  Badge, Card, Dialog, EmptyState, ErrorState, Skeleton, btn, cx, fmtDate, fmtInt, fmtNum,
+  Badge, Card, Dialog, EmptyState, ErrorState, Skeleton, btn, cx, fmtDate, fmtInt, fmtNum, unitFor
 } from '../ui';
 
 /**
@@ -35,7 +35,7 @@ const statusBadge = (status: string) =>
   );
 
 const unitsText = (cert: B2CCertificate) =>
-  cert.unitsFinanced ? `Financió ${fmtInt(cert.unitsFinanced)} ${cert.impactUnit || 'unidades de impacto'}` : null;
+  cert.unitsFinanced ? `Financió ${fmtInt(cert.unitsFinanced)} ${unitFor(cert.unitsFinanced, cert.impactUnit || 'unidades de impacto')}` : null;
 
 const B2CCertificatesPage: React.FC = () => {
   const [certificates, setCertificates] = useState<B2CCertificate[]>([]);
@@ -150,7 +150,7 @@ const B2CCertificatesPage: React.FC = () => {
                   const about = [cert.project, cert.flightRoute, unitsText(cert)].filter(Boolean).join(' · ');
                   return (
                     <tr key={cert.id}>
-                      <td data-label="Certificado">
+                      <td data-label="Certificado" className="ctv-title">
                         <span className="min-w-0">
                           <span className="block font-mono text-sm text-gray-900">{cert.certificateNumber || cert.id.slice(0, 8)}</span>
                           {about && <span className="block text-xs text-gray-500">{about}</span>}

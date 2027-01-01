@@ -215,7 +215,7 @@ const B2CAssistantPage: React.FC = () => {
               role="alert"
               className="m-0 mb-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800"
             >
-              {error}
+              {error} Tu pregunta sigue en el cuadro para reenviarla; los datos de tu cuenta están en el menú.
             </p>
           )}
           <Composer

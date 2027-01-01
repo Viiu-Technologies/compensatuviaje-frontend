@@ -176,4 +176,15 @@ html[data-demo-mode] aside.ctv-panel-side {
     left: 0;
     width: 2.75rem;
   }
+
+  /* Celda que titula la fila: sin etiqueta y alineada a la izquierda. */
+  .ctv-table td.ctv-title {
+    display: block;
+    text-align: left;
+    padding-bottom: 0.5rem;
+  }
+
+  .ctv-table td.ctv-title::before {
+    content: none;
+  }
 }

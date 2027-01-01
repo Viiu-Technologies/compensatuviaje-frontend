@@ -94,7 +94,7 @@ const B2CNFTCertificatesPage: React.FC = () => {
             title="Tus NFT"
             action={
               <div className="flex w-full sm:w-auto items-center gap-2">
-                <div className="relative flex-1 sm:flex-none">
+                {certificates.length > 0 && <div className="relative flex-1 sm:flex-none">
                   <input
                     type="search"
                     aria-label="Buscar NFT"
@@ -103,7 +103,7 @@ const B2CNFTCertificatesPage: React.FC = () => {
                     onChange={(e) => setSearch(e.target.value)}
                     className={`${inputCls} sm:w-64`}
                   />
-                </div>
+                </div>}
                 <button type="button" onClick={fetchCertificates} disabled={loading} className={btn.icon} aria-label="Actualizar" title="Actualizar">
                   <FaSyncAlt className={loading ? 'animate-spin' : ''} aria-hidden="true" />
                 </button>

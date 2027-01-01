@@ -48,3 +48,6 @@ export const firstName = (nombre?: string | null, email?: string | null) => {
   const first = base.split(/\s+/)[0] || '';
   return first ? first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '';
 };
+
+// La API entrega la unidad de impacto en singular; solo se pluraliza la conocida.
+export const unitFor = (n: unknown, unit: string) => (Number(n) !== 1 && unit === 'árbol' ? 'árboles' : unit);

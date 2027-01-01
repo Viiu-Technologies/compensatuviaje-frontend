@@ -13,7 +13,7 @@ import ForestPassage from '../components/ForestPassage';
 import b2cApi, { createPaymentTransaction, type B2CProject } from '../services/b2cApi';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import {
-  Badge, Card, EmptyState, ErrorState, Progress, Skeleton, btn, cx, fmtInt, fmtNum, projectTypeLabel,
+  Badge, Card, EmptyState, ErrorState, Progress, Skeleton, btn, cx, fmtInt, fmtNum, projectTypeLabel, unitFor
 } from '../ui';
 
 /**
@@ -295,7 +295,7 @@ const B2CProjectsPage: React.FC = () => {
                     <div className="flex justify-between gap-3">
                       <dt className="text-gray-500">Disponible este mes</dt>
                       <dd className="m-0 font-semibold text-gray-900 text-right">
-                        {fmtInt(project.availableUnits)} {unitName(project)}
+                        {fmtInt(project.availableUnits)} {unitFor(project.availableUnits, unitName(project))}
                         {project.carbon_capture_per_unit && project.availableUnits > 0 ? (
                           <span className="block text-xs font-normal text-gray-500">
                             {fmtNum(calculateTonsFromUnits(project.availableUnits, project.carbon_capture_per_unit), 2)} t CO₂e
@@ -314,7 +314,7 @@ const B2CProjectsPage: React.FC = () => {
                   <div className="mt-auto pt-4">
                     <Progress value={monthlySoldPct(project)} label="Cupo del mes vendido" />
                     <div className="mt-1.5 text-xs text-gray-500">
-                      {fmtInt(sold)} de {fmtInt(approved)} {unitName(project)} del cupo mensual ya compensados
+                      {fmtInt(sold)} de {fmtInt(approved)} {unitFor(approved, unitName(project))} del cupo mensual ya compensados
                     </div>
                     <span className="mt-4 block text-sm font-semibold text-brand-700 underline underline-offset-4">
                       {soldOut ? 'Ver detalle' : hasCalculation ? 'Elegir este proyecto' : 'Ver proyecto'}
@@ -431,7 +431,7 @@ const B2CProjectsPage: React.FC = () => {
                 <div>
                   <div className="flex justify-between text-sm mb-2">
                     <span className="font-medium text-gray-700">Cupo del mes</span>
-                    <span className="text-gray-600">{fmtInt(sold)} de {fmtInt(approved)} {unitName(p)} compensados</span>
+                    <span className="text-gray-600">{fmtInt(sold)} de {fmtInt(approved)} {unitFor(approved, unitName(p))} compensados</span>
                   </div>
                   <Progress value={monthlySoldPct(p)} label="Cupo del mes vendido" />
                   <div className="mt-2 text-xs text-gray-500">Precio: {formatCLPPerTon(p.pricePerTonCLP)}</div>
@@ -442,7 +442,7 @@ const B2CProjectsPage: React.FC = () => {
                     <div className="text-sm text-gray-700">Vas a compensar {fmtNum(tons, 3)} t CO₂e</div>
                     {neededUnits !== null && p.impact_unit && (
                       <div className="text-sm text-gray-700 mt-0.5">
-                        Tu aporte: <b>{fmtInt(neededUnits)} {p.impact_unit}</b>
+                        Tu aporte: <b>{fmtInt(neededUnits)} {unitFor(neededUnits, p.impact_unit)}</b>
                       </div>
                     )}
                     <div className="mt-3">
@@ -456,7 +456,7 @@ const B2CProjectsPage: React.FC = () => {
                   <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 flex items-start gap-2 text-sm text-amber-900">
                     <FaExclamationTriangle className="mt-0.5 flex-shrink-0" aria-hidden="true" />
                     <p className="m-0">
-                      <b>Stock insuficiente.</b> Tu huella necesita {fmtInt(neededUnits)} {unitName(p)} y este proyecto tiene{' '}
+                      <b>Stock insuficiente.</b> Tu huella necesita {fmtInt(neededUnits)} {unitFor(neededUnits, unitName(p))} y este proyecto tiene{' '}
                       {fmtInt(availableStock)} disponibles este mes.
                     </p>
                   </div>

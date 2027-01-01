@@ -272,7 +272,7 @@ const B2CFlightsPage: React.FC = () => {
                         </label>
                       )}
                     </td>
-                    <td data-label="Viaje">
+                    <td data-label="Viaje" className="ctv-title">
                       <span>
                         <span className="flex items-center justify-end sm:justify-start gap-2 font-semibold text-gray-900">
                           <Icon className="text-gray-400" aria-hidden="true" />

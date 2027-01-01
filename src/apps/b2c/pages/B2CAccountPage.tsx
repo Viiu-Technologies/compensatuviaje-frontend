@@ -44,6 +44,7 @@ const B2CAccountPage: React.FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleDownload = async () => {
@@ -94,13 +95,18 @@ const B2CAccountPage: React.FC = () => {
         setDeleting(false);
         return;
       }
-      // La cuenta ya no existe: se cierra la sesión local y se vuelve al inicio.
-      await logout().catch(() => undefined);
-      navigate('/', { replace: true, state: { accountDeleted: true } });
+      setDeleting(false);
+      setDeleted(true);
     } catch {
       setDeleteError(deleteErrorMessage());
       setDeleting(false);
     }
+  };
+
+  // La cuenta ya no existe: se cierra la sesión local al salir de la confirmación.
+  const leave = async () => {
+    await logout().catch(() => undefined);
+    navigate('/', { replace: true, state: { accountDeleted: true } });
   };
 
   const confirmed = confirmText.trim().toUpperCase() === CONFIRM_WORD;
@@ -139,7 +145,7 @@ const B2CAccountPage: React.FC = () => {
             title="Descargar mis datos"
             subtitle="Un archivo con todo lo que guardamos sobre ti"
           />
-          <p className="text-sm text-gray-600 mt-0">
+          <p className="text-sm text-gray-600 mt-0 mb-4">
             Incluye tu perfil, cálculos, viajes, certificados, pagos, insignias y tu suscripción al newsletter,
             en formato JSON para que puedas guardarlo o llevarlo a otro servicio.
           </p>
@@ -173,18 +179,26 @@ const B2CAccountPage: React.FC = () => {
 
       <Dialog
         open={dialogOpen}
-        title="¿Eliminar tu cuenta?"
-        onClose={closeDialog}
+        title={deleted ? 'Tu cuenta fue eliminada' : '¿Eliminar tu cuenta?'}
+        onClose={deleted ? leave : closeDialog}
         busy={deleting}
-        footer={
+        footer={deleted ? (
+          <button type="button" onClick={leave} className={btn.primary}>Salir</button>
+        ) : (
           <>
             <button type="button" onClick={closeDialog} disabled={deleting} className={btn.secondary}>Cancelar</button>
             <button type="button" onClick={handleDelete} disabled={!confirmed || deleting} className={btn.danger}>
               {deleting ? 'Eliminando…' : 'Eliminar definitivamente'}
             </button>
           </>
-        }
+        )}
       >
+        {deleted ? (
+          <p className="m-0" role="status">
+            Borramos tus datos personales. Las compensaciones pagadas y sus certificados se conservan sin ellos.
+          </p>
+        ) : (
+        <>
         <p className="mt-0">
           Se eliminarán tus datos personales y no podrás recuperar la cuenta.
           Para confirmar, escribe <b>{CONFIRM_WORD}</b>:
@@ -199,6 +213,8 @@ const B2CAccountPage: React.FC = () => {
           className={inputCls}
         />
         {deleteError && <p role="alert" className="text-sm text-rose-700 mt-3 mb-0">{deleteError}</p>}
+        </>
+        )}
       </Dialog>
     </B2CLayout>
   );

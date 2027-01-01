@@ -206,8 +206,19 @@ export const Dialog: React.FC<{
     >
       {open && (
         <>
-          <div className="px-6 pt-5 pb-2">
+          <div className="pl-6 pr-3 pt-3 pb-1 flex items-center justify-between gap-3">
             <h2 id={titleId} className="text-lg font-semibold text-gray-900 m-0">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              aria-label="Cerrar"
+              className="shrink-0 inline-flex size-11 items-center justify-center rounded-lg border-0 bg-transparent text-gray-600 cursor-pointer hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
           </div>
           <div className="px-6 pb-2 text-sm text-gray-700">{children}</div>
           {footer && <div className="px-6 pt-4 pb-5 flex justify-end gap-2 flex-wrap">{footer}</div>}
