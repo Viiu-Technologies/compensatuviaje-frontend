@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { Badge, cx, type Tone } from '../../b2c/ui';
+import { Badge, cx, fmtDate, type Tone } from '../../b2c/ui';
 import type { EsgProject, ProjectStatus } from '../../../types/partner.types';
 import { PROJECT_STATUS_LABELS } from '../../../types/partner.types';
 import { unitInfo } from '../ciclo';
@@ -107,47 +107,59 @@ export const unitOf = (p?: Pick<EsgProject, 'impact_unit' | 'impact_unit_type'> 
 export const scoreTone = (score: number): 'good' | 'warning' | 'danger' =>
   score >= 70 ? 'good' : score >= 50 ? 'warning' : 'danger';
 
-const SCORE_TEXT = { good: 'text-brand-700', warning: 'text-amber-700', danger: 'text-rose-700' };
-const SCORE_BAR = { good: 'bg-brand-600', warning: 'bg-amber-500', danger: 'bg-rose-500' };
+const SCORE_BAR = { good: 'bg-brand-900', warning: 'bg-[#9a6a1c]', danger: 'bg-rose-700' };
+const SCORE_WORD = { good: 'Bien', warning: 'Justo', danger: 'Bajo' };
 
-/** Puntaje de una dimensión de la evaluación, con nota opcional desplegable. */
-export const ScoreTile: React.FC<{
-  label: string;
-  score?: number | null;
-  icon?: React.ComponentType<{ className?: string }>;
-  notes?: string | null;
-}> = ({ label, score, icon: Icon, notes }) => {
+/** Puntaje de una dimensión: nombre, barra, cifra y comentario a la vista. */
+export const ScoreRow: React.FC<{ label: string; score?: number | null; notes?: string | null }> = ({ label, score, notes }) => {
   const v = Math.max(0, Math.min(100, Math.round(score ?? 0)));
   const tone = scoreTone(v);
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 min-w-0">
-      <div className="flex items-center gap-2 text-sm text-gray-500">
-        {Icon && <Icon className="w-4 h-4 text-gray-400" aria-hidden="true" />}
-        {label}
+    <li className="py-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="text-base font-semibold text-gray-900">{label}</span>
+        <span className="text-base tabular-nums text-gray-600">
+          {SCORE_WORD[tone]}, <strong className="font-semibold text-gray-900">{v}</strong> de 100
+        </span>
       </div>
-      <p className={cx('m-0 mt-2 text-2xl font-bold tabular-nums leading-none', SCORE_TEXT[tone])}>
-        {v}
-        <span className="text-sm font-medium text-gray-400"> / 100</span>
-      </p>
-      <div
-        className="mt-3 h-1.5 rounded-full bg-gray-100 overflow-hidden"
-        role="progressbar"
-        aria-valuenow={v}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={label}
-      >
-        <div className={cx('h-full rounded-full', SCORE_BAR[tone])} style={{ width: `${v}%` }} />
+      <div className="mt-2 h-2 bg-gray-200" aria-hidden="true">
+        <div className={cx('h-full', SCORE_BAR[tone])} style={{ width: `${v}%` }} />
       </div>
-      {notes && (
-        <details className="mt-3 group">
-          <summary className="cursor-pointer text-xs font-medium text-brand-700 list-none [&::-webkit-details-marker]:hidden">
-            <span className="group-open:hidden">Ver comentario</span>
-            <span className="hidden group-open:inline">Ocultar comentario</span>
-          </summary>
-          <p className="m-0 mt-2 text-xs leading-relaxed text-gray-600">{notes}</p>
-        </details>
-      )}
-    </div>
+      {notes && <p className="m-0 mt-2 max-w-[70ch] text-base text-gray-600 [overflow-wrap:anywhere]">{notes}</p>}
+    </li>
   );
 };
+
+/** Bloque plegable, cerrado al entrar. */
+export const Plegable: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <details className="group border-y border-gray-200">
+    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-2 text-base font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
+      {title}
+      <span className="text-base font-normal text-gray-600 underline underline-offset-4">
+        <span className="group-open:hidden">Ver</span>
+        <span className="hidden group-open:inline">Ocultar</span>
+      </span>
+    </summary>
+    <div className="pb-5">{children}</div>
+  </details>
+);
+
+export interface Evaluacion { id: string; date: string; text: string; marca: Marca; status: string; score?: number | null }
+
+/** Evaluaciones anteriores, la más reciente primero. */
+export const HistorialEvaluaciones: React.FC<{ items: Evaluacion[] }> = ({ items }) => (
+  <Plegable title={`Historial de evaluaciones (${items.length})`}>
+    <ul className="m-0 list-none divide-y divide-gray-200 p-0">
+      {items.map((e) => (
+        <li key={e.id} className="flex items-center gap-4 py-3">
+          <Estaca marca={e.marca} className="flex-shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="m-0 text-base font-semibold text-gray-900">{e.status} <span className="font-normal text-gray-600">{fmtDate(e.date)}</span></p>
+            <p className="m-0 text-sm text-gray-600 [overflow-wrap:anywhere]">{e.text}</p>
+          </div>
+          <span className="flex-shrink-0 text-base tabular-nums text-gray-600">{e.score == null ? 'Sin puntaje' : `${e.score} de 100`}</span>
+        </li>
+      ))}
+    </ul>
+  </Plegable>
+);

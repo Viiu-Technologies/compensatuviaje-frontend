@@ -269,7 +269,7 @@ const ProjectDetail: React.FC = () => {
               )}
               {project.transparency_url && (
                 <Field label="Página de transparencia" className="sm:col-span-2">
-                  <a href={project.transparency_url} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline underline-offset-4 break-all">{project.transparency_url}</a>
+                  <a href={project.transparency_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-gray-900 underline underline-offset-4 break-all">{project.transparency_url}</a>
                 </Field>
               )}
             </dl>

@@ -1,11 +1,5 @@
-// ============================================
-// PARTNER PROFILE PAGE
-// Perfil, datos bancarios y contraseña del partner
-// ============================================
-
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Building2, CreditCard, ImageIcon, Info, Lock, UserCircle } from 'lucide-react';
 import {
   BankDetailsResponse,
   ChangePasswordRequest,
@@ -26,21 +20,7 @@ import {
   updatePartnerProfile,
 } from '../services/partnerApi';
 import { usePartnerContext } from '../context/PartnerContext';
-import {
-  Badge,
-  btn,
-  Card,
-  CardHeader,
-  cx,
-  ErrorState,
-  Field,
-  fmtDate,
-  inputCls,
-  labelCls,
-  PageHeader,
-  Skeleton,
-  type Tone,
-} from '../ui';
+import { Aviso, btn, cx, ErrorState, Estaca, Field, fmtDate, H2, inputCls, labelCls, PageHeader, Skeleton } from '../ui';
 
 const apiMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
@@ -52,18 +32,11 @@ const STATUS_TEXT: Record<PartnerStatus, string> = {
   inactive: 'Cuenta inactiva',
 };
 
-const STATUS_TONES: Record<PartnerStatus, Tone> = {
-  onboarding: 'warning',
-  active: 'success',
-  suspended: 'danger',
-  inactive: 'neutral',
-};
-
 const Label: React.FC<{ htmlFor: string; required?: boolean; children: React.ReactNode }> = ({ htmlFor, required, children }) => (
   <label htmlFor={htmlFor} className={labelCls}>
     {children}
     {required && (
-      <span className="text-rose-600 ml-0.5" aria-hidden="true">
+      <span className="text-rose-700 ml-0.5" aria-hidden="true">
         *
       </span>
     )}
@@ -71,50 +44,51 @@ const Label: React.FC<{ htmlFor: string; required?: boolean; children: React.Rea
 );
 
 const FormError: React.FC<{ message: string | null }> = ({ message }) =>
-  message ? (
-    <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-      {message}
-    </div>
-  ) : null;
+  message ? <Aviso alert marca="rechazo" title="No se guardó" className="mb-5">{message}</Aviso> : null;
 
-// ============================================
-// TABS
-// ============================================
+/** Bloque de una sección, con su título y su acción. */
+const Bloque: React.FC<{ title: string; text?: string; action?: React.ReactNode; children: React.ReactNode }> = ({ title, text, action, children }) => (
+  <section className="not-first:border-t not-first:border-gray-300 not-first:pt-8">
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h3 className={H2}>{title}</h3>
+        {text && <p className="m-0 mt-1 max-w-[62ch] text-base text-gray-600">{text}</p>}
+      </div>
+      {action}
+    </div>
+    {children}
+  </section>
+);
 
 type TabType = 'profile' | 'bank' | 'security';
 
 const Tabs: React.FC<{ active: TabType; onChange: (t: TabType) => void; onboarding?: OnboardingStatus }> = ({ active, onChange, onboarding }) => {
-  const tabs: { id: TabType; label: string; icon: React.ComponentType<{ className?: string }>; attention?: boolean }[] = [
-    { id: 'profile', label: 'Organización', icon: UserCircle, attention: !!onboarding && (!onboarding.steps.profile || !onboarding.steps.logo) },
-    { id: 'bank', label: 'Datos bancarios', icon: CreditCard, attention: !!onboarding && !onboarding.steps.bank_details },
-    { id: 'security', label: 'Seguridad', icon: Lock },
+  const tabs: { id: TabType; label: string; missing?: boolean }[] = [
+    { id: 'profile', label: 'Organización', missing: !!onboarding && (!onboarding.steps.profile || !onboarding.steps.logo) },
+    { id: 'bank', label: 'Datos bancarios', missing: !!onboarding && !onboarding.steps.bank_details },
+    { id: 'security', label: 'Contraseña' },
   ];
   return (
-    <div className="flex gap-1 border-b border-gray-200 mb-6 overflow-x-auto" role="tablist" aria-label="Secciones del perfil">
+    <div className="mb-8 flex flex-wrap gap-x-5 border-b border-gray-300" role="group" aria-label="Secciones del perfil">
       {tabs.map((t) => (
         <button
           key={t.id}
           type="button"
-          role="tab"
-          aria-selected={active === t.id}
+          aria-pressed={active === t.id}
           onClick={() => onChange(t.id)}
           className={cx(
-            'relative flex items-center gap-2 px-4 py-3 -mb-px border-0 border-b-2 bg-transparent text-sm font-medium cursor-pointer whitespace-nowrap transition-colors',
-            active === t.id ? 'border-brand-700 text-brand-800' : 'border-transparent text-gray-500 hover:text-gray-800',
+            '-mb-px inline-flex min-h-12 cursor-pointer items-center gap-2 border-0 border-b-[3px] border-solid bg-transparent px-0 text-base',
+            active === t.id ? 'border-brand-900 font-semibold text-gray-900' : 'border-transparent text-gray-600 hover:text-gray-900',
           )}
         >
-          <t.icon className="w-4 h-4" aria-hidden="true" />
+          {t.missing && <Estaca marca="pendiente" className="h-5! w-2.5!" />}
           {t.label}
-          {t.attention && <span className="w-2 h-2 rounded-full bg-amber-400" aria-label="Pendiente" />}
+          {t.missing && <span className="text-sm font-normal text-gray-600">por completar</span>}
         </button>
       ))}
     </div>
   );
 };
-
-// ============================================
-// ORGANIZACIÓN
-// ============================================
 
 const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () => void }> = ({ profile, onUpdate }) => {
   const [editing, setEditing] = useState(false);
@@ -178,19 +152,18 @@ const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () =>
   const preview = logoMode === 'file' && logoFile ? URL.createObjectURL(logoFile) : profile?.logo_url;
 
   return (
-    <div className="space-y-6">
-      <Card className="p-6 border-gray-200">
-        <CardHeader title="Logo" subtitle="Se muestra en tus proyectos y en los certificados." icon={ImageIcon} />
+    <div className="max-w-3xl space-y-10">
+      <Bloque title="Logo" text="Se muestra en tus proyectos y en los certificados.">
         <div className="flex flex-col sm:flex-row gap-5">
           <div className="w-28 h-28 rounded-xl border border-gray-200 bg-white flex items-center justify-center p-2 flex-shrink-0">
             {preview ? (
               <img src={preview} alt="Logo de la organización" className="max-w-full max-h-full object-contain" />
             ) : (
-              <Building2 className="w-8 h-8 text-gray-300" aria-hidden="true" />
+              <span className="text-sm text-gray-600">Sin logo</span>
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="inline-flex rounded-full bg-gray-100 p-1 mb-3" role="group" aria-label="Origen del logo">
+            <div className="mb-3 flex" role="group" aria-label="Origen del logo">
               {(['file', 'url'] as const).map((m) => (
                 <button
                   key={m}
@@ -198,8 +171,8 @@ const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () =>
                   aria-pressed={logoMode === m}
                   onClick={() => setLogoMode(m)}
                   className={cx(
-                    'rounded-full border-0 px-3.5 py-1 text-xs font-semibold cursor-pointer',
-                    logoMode === m ? 'bg-white text-gray-900 shadow-sm' : 'bg-transparent text-gray-500 hover:text-gray-800',
+                    '-ml-px min-h-11 cursor-pointer border px-4 text-sm font-semibold first:ml-0',
+                    logoMode === m ? 'border-brand-900 bg-brand-900 text-white' : 'border-gray-500 bg-white text-gray-700 hover:bg-gray-100',
                   )}
                 >
                   {m === 'file' ? 'Subir archivo' : 'Usar una URL'}
@@ -224,7 +197,7 @@ const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () =>
                   onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
                   className={cx(
                     inputCls,
-                    'flex-1 min-w-0 py-2 file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-brand-800',
+                    'flex-1 min-w-0 py-2 file:mr-3 file:rounded-xl file:border-0 file:bg-gray-100 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-brand-800',
                   )}
                 />
               )}
@@ -237,15 +210,13 @@ const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () =>
                 {savingLogo ? 'Guardando…' : 'Guardar logo'}
               </button>
             </div>
-            <p className="m-0 mt-1.5 text-xs text-gray-500">PNG, JPG, WEBP o SVG. Mejor con fondo transparente.</p>
+            <p className="m-0 mt-1.5 text-sm text-gray-600">PNG, JPG, WEBP o SVG. Mejor con fondo transparente.</p>
           </div>
         </div>
-      </Card>
+      </Bloque>
 
-      <Card>
-        <CardHeader
+      <Bloque
           title="Datos de la organización"
-          icon={Building2}
           action={
             !editing ? (
               <button type="button" onClick={() => setEditing(true)} className={cx(btn.secondary, btn.sm)}>
@@ -253,18 +224,18 @@ const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () =>
               </button>
             ) : undefined
           }
-        />
+        >
         {!editing ? (
           <dl className="m-0 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-            <Field label="Nombre">{profile?.name || '—'}</Field>
-            <Field label="Email de contacto">{profile?.contact_email || '—'}</Field>
+            <Field label="Nombre">{profile?.name || 'Sin nombre'}</Field>
+            <Field label="Email de contacto">{profile?.contact_email || 'Sin email'}</Field>
             <Field label="Sitio web" className="sm:col-span-2">
               {profile?.website_url ? (
-                <a href={profile.website_url} target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:text-brand-800 break-all">
+                <a href={profile.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-gray-900 underline underline-offset-4 break-all">
                   {profile.website_url}
                 </a>
               ) : (
-                <span className="text-gray-500">Sin sitio web</span>
+                <span className="text-gray-600">Sin sitio web</span>
               )}
             </Field>
           </dl>
@@ -310,7 +281,7 @@ const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () =>
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 mt-6 pt-5 border-t border-gray-100">
+            <div className="flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-200">
               <button
                 type="button"
                 className={btn.secondary}
@@ -328,14 +299,10 @@ const ProfileTab: React.FC<{ profile: PartnerProfileType | null; onUpdate: () =>
             </div>
           </form>
         )}
-      </Card>
+      </Bloque>
     </div>
   );
 };
-
-// ============================================
-// DATOS BANCARIOS
-// ============================================
 
 const BANKS = [
   'Banco de Chile', 'Banco Estado', 'Banco Santander Chile', 'Banco BCI', 'Banco Itaú Chile', 'Banco Scotiabank Chile',
@@ -423,26 +390,18 @@ const BankTab: React.FC<{ onUpdate: () => void }> = ({ onUpdate }) => {
   if (loadFailed) return <ErrorState title="No pudimos cargar tus datos bancarios" onRetry={loadBankDetails} />;
 
   return (
-    <div className="space-y-6">
-      <div className="flex gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
-        <Info className="w-4 h-4 text-gray-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="m-0 text-sm text-gray-600">
-          Los usamos para transferirte los pagos por las compensaciones de tus proyectos.
-        </p>
-      </div>
-
-      <Card>
-        {!editing && bankDetails ? (
-          <>
-            <CardHeader
-              title="Cuenta registrada"
-              icon={CreditCard}
-              action={
+    <div className="max-w-3xl space-y-10">
+      <Bloque
+        title={!editing && bankDetails ? 'Cuenta registrada' : bankDetails ? 'Modificar cuenta' : 'Agrega tu cuenta bancaria'}
+        text="Aquí te transferimos los pagos por las compensaciones de tus proyectos."
+        action={!editing && bankDetails ? (
                 <button type="button" onClick={startEditing} className={cx(btn.secondary, btn.sm)}>
                   Modificar
                 </button>
-              }
-            />
+        ) : undefined}
+      >
+        {!editing && bankDetails ? (
+          <>
             <dl className="m-0 grid gap-x-6 gap-y-5 sm:grid-cols-2">
               <Field label="Banco">{bankDetails.bank_name}</Field>
               <Field label="Tipo de cuenta">{bankDetails.account_type === 'savings' ? 'Cuenta de ahorro' : 'Cuenta corriente'}</Field>
@@ -456,14 +415,13 @@ const BankTab: React.FC<{ onUpdate: () => void }> = ({ onUpdate }) => {
               <Field label="Moneda">{bankDetails.currency}</Field>
             </dl>
             {bankDetails.updated_at && (
-              <p className="m-0 mt-6 pt-4 border-t border-gray-100 text-xs text-gray-500">
+              <p className="m-0 mt-6 pt-4 border-t border-gray-200 text-sm text-gray-600">
                 Actualizado el {fmtDate(bankDetails.updated_at, 'long')}
               </p>
             )}
           </>
         ) : (
           <>
-            <CardHeader title={bankDetails ? 'Modificar cuenta' : 'Agrega tu cuenta bancaria'} icon={CreditCard} />
             <form onSubmit={handleSave}>
               <FormError message={error} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -552,7 +510,7 @@ const BankTab: React.FC<{ onUpdate: () => void }> = ({ onUpdate }) => {
                   </select>
                 </div>
               </div>
-              <div className="flex justify-end gap-2 mt-6 pt-5 border-t border-gray-100">
+              <div className="flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-200">
                 {bankDetails && (
                   <button type="button" onClick={() => setEditing(false)} className={btn.secondary}>
                     Cancelar
@@ -565,14 +523,10 @@ const BankTab: React.FC<{ onUpdate: () => void }> = ({ onUpdate }) => {
             </form>
           </>
         )}
-      </Card>
+      </Bloque>
     </div>
   );
 };
-
-// ============================================
-// SEGURIDAD
-// ============================================
 
 const SecurityTab: React.FC = () => {
   const [saving, setSaving] = useState(false);
@@ -601,8 +555,7 @@ const SecurityTab: React.FC = () => {
   };
 
   return (
-    <Card>
-      <CardHeader title="Cambiar contraseña" icon={Lock} />
+    <Bloque title="Cambiar contraseña">
       <form onSubmit={handleChangePassword} className="max-w-md">
         <FormError message={error} />
         <div className="space-y-5">
@@ -634,7 +587,7 @@ const SecurityTab: React.FC = () => {
               onChange={(e) => setFormData({ ...formData, new_password: e.target.value })}
               className={inputCls}
             />
-            <p className="m-0 mt-1.5 text-xs text-gray-500">Mínimo 8 caracteres.</p>
+            <p className="m-0 mt-1.5 text-sm text-gray-600">Mínimo 8 caracteres.</p>
           </div>
           <div>
             <Label htmlFor="s-confirm" required>
@@ -655,13 +608,9 @@ const SecurityTab: React.FC = () => {
           {saving ? 'Guardando…' : 'Cambiar contraseña'}
         </button>
       </form>
-    </Card>
+    </Bloque>
   );
 };
-
-// ============================================
-// MAIN PROFILE PAGE COMPONENT
-// ============================================
 
 const PartnerProfilePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('profile');
@@ -688,30 +637,40 @@ const PartnerProfilePage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <div className="max-w-4xl">
-      <PageHeader
-        title="Mi perfil"
-        subtitle="Datos de tu organización, cuenta bancaria y acceso."
-        meta={
-          profile ? (
-            <Badge tone={STATUS_TONES[profile.status] ?? 'neutral'}>{STATUS_TEXT[profile.status] ?? PARTNER_STATUS_LABELS[profile.status] ?? profile.status}</Badge>
-          ) : undefined
-        }
-      />
+  const missing = onboarding && ([
+    !onboarding.steps.logo && { text: 'tu logo', tab: 'profile' },
+    !onboarding.steps.profile && { text: 'los datos de tu organización', tab: 'profile' },
+    !onboarding.steps.bank_details && { text: 'tus datos bancarios', tab: 'bank' },
+  ].filter(Boolean) as { text: string; tab: TabType }[]);
+  const status = profile && (STATUS_TEXT[profile.status] ?? PARTNER_STATUS_LABELS[profile.status] ?? profile.status);
 
-      {profile?.status === 'onboarding' && (
-        <div className="mb-6 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <Info className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="m-0 text-sm text-amber-900">Completa los datos de tu organización, el logo y la cuenta bancaria para activar tu cuenta.</p>
-        </div>
+  if (!loading && !profile) return <ErrorState title="No pudimos cargar tu perfil" onRetry={() => { setLoading(true); void loadData(); }} />;
+
+  return (
+    <div>
+      {loading ? (
+        <>
+          <p className="sr-only" role="status">Cargando tu perfil</p>
+          <Skeleton className="mb-8 h-24 max-w-xl" />
+        </>
+      ) : missing?.length ? (
+        <PageHeader
+          title={`Falta ${missing.map((m) => m.text).join(', ').replace(/, ([^,]+)$/, ' y $1')}`}
+          subtitle="Con tu perfil completo puedes verificar tu empresa y crear proyectos."
+          actions={activeTab !== missing[0].tab ? <button type="button" className={btn.primary} onClick={() => setActiveTab(missing[0].tab)}>Completar {missing[0].tab === 'bank' ? 'datos bancarios' : 'organización'}</button> : undefined}
+        />
+      ) : (
+        <PageHeader
+          title={onboarding ? 'Tu perfil está completo' : 'Datos de tu organización'}
+          subtitle={[status && `${status}.`, 'Aquí puedes cambiar tus datos, tu cuenta bancaria y tu contraseña.'].filter(Boolean).join(' ')}
+        />
       )}
 
       <Tabs active={activeTab} onChange={setActiveTab} onboarding={onboarding} />
 
       {activeTab === 'profile' && (loading ? <Skeleton className="h-96" /> : <ProfileTab profile={profile} onUpdate={loadData} />)}
       {activeTab === 'bank' && <BankTab onUpdate={loadData} />}
-      {activeTab === 'security' && <SecurityTab />}
+      {activeTab === 'security' && <div><SecurityTab /></div>}
     </div>
   );
 };
