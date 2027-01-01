@@ -196,9 +196,9 @@ const SideNav: React.FC<{
         <div ref={trackRef} className="relative flex flex-col gap-4" data-route={route || undefined}>
           {route && <span ref={travelerRef} className="ctv-traveler" aria-hidden="true">{props.traveler}</span>}
           {props.groups.map((group, i) => (
-            <div key={group.label ?? i} className="flex flex-col gap-0.5">
+            <div key={group.label ?? i} className={`flex flex-col gap-0.5 ${group.label ? '' : 'ctv-nav-top'}`}>
               {group.label && !collapsed && (
-                <p className={`m-0 px-3 pb-1 text-xs font-medium text-[#8FB0AA] ${route ? 'ml-8' : ''}`}>{group.label}</p>
+                <p className={`ctv-nav-title m-0 px-3 pb-1 text-xs font-medium text-[#8FB0AA] ${route ? 'ml-8' : ''}`}>{group.label}</p>
               )}
               {group.label && collapsed && <hr className="mx-2 mb-2 border-0 border-t border-white/15" />}
               {group.items.map((item) => renderItem(item, route))}
