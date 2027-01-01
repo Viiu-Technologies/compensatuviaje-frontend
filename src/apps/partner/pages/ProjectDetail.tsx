@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { useViewHeader } from '../../../shared/components/panel/viewHeader';
 import type { ProjectEvidence } from '../../../types/evidence.types';
 import { EsgProject, PROJECT_TYPE_LABELS } from '../../../types/partner.types';
-import { cycleOf, unitInfo, type ProjectInCycle } from '../ciclo';
+import { ACCEPTS_EVIDENCE, cycleOf, unitInfo, type ProjectInCycle } from '../ciclo';
 import Diario, { Adjuntos } from '../components/Diario';
 import Estacas from '../components/Estacas';
 import Parcela, { plotData } from '../components/Parcela';
@@ -116,7 +116,7 @@ const ProjectDetail: React.FC = () => {
     ? { project, evidences, cycle: cycleOf(project, evidences) }
     : null;
   const step = item && nextStepOf(item);
-  const canUpload = item && ['corregir', 'subir', 'venta', 'por_activar'].includes(item.cycle.stage);
+  const canUpload = item && ACCEPTS_EVIDENCE.includes(item.cycle.stage);
   const urgent = item && ['corregir', 'subir'].includes(item.cycle.stage);
   const name = project?.name;
   const uploadTo = canUpload ? `/partner/projects/${id}/restock` : null;

@@ -37,7 +37,6 @@ const STAGES = [
   'subir',
   'borrador',
   'rechazado',
-  'bloqueado',
   'desconocido',
   'revision',
   'por_activar',
@@ -49,7 +48,10 @@ const STAGES = [
 export type Stage = (typeof STAGES)[number];
 
 /** El partner tiene algo que hacer en estas etapas. */
-export const NEEDS_PARTNER: Stage[] = ['corregir', 'subir', 'borrador', 'rechazado', 'bloqueado'];
+export const NEEDS_PARTNER: Stage[] = ['corregir', 'subir', 'borrador', 'rechazado'];
+
+/** El backend recibe evidencia mensual en estas etapas. */
+export const ACCEPTS_EVIDENCE: Stage[] = ['corregir', 'subir', 'venta', 'por_activar'];
 
 export interface Cycle {
   stage: Stage;
@@ -77,9 +79,9 @@ export const cycleOf = (project: EsgProject, evidences: ProjectEvidence[] | null
     }
     if (!evidences) return 'desconocido';
     if (hasPendingMonthly(evidences)) return 'revision';
-    // El backend no recibe evidencia de un proyecto en pausa.
-    if (project.status === 'paused') return last?.status === 'rejected' ? 'bloqueado' : 'sin_cupo';
     if (last?.status === 'rejected') return 'corregir';
+    // De un proyecto en pausa el backend solo recibe la corrección de lo rechazado.
+    if (project.status === 'paused') return 'sin_cupo';
     if (soldThisMonth > 0) return 'subir';
     return project.status === 'approved' ? 'por_activar' : 'venta';
   };

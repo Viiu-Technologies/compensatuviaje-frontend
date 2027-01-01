@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import FileUploader from '../../../shared/components/FileUploader';
 import type { ProjectEvidence } from '../../../types/evidence.types';
 import type { EsgProject } from '../../../types/partner.types';
-import { cycleOf, hasPendingMonthly, unitInfo } from '../ciclo';
+import { ACCEPTS_EVIDENCE, cycleOf, unitInfo } from '../ciclo';
 import Diario from '../components/Diario';
 import { diaryOf } from '../diario';
 import { nextStepOf } from '../resumen';
@@ -118,8 +118,7 @@ const MonthlyRestockPage: React.FC = () => {
 
   const unit = unitInfo(project);
   const cycle = cycleOf(project, history);
-  const isPending = hasPendingMonthly(history);
-  const accepts = ['active', 'approved'].includes(project.status);
+  const accepts = ACCEPTS_EVIDENCE.includes(cycle.stage);
   const step = nextStepOf({ project, cycle, evidences: history });
   const { entries } = diaryOf(history);
   const sold = cycle.soldThisMonth;
@@ -130,20 +129,20 @@ const MonthlyRestockPage: React.FC = () => {
   const facts = [
     {
       q: 'Qué subir',
-      a: sold > 0 ? `Fotos de la entrega de ${fmtInt(sold)} ${sold === 1 ? unit.one : unit.many}, lo vendido del cupo vigente.` : 'Fotos de lo que entregaste este mes.',
+      a: sold > 0 ? `Fotos de la entrega de ${fmtInt(sold)} ${sold === 1 ? unit.one : unit.many}, lo vendido del cupo vigente.` : cycle.stage === 'corregir' ? 'Fotos nuevas que resuelvan el motivo del rechazo.' : 'Fotos de lo que entregaste este mes.',
     },
     {
       q: 'Hasta cuándo',
-      a: ends ? `El cupo vigente ${ended ? 'terminó' : 'termina'} el ${fmtDate(ends, 'long')}.` : 'Este proyecto no tiene un cupo con fecha de término.',
+      a: project.status === 'paused' ? 'No hay plazo, pero el proyecto sigue en pausa hasta que aprobemos la corrección.' : ends ? `El cupo vigente ${ended ? 'terminó' : 'termina'} el ${fmtDate(ends, 'long')}.` : 'Este proyecto no tiene un cupo con fecha de término.',
     },
     { q: 'Qué se abre', a: 'Un cupo nuevo para vender por 30 días, desde que aprobamos tu evidencia.' },
   ];
 
   return (
     <div>
-      <PageHeader back={back} title={accepts ? step.title : `${project.name} no recibe evidencia ahora`} subtitle={step.text} />
+      <PageHeader back={back} title={accepts || cycle.stage === 'revision' ? step.title : `${project.name} no recibe evidencia ahora`} subtitle={step.text} />
 
-      {accepts && !isPending && (
+      {accepts && (
         <>
           <dl className="m-0 mb-10 grid divide-gray-200 border-y border-gray-200 max-md:divide-y md:grid-cols-3 md:gap-8">
             {facts.map((f) => (
