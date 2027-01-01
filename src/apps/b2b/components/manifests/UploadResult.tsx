@@ -56,7 +56,7 @@ const UploadResult: React.FC<{ result: UploadBatchResult }> = ({ result }) => {
           <tbody>
             {result.monthlySummaries.map((s) => (
               <tr key={s.periodMonth}>
-                <td className="ctv-title font-semibold text-gray-900">{new Date(s.periodMonth).toLocaleDateString('es-CL', { year: 'numeric', month: 'long' })}</td>
+                <td className="ctv-title font-semibold text-gray-900">{new Date(s.periodMonth).toLocaleDateString('es-CL', { year: 'numeric', month: 'long', timeZone: 'UTC' })}</td>
                 <td data-label="Vuelos" className="ctv-num">{fmtInt(s.flightsCount)}</td>
                 <td data-label="Pasajeros" className="ctv-num">{fmtInt(s.passengers)}</td>
                 <td data-label="Kilómetros" className="ctv-num">{fmtInt(s.distanceKm)}</td>
