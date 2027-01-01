@@ -41,6 +41,77 @@ export function mapRoutes(routes: TripRoute[], airports: Record<string, Airport>
   });
 }
 
+/** Límite de viajes por pago: los ids van en la URL de Proyectos. */
+export const MAX_PER_PAYMENT = 50;
+
+export const sumKg = (trips: B2CCalculation[]) => trips.reduce((sum, t) => sum + (Number(t.co2Kg) || 0), 0);
+
+/**
+ * A dónde ir para compensar. Un vuelo pasa por la calculadora, con sus datos;
+ * un viaje terrestre ya tiene su huella y, como varios juntos, va a Proyectos.
+ */
+export function compensateUrl(trips: B2CCalculation[]): string {
+  const batch = trips.slice(0, MAX_PER_PAYMENT);
+  if (batch.length !== 1) {
+    const ids = batch.map((t) => t.id).join(',');
+    return `/b2c/projects?calcIds=${encodeURIComponent(ids)}&kg=${Number(sumKg(batch).toFixed(4))}`;
+  }
+  const [trip] = batch;
+  if (isGroundTrip(trip)) return `/b2c/projects?calcId=${encodeURIComponent(trip.id)}&kg=${trip.co2Kg}`;
+  const params = new URLSearchParams({
+    origin: trip.originAirport,
+    destination: trip.destinationAirport,
+    cabin: trip.serviceClass || 'economy',
+    passengers: String(trip.passengers || 1),
+    roundTrip: String(trip.roundTrip || false),
+    calculationId: trip.id,
+  });
+  return `/b2c/calculator?${params.toString()}`;
+}
+
+export interface MonthSlot {
+  id: string;
+  label: string;
+  /** "dic" */
+  short: string;
+  year: number;
+  trips: B2CCalculation[];
+  pending: B2CCalculation[];
+  kg: number;
+  pendingKg: number;
+}
+
+/**
+ * Doce meses seguidos, del más antiguo al más reciente, tengan viajes o no.
+ * `back` retrocede de doce en doce. Cada viaje cuenta en su propio mes, aunque
+ * se haya compensado después.
+ */
+export function monthSlots(trips: B2CCalculation[], now: Date, back = 0): MonthSlot[] {
+  const byMonth = new Map(groupByMonth(trips).map((m) => [m.id, m.trips]));
+  return Array.from({ length: 12 }, (_, i) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - 11 - back * 12 + i, 1);
+    const id = monthId(date);
+    const inMonth = byMonth.get(id) ?? [];
+    const pending = inMonth.filter((t) => !t.isCompensated);
+    return {
+      id,
+      label: monthLabel(date),
+      short: date.toLocaleDateString('es-CL', { month: 'short' }).replace('.', ''),
+      year: date.getFullYear(),
+      trips: inMonth,
+      pending,
+      kg: sumKg(inMonth),
+      pendingKg: sumKg(pending),
+    };
+  });
+}
+
+const monthId = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+const monthLabel = (date: Date) => {
+  const name = date.toLocaleDateString('es-CL', { month: 'long' });
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${date.getFullYear()}`;
+};
+
 export interface TripMonth {
   id: string;
   label: string;
@@ -52,11 +123,9 @@ export function groupByMonth(trips: B2CCalculation[]): TripMonth[] {
   const months = new Map<string, TripMonth>();
   for (const trip of trips) {
     const date = toDate(trip.date);
-    const id = date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}` : '';
+    const id = date ? monthId(date) : '';
     if (!months.has(id)) {
-      const name = date?.toLocaleDateString('es-CL', { month: 'long' }) ?? '';
-      const label = date ? `${name.charAt(0).toUpperCase()}${name.slice(1)} ${date.getFullYear()}` : 'Sin fecha';
-      months.set(id, { id, label, trips: [] });
+      months.set(id, { id, label: date ? monthLabel(date) : 'Sin fecha', trips: [] });
     }
     months.get(id)!.trips.push(trip);
   }

@@ -431,6 +431,22 @@ export async function getCalculations(page = 1, limit = 50, type: 'all' | 'fligh
   return { calculations: res.calculations, total: res.total, stats: res.stats };
 }
 
+/** Viajes por petición: el máximo que entrega el backend. */
+const TRIPS_PAGE = 100;
+/** Tope de peticiones, por si `total` no calza con lo que llega. */
+const MAX_TRIP_PAGES = 20;
+
+/** Todos los viajes de la persona. Con una sola página, los totales quedaban cortos. */
+export async function getAllCalculations(): Promise<B2CCalculation[]> {
+  const trips: B2CCalculation[] = [];
+  for (let page = 1; page <= MAX_TRIP_PAGES; page++) {
+    const { calculations = [], total } = await getCalculations(page, TRIPS_PAGE);
+    trips.push(...calculations);
+    if (calculations.length < TRIPS_PAGE || trips.length >= total) break;
+  }
+  return trips;
+}
+
 /**
  * Certificados - Listar certificados del usuario
  */
@@ -716,6 +732,7 @@ export async function deleteCalculation(id: string): Promise<{ success: boolean;
 const b2cApi = {
   getDashboardStats,
   getCalculations,
+  getAllCalculations,
   getCertificates,
   getCertificate,
   downloadCertificatePdf,

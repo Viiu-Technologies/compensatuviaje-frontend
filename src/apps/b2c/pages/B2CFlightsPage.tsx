@@ -7,7 +7,7 @@ import { withPanelTransition } from '../../../shared/components/panel/viewTransi
 import RouteMap from '../../../shared/components/map/RouteMap';
 import b2cApi, { type B2CCalculation } from '../services/b2cApi';
 import { useAirports } from '../services/airports';
-import { groupByMonth, groupRoutes, mapRoutes } from '../utils/tripRoutes';
+import { MAX_PER_PAYMENT, compensateUrl, groupByMonth, groupRoutes, mapRoutes } from '../utils/tripRoutes';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import {
   Badge, Dialog, EmptyState, ErrorState, Skeleton, btn, cx, fmtDate, fmtInt, fmtKgAuto, fmtNum,
@@ -32,9 +32,6 @@ const CABIN: Record<string, string> = {
   business: 'Business',
   first: 'Primera',
 };
-
-/** Límite de viajes por pago: los ids van en la URL de Proyectos. */
-const MAX_SELECTED = 50;
 
 const B2CFlightsPage: React.FC = () => {
   const [flights, setFlights] = useState<B2CCalculation[]>([]);
@@ -70,7 +67,7 @@ const B2CFlightsPage: React.FC = () => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
-      else if (next.size < MAX_SELECTED) next.add(id);
+      else if (next.size < MAX_PER_PAYMENT) next.add(id);
       return next;
     });
   };
@@ -80,8 +77,7 @@ const B2CFlightsPage: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const data = await b2cApi.getCalculations();
-        setFlights(data.calculations || []);
+        setFlights(await b2cApi.getAllCalculations());
       } catch (err: any) {
         console.error('Error fetching flights:', err);
         setError(getErrorMessage(err, 'No pudimos cargar tus viajes. Vuelve a intentarlo en unos momentos.'));
@@ -91,25 +87,6 @@ const B2CFlightsPage: React.FC = () => {
     };
     fetchFlights();
   }, [reloadKey]);
-
-  const handleCompensate = (flight: B2CCalculation) => {
-    // Un viaje terrestre ya tiene su huella calculada: va directo a elegir
-    // proyecto. Antes se mandaba a la calculadora de vuelos con origin=GND.
-    if (isGroundTrip(flight)) {
-      navigate(`/b2c/projects?calcId=${encodeURIComponent(flight.id)}&kg=${flight.co2Kg}`);
-      return;
-    }
-    // Pasar los datos del vuelo a la calculadora a través de query params
-    const params = new URLSearchParams({
-      origin: flight.originAirport,
-      destination: flight.destinationAirport,
-      cabin: flight.serviceClass || 'economy',
-      passengers: String(flight.passengers || 1),
-      roundTrip: String(flight.roundTrip || false),
-      calculationId: flight.id,
-    });
-    navigate(`/b2c/calculator?${params.toString()}`);
-  };
 
   const handleConfirmDelete = async () => {
     if (!flightToDelete) return;
@@ -170,17 +147,8 @@ const B2CFlightsPage: React.FC = () => {
     });
   };
 
-  /** Un viaje sigue su camino habitual; varios van juntos a un solo pago. */
   const compensate = (trips: B2CCalculation[]) => {
-    const batch = trips.slice(0, MAX_SELECTED);
-    if (batch.length === 0) return;
-    if (batch.length === 1) {
-      handleCompensate(batch[0]);
-      return;
-    }
-    const ids = batch.map((f) => f.id).join(',');
-    const kg = batch.reduce((sum, f) => sum + (Number(f.co2Kg) || 0), 0);
-    navigate(`/b2c/projects?calcIds=${encodeURIComponent(ids)}&kg=${Number(kg.toFixed(4))}`);
+    if (trips.length > 0) navigate(compensateUrl(trips));
   };
 
   const layout = (content: React.ReactNode) => (
@@ -285,7 +253,7 @@ const B2CFlightsPage: React.FC = () => {
                       <button type="button" className={cx(btn.primary, 'w-full mb-4')} onClick={() => compensate(r.pending)}>
                         {r.pending.length === 1
                           ? 'Compensar este viaje'
-                          : `Compensar ${fmtInt(Math.min(r.pending.length, MAX_SELECTED))} viajes juntos`}
+                          : `Compensar ${fmtInt(Math.min(r.pending.length, MAX_PER_PAYMENT))} viajes juntos`}
                       </button>
                     )}
                   </li>
@@ -386,7 +354,7 @@ const B2CFlightsPage: React.FC = () => {
                           type="checkbox"
                           checked={selected.has(flight.id)}
                           onChange={() => toggleSelected(flight.id)}
-                          disabled={!selected.has(flight.id) && selected.size >= MAX_SELECTED}
+                          disabled={!selected.has(flight.id) && selected.size >= MAX_PER_PAYMENT}
                           className="w-5 h-5 accent-brand-900 cursor-pointer"
                         />
                         <span className="sr-only">Seleccionar {title} del {fmtDate(flight.date)}</span>
@@ -414,7 +382,7 @@ const B2CFlightsPage: React.FC = () => {
                         )
                       ) : (
                         <>
-                          <button type="button" onClick={() => handleCompensate(flight)} className={cx(btn.secondary, btn.sm)}>
+                          <button type="button" onClick={() => compensate([flight])} className={cx(btn.secondary, btn.sm)}>
                             Compensar
                           </button>
                           <button
