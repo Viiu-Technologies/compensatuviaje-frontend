@@ -186,7 +186,7 @@
   line-height: 1.55;
 }
 
-.ft-boletin__legal a { color: #ffffff; text-underline-offset: 0.2em; }
+.ft-boletin__legal a { color: #ffffff; text-decoration: underline; text-underline-offset: 0.2em; }
 
 .ft-tagline {
   max-width: 26ch;

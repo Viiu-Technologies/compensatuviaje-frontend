@@ -8,6 +8,8 @@
   line-height: 1.55;
 }
 
+.pgs-aviso--espera { visibility: hidden; }
+
 .pgs-recorrido { display: grid; gap: var(--ctv-space-10); }
 
 .pgs-pasos {

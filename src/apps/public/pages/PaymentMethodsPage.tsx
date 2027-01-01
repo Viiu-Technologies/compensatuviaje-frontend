@@ -99,8 +99,9 @@ const PaymentMethodsPage = () => {
             <p className="pi-lead">
               Los datos de tu tarjeta los escribes en la página de Transbank. Nosotros no los vemos ni los guardamos.
             </p>
-            {dePrueba && (
-              <p className="pgs-aviso" role="note">
+            {/* Mientras el servidor responde se reserva su lugar, para que la página no salte. */}
+            {(dePrueba || !config) && (
+              <p className={config ? 'pgs-aviso' : 'pgs-aviso pgs-aviso--espera'} role="note">
                 <strong>Acceso anticipado:</strong> por ahora los pagos se hacen con tarjetas de prueba. No se cobra
                 dinero y los certificados todavía no tienen validez.
               </p>
