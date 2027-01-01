@@ -1,26 +1,5 @@
-// ============================================
-// PDF UPLOADER COMPONENT
-// Componente reutilizable para subir archivos PDF
-// ============================================
-
-/**
- * CONCEPTO: Este es un "componente controlado".
- * 
- * En React, los componentes pueden ser:
- * - Controlados: El padre controla el estado (a través de props)
- * - No controlados: El componente maneja su propio estado interno
- * 
- * Aquí usamos un patrón híbrido:
- * - El archivo seleccionado se comunica al padre via onFileSelect
- * - Pero mantenemos estado interno para preview y drag&drop
- */
-
 import React, { useState, useRef, useCallback } from 'react';
-import { Upload, File, X, AlertCircle, CheckCircle } from 'lucide-react';
-
-// ============================================
-// TYPES
-// ============================================
+import { btn, cx } from '../../ui';
 
 interface PdfUploaderProps {
   /** Callback cuando se selecciona un archivo válido */
@@ -44,17 +23,13 @@ interface ValidationError {
   message: string;
 }
 
-// ============================================
-// COMPONENT
-// ============================================
-
 const PdfUploader: React.FC<PdfUploaderProps> = ({
   onFileSelect,
   maxSizeMB = 10,
   disabled = false,
   isUploading = false,
   currentFileName,
-  instruction = 'Arrastra tu archivo aquí o haz clic para seleccionar',
+  instruction = 'Arrastra el PDF aquí',
   className = ''
 }) => {
   // Estado interno
@@ -173,18 +148,6 @@ const PdfUploader: React.FC<PdfUploaderProps> = ({
   };
 
   /**
-   * Limpiar selección
-   */
-  const clearSelection = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSelectedFile(null);
-    setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  /**
    * Formatear tamaño de archivo
    */
   const formatFileSize = (bytes: number): string => {
@@ -193,104 +156,32 @@ const PdfUploader: React.FC<PdfUploaderProps> = ({
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
-  // Determinar clases CSS según estado
-  const containerClasses = `
-    !relative !border-2 !border-dashed !rounded-xl !p-8 !text-center !transition-all !duration-200 !cursor-pointer
-    ${isDragging 
-      ? '!border-brand-600 !bg-brand-50' 
-      : error 
-        ? '!border-red-300 !bg-red-50' 
-        : selectedFile || currentFileName
-          ? '!border-brand-200 !bg-brand-50'
-          : 'border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:!border-brand-600 hover:!bg-brand-50/50 dark:hover:!bg-brand-600/10'
-    }
-    ${disabled || isUploading ? '!opacity-60 !cursor-not-allowed' : ''}
-    ${className}
-  `;
+  const fileName = selectedFile?.name || currentFileName;
+  const locked = disabled || isUploading;
 
   return (
     <div
-      className={containerClasses}
+      className={cx(
+        'border-2 border-dashed px-6 py-8 text-center',
+        isDragging ? 'border-brand-900 bg-gray-100' : error ? 'border-rose-700 bg-white' : fileName ? 'border-gray-500 border-solid bg-white' : 'border-gray-500 bg-gray-50',
+        locked && 'opacity-70',
+        className,
+      )}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      onClick={openFileSelector}
     >
-      {/* Input oculto */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/pdf"
-        onChange={handleInputChange}
-        className="!hidden"
-        disabled={disabled || isUploading}
-      />
-
-      {/* Estado: Subiendo */}
-      {isUploading && (
-        <div className="!flex !flex-col !items-center !gap-3">
-          <div className="!w-12 !h-12 !border-4 !border-brand-200 !border-t-emerald-600 !rounded-full !animate-spin" />
-          <p className="text-slate-600 dark:text-slate-300 !font-medium">Subiendo archivo...</p>
-        </div>
-      )}
-
-      {/* Estado: Error */}
-      {!isUploading && error && (
-        <div className="!flex !flex-col !items-center !gap-3">
-          <div className="!w-14 !h-14 !rounded-full !bg-red-100 !flex !items-center !justify-center">
-            <AlertCircle className="!w-7 !h-7 !text-red-500" />
-          </div>
-          <p className="!text-red-600 !font-medium">{error.message}</p>
-          <p className="!text-sm text-slate-500 dark:text-slate-400">Haz clic para seleccionar otro archivo</p>
-        </div>
-      )}
-
-      {/* Estado: Archivo seleccionado */}
-      {!isUploading && !error && (selectedFile || currentFileName) && (
-        <div className="!flex !flex-col !items-center !gap-3">
-          <div className="!w-14 !h-14 !rounded-full !bg-brand-50 !flex !items-center !justify-center">
-            <CheckCircle className="!w-7 !h-7 !text-brand-800" />
-          </div>
-          <div className="!flex !items-center !gap-2">
-            <File className="!w-5 !h-5 !text-brand-800" />
-            <span className="text-slate-700 dark:text-slate-200 !font-medium !max-w-xs !truncate">
-              {selectedFile?.name || currentFileName}
-            </span>
-            {selectedFile && (
-              <span className="!text-sm text-slate-500 dark:text-slate-400">
-                ({formatFileSize(selectedFile.size)})
-              </span>
-            )}
-          </div>
-          {!disabled && (
-            <button
-              onClick={clearSelection}
-              className="!flex !items-center !gap-1 !text-sm text-slate-500 dark:text-slate-400 hover:!text-red-500 !transition-colors !bg-transparent !border-0 !cursor-pointer"
-            >
-              <X className="!w-4 !h-4" />
-              Cambiar archivo
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Estado: Vacío (listo para recibir archivo) */}
-      {!isUploading && !error && !selectedFile && !currentFileName && (
-        <div className="!flex !flex-col !items-center !gap-3">
-          <div className={`!w-14 !h-14 !rounded-full !flex !items-center !justify-center !transition-colors ${
-            isDragging ? '!bg-brand-100 dark:!bg-brand-600/20' : 'bg-slate-200 dark:bg-slate-700'
-          }`}>
-            <Upload className={`!w-7 !h-7 ${isDragging ? '!text-brand-800 dark:!text-brand-700' : 'text-slate-500 dark:text-slate-400'}`} />
-          </div>
-          <div>
-            <p className="text-slate-700 dark:text-slate-200 !font-medium">{instruction}</p>
-            <p className="!text-sm text-slate-500 dark:text-slate-400 !mt-1">
-              Formato: PDF • Máximo: {maxSizeMB}MB
-            </p>
-          </div>
-        </div>
-      )}
+      <input ref={fileInputRef} type="file" accept="application/pdf" onChange={handleInputChange} className="hidden" disabled={locked} />
+      <p className="m-0 text-base font-semibold text-gray-900 [overflow-wrap:anywhere]" role={error ? 'alert' : 'status'}>
+        {isUploading ? 'Subiendo el archivo…' : error ? error.message : fileName || instruction}
+      </p>
+      <p className="m-0 mt-1 text-sm text-gray-600">
+        {!error && selectedFile ? formatFileSize(selectedFile.size) : `Un PDF de hasta ${maxSizeMB} MB`}
+      </p>
+      <button type="button" onClick={openFileSelector} disabled={locked} className={cx(btn.secondary, 'mt-4')}>
+        {fileName && !error ? 'Cambiar archivo' : 'Elegir PDF'}
+      </button>
     </div>
   );
 };

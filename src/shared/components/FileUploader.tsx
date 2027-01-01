@@ -110,7 +110,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
       {label && (
         <label className="block text-sm font-medium text-gray-700">
           {label}
-          {required && <span className="text-rose-600 ml-0.5" aria-hidden="true">*</span>}
+          {required && <span className="text-rose-700 ml-0.5" aria-hidden="true">*</span>}
         </label>
       )}
 
@@ -153,8 +153,8 @@ const FileUploader: React.FC<FileUploaderProps> = ({
         <div className="space-y-2">
           <Upload className="mx-auto w-7 h-7 text-slate-400" aria-hidden="true" />
           <p className="text-sm text-gray-600">{description}</p>
-          <p className="text-xs text-gray-400">
-            Máx. {maxSizeMB}MB por archivo · {maxFiles} archivos
+          <p className="text-sm text-gray-600">
+            Máx. {maxSizeMB}MB por archivo, hasta {maxFiles} archivos
           </p>
         </div>
       </div>
@@ -192,7 +192,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
                 <p className="text-sm font-medium text-gray-700 truncate">
                   {file.name}
                 </p>
-                <p className="text-xs text-gray-400">{formatSize(file.size)}</p>
+                <p className="text-sm text-gray-600">{formatSize(file.size)}</p>
               </div>
 
               {/* Remove button */}
@@ -204,7 +204,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
                     removeFile(index);
                   }}
                   aria-label={`Quitar ${file.name}`}
-                  className="text-gray-400 hover:text-rose-600 transition-colors p-1 border-0 bg-transparent cursor-pointer"
+                  className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center text-gray-600 hover:text-rose-700 transition-colors border-0 bg-transparent cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

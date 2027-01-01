@@ -1,0 +1,39 @@
+/* Menú de fichas: pocas opciones, cada una con su dibujo y su nombre completo. */
+.ctv-tiles { border-right: 1px solid var(--ctv-rule); background: var(--ctv-page); }
+.ctv-tiles-list { display: flex; flex: 1; flex-direction: column; gap: clamp(0.125rem, 1dvh, 0.75rem); min-height: 0; overflow-y: auto; margin: 0; padding: 0.75rem 0.625rem; list-style: none; }
+.ctv-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: clamp(4.75rem, 11dvh, 7rem);
+  padding: 0.5rem 0.25rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ctv-ink);
+}
+.ctv-tile > svg { width: clamp(2.25rem, 5dvh, 3rem); height: auto; transition: transform 180ms var(--ctv-ease-out); }
+.ctv-tile small { font-size: 0.75rem; font-weight: 400; line-height: 1.3; color: var(--ctv-ink-soft); text-wrap: balance; }
+a.ctv-tile:hover { background: #f3ebd9; }
+a.ctv-tile:hover > svg { transform: translateY(-2px); }
+a.ctv-tile:active > svg { transform: scale(0.94); }
+a.ctv-tile[aria-current] { border-color: var(--ctv-brand-deep); background: var(--ficha, #f3ebd9); font-weight: 600; color: var(--ctv-brand-deep); }
+.ctv-tile[data-locked] { color: var(--ctv-ink-soft); }
+.ctv-tile[data-locked] > svg { filter: grayscale(1); opacity: 0.45; }
+.ctv-tile-exit { display: flex; align-items: center; justify-content: center; min-height: 3rem; border: 0; border-top: 1px solid var(--ctv-rule); background: none; font-size: 0.875rem; color: var(--ctv-ink-soft); cursor: pointer; }
+.ctv-tile-exit:hover { background: #f3ebd9; color: var(--ctv-ink); }
+
+/* En el cajón del celular hay ancho: la ficha se acuesta. */
+.ctv-panel-drawer .ctv-tile { flex-direction: row; justify-content: flex-start; gap: 0.875rem; min-height: 4rem; padding-inline: 0.75rem; font-size: 1.0625rem; text-align: left; }
+.ctv-panel-drawer .ctv-tile > svg { width: 2.5rem; flex-shrink: 0; }
+.ctv-panel-drawer .ctv-tile small { display: block; font-size: 0.875rem; }
+
+@media (prefers-reduced-motion: reduce) { .ctv-tile > svg { transition: none; transform: none !important; } }
+
+.ctv-panel .ctv-tiles :is(a, button):focus-visible { outline: 3px solid var(--ctv-brand-deep); outline-offset: -3px; }

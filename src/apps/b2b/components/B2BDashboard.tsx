@@ -20,7 +20,7 @@ import PanelShell, { type PanelNavGroup, type PanelNavItem } from '../../../shar
 import Reveal from '../../../shared/components/panel/Reveal';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
-import { ViewHeaderContext, type ViewHeader } from './panelHeader';
+import { ViewHeaderContext, type ViewHeader } from '../../../shared/components/panel/viewHeader';
 import Cordillera from './Cordillera';
 import './carta.css';
 import ViewBoundary from './ViewBoundary';

@@ -1,0 +1,97 @@
+/* Cuaderno de terreno: el papel de los otros paneles, esquina recta y un solo tono de tierra. */
+.campo {
+  --radius-xl: 0.1875rem;
+  --color-gray-50: #f6f1e5;
+  --color-gray-100: #f0e9d9;
+  --color-gray-200: #ddd4c0;
+  --color-gray-400: #6d7c7b;
+  --suelo: #e9dcc3;
+  --tierra: #7a4a2b;
+  --verde: #2b8437;
+  --ocre: #e3ad58;
+  --ocre-borde: #9a6a1c;
+}
+
+.parcela { display: block; width: 100%; height: auto; }
+.parcela-ancha { max-height: 22rem; }
+.parcela-alta { display: none; }
+@media (max-width: 639px) {
+  .parcela-ancha { display: none; }
+  .parcela-alta { display: block; }
+}
+.parcela-suelo { fill: var(--suelo); }
+.parcela-corte { fill: var(--tierra); }
+.parcela-canto { fill: #5f3920; }
+.parcela-surco { stroke: #c9b48f; stroke-width: 1.5; }
+.parcela-hoyo { fill: #a98a5e; }
+.parcela-cuerda { fill: none; stroke: var(--ctv-brand-deep); stroke-width: 2; }
+.parcela-estaca { fill: var(--ctv-brand-deep); }
+.parcela-marca { stroke-width: 0.9; stroke-linejoin: round; }
+.parcela-marca[data-estado='verificado'] { fill: var(--verde); stroke: #1d6a3d; }
+.parcela-marca[data-estado='pendiente'] { fill: var(--ocre); stroke: var(--ocre-borde); }
+.parcela-marca[data-estado='vendido'] { fill: var(--tierra); stroke: #5f3920; }
+.parcela-clave { display: inline-block; width: 1rem; height: 1.25rem; margin-right: 0.4rem; vertical-align: -0.25rem; }
+.parcela-leyenda { display: flex; flex-wrap: wrap; gap: 0.375rem 1.75rem; margin: 0.75rem 0 0; padding: 0; list-style: none; font-size: 0.9375rem; color: var(--color-gray-600); }
+.parcela-leyenda b { font-weight: 600; color: var(--ctv-ink); font-variant-numeric: tabular-nums; }
+.parcela-escala { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--color-gray-600); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .parcela-ancha .parcela-marca,
+  .parcela-alta .parcela-marca { animation: parcela-brota 420ms var(--ctv-ease-out) calc(var(--c) * 55ms) backwards; }
+  @keyframes parcela-brota { from { transform: scaleY(0); } }
+}
+
+/* Pasos como estacas unidas por una cuerda. */
+.estacas { display: grid; margin: 0; padding: 0; list-style: none; }
+.estacas li { position: relative; min-width: 0; padding: 0 0 1.25rem 2.25rem; font-size: 0.9375rem; color: var(--color-gray-600); }
+.estacas li:last-child { padding-bottom: 0; }
+.estacas li > strong { display: block; font-size: 1rem; font-weight: 600; color: var(--ctv-ink); }
+.estacas li[data-paso='luego'] > strong { font-weight: 500; color: var(--color-gray-600); }
+.estacas svg { position: absolute; z-index: 1; top: -0.125rem; left: 0; width: 0.875rem; height: 2rem; overflow: visible; }
+.estacas svg path { fill: var(--ctv-page); stroke: var(--tierra); stroke-width: 1.5; }
+.estacas li[data-paso='listo'] svg path { fill: var(--tierra); }
+.estacas li[data-paso='aqui'] svg path { fill: var(--ocre); stroke: var(--ocre-borde); }
+.estacas li[data-paso='aqui'][data-espera] svg path { fill: #fff; stroke: var(--ctv-brand-deep); stroke-width: 2; }
+.estacas li:not(:last-child)::after { content: ''; position: absolute; top: 0.5rem; bottom: -0.5rem; left: 0.375rem; border-left: 1.5px dashed var(--tierra); }
+.estacas li[data-paso='listo']:not(:last-child)::after { border-left-style: solid; }
+@media (min-width: 768px) {
+  .estacas:not([data-vertical]) { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .estacas:not([data-vertical]) li { padding: 2.5rem 1.25rem 0 0; }
+  .estacas:not([data-vertical]) li:not(:last-child)::after { inset: 0.5rem 0 auto 0; border-left: 0; border-top: 1.5px dashed var(--tierra); }
+  .estacas:not([data-vertical]) li[data-paso='listo']:not(:last-child)::after { border-top-style: solid; }
+}
+
+.estaca { display: inline-block; width: 0.875rem; height: 2rem; }
+.estaca path { fill: #fff; stroke: var(--ctv-brand-deep); stroke-width: 2; }
+.estaca[data-marca='listo'] path { fill: var(--verde); stroke: #1d6a3d; }
+.estaca[data-marca='pendiente'] path { fill: var(--ocre); stroke: var(--ocre-borde); }
+.estaca[data-marca='rechazo'] path { fill: #be123c; stroke: #881337; }
+.estaca[data-marca='neutro'] path { fill: var(--tierra); stroke: #5f3920; }
+
+/* Diario: la primera foto manda, las demás la acompañan. */
+.diario-fotos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.diario-foto { overflow: hidden; aspect-ratio: 4 / 3; background: var(--suelo); }
+.diario-foto:first-child { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+.diario-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+a.diario-foto:hover img { opacity: 0.9; }
+a.diario-foto:focus-visible { outline: 3px solid var(--ctv-brand-deep); outline-offset: 2px; }
+@media (min-width: 640px) { .diario-fotos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.campo :where(a, button, summary):focus-visible { outline: 2px solid var(--ctv-brand-deep); outline-offset: 2px; }
+
+/* Comprobante: papel cortado por abajo, como el del menú. */
+.comprobantes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+.comprobante {
+  position: relative;
+  padding: 1.5rem 1.5rem 2.25rem;
+  background: #fff;
+  border: 1px solid var(--color-gray-300);
+  border-bottom: 0;
+}
+.comprobante::after {
+  content: '';
+  position: absolute;
+  inset: auto -1px 0;
+  height: 0.5rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 0 8 8 16 0V8H0Z' fill='%23faf6ed'/%3E%3Cpath d='M0 0 8 7.300 16 0' fill='none' stroke='%23ccd8d7'/%3E%3C/svg%3E") 0 0 / 16px 8px;
+}
