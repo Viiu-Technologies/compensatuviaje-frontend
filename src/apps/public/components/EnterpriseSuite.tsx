@@ -1,32 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { HiOutlineDocumentReport, HiOutlineCloudUpload, HiOutlineCode, HiCheck } from 'react-icons/hi';
 import { gsap, onRevealCleanup, useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
-import { enterFrom } from '../hooks/motion';
-import { rodarCifras, tituloVivo } from '../hooks/vida';
-import { boletoDe, useFlight } from './howItWorks/flight';
+import { enterFrom, parallax } from '../hooks/motion';
+import { letrasVivas, SplitText } from '../hooks/vida';
+import { flightKey, useFlight } from './howItWorks/flight';
 import ClipVivo from './ClipVivo';
-import ClampText from './landing/ClampText';
+import CabinaEquipo from './empresas/CabinaEquipo';
 import './EnterpriseSuite.css';
 
-const B2B_BENEFITS = [
-  'Reportes con desglose Scope 3 (Categoría 6: viajes de negocio), útiles para informar bajo la NCG 461 de la CMF y la CSRD',
-  'Certificados corporativos consolidados con el detalle de cada compensación',
-];
+const Marca = ({ children }: { children: string }) => <mark className="es-marca">{children}</mark>;
 
 const CAPACIDADES = [
   {
-    Icono: HiOutlineCloudUpload,
     titulo: 'Carga masiva de itinerarios',
     texto: 'Sube los archivos Excel o CSV de tu agencia de viajes y obtén el cálculo consolidado.',
   },
   {
-    Icono: HiOutlineDocumentReport,
-    titulo: 'Resumen mensual para tus reportes CMF y CSRD',
-    texto: 'Consulta en tu panel las emisiones de cada mes, calculadas con factores DEFRA documentados.',
+    titulo: 'Resumen mensual',
+    texto: 'Consulta en tu panel las emisiones de cada mes, calculadas con factores DEFRA documentados, para tus reportes CMF y CSRD.',
   },
   {
-    Icono: HiOutlineCode,
     titulo: 'Integraciones a medida',
     texto: 'Si necesitas conectar tu sistema de reservas, evaluamos la integración contigo.',
   },
@@ -34,62 +27,86 @@ const CAPACIDADES = [
 
 export const EnterpriseSuite: React.FC = () => {
   const vuelo = useFlight();
-  const { ruta, km, factor, total } = boletoDe(vuelo);
-  const cuenta = [
-    { etiqueta: 'Distancia', cifra: km },
-    { etiqueta: 'Factor por km', cifra: factor },
-    { etiqueta: 'Huella CO₂e', cifra: `${total} kg` },
-  ];
 
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
-    // El panel está acostado y se levanta con el scroll mientras sus cifras
-    // ruedan; el texto entra por la izquierda y las capacidades por la derecha.
+    const ancho = window.innerWidth;
+
+    // Las líneas del título cruzan en sentidos opuestos y se encuentran en su lugar.
+    root.querySelectorAll<HTMLElement>('.es-linea').forEach((linea, i) => {
+      gsap.fromTo(
+        linea,
+        { x: (i % 2 ? 1 : -1) * ancho * 0.45 },
+        { x: 0, ease: 'power2.out', scrollTrigger: { trigger: '.es-title', start: 'top 100%', end: 'top 45%', scrub: 0.5 } },
+      );
+      const corte = SplitText.create(linea.querySelectorAll('.es-letras'), { type: 'words,chars', aria: 'none' });
+      onRevealCleanup(letrasVivas(linea, corte.chars as HTMLElement[], true));
+    });
+
+    // El marcador pasa por cada palabra clave cuando llega a la zona de lectura.
+    root.querySelectorAll<HTMLElement>('.es-marca').forEach((marca) => {
+      gsap.fromTo(
+        marca,
+        { '--es-marca': 0 },
+        { '--es-marca': 1, ease: 'none', scrollTrigger: { trigger: marca, start: 'top 72%', end: 'top 50%', scrub: 0.4 } },
+      );
+    });
+
+    // El video se abre mientras su imagen avanza más lento que la página.
+    gsap.fromTo(
+      '.es-clip',
+      { clipPath: 'inset(12% 22% round 24px)' },
+      { clipPath: 'inset(0% 0% round 24px)', ease: 'none', scrollTrigger: { trigger: '.es-clip', start: 'top 95%', end: 'top 30%', scrub: 0.4 } },
+    );
+    parallax('.es-clip > img, .es-clip > video', root.querySelector('.es-clip')!, 50);
+
     gsap.fromTo(
       '.es-panel',
-      { rotationX: 48, y: 160, scale: 0.84, transformPerspective: 1200, transformOrigin: '50% 100%' },
-      {
-        rotationX: 0, y: 0, scale: 1, ease: 'power1.out',
-        scrollTrigger: { trigger: '.es-grid', start: 'top 100%', end: 'top 30%', scrub: 0.6 },
-      },
+      { rotationX: 42, y: 140, scale: 0.86, transformPerspective: 1200, transformOrigin: '50% 100%' },
+      { rotationX: 0, y: 0, scale: 1, ease: 'power1.out', scrollTrigger: { trigger: '.es-grid', start: 'top 100%', end: 'top 35%', scrub: 0.6 } },
     );
-    const tl = sectionTimeline(root)
-      .add(tituloVivo(root, '.es-title'), 0.05)
-      .add(enterFrom('.es-lede', 'left', { x: -60 }), 0.25)
-      .add(enterFrom('.es-benefit-item', 'left', { x: -120, stagger: 0.1 }), 0.35)
-      .add(enterFrom('.es-actions', 'left', { x: -60 }), 0.6)
-      .from('.es-m', { x: (i: number) => [-120, 0, 120][i] ?? 0, y: (i: number) => (i === 1 ? -90 : 0), rotation: (i: number) => [-10, 0, 10][i] ?? 0, autoAlpha: 0, duration: 0.8, ease: 'back.out(1.5)', stagger: 0.08 }, 0.4)
-      .add(enterFrom('.es-feature-item', 'right', { x: 110, stagger: 0.1 }), 0.6);
-    root.querySelectorAll<HTMLElement>('.es-m-val').forEach((cifra, i) => {
-      const { giro, devolver } = rodarCifras(cifra);
-      onRevealCleanup(devolver);
-      tl.add(giro, 0.6 + i * 0.12);
+
+    root.querySelectorAll<HTMLElement>('.es-cap').forEach((cap, i) => {
+      gsap.from(cap.children, {
+        x: (i % 2 ? 1 : -1) * Math.min(260, ancho * 0.3),
+        opacity: 0,
+        ease: 'power2.out',
+        stagger: 0.15,
+        scrollTrigger: { trigger: cap, start: 'top 98%', end: 'top 68%', scrub: 0.5 },
+      });
     });
+
+    const grilla = root.querySelector<HTMLElement>('.es-grid');
+    if (grilla) {
+      sectionTimeline(grilla)
+        .add(enterFrom('.es-content > p', 'left', { x: -90, stagger: 0.12 }), 0.1)
+        .add(enterFrom('.es-actions', 'left', { x: -60 }), 0.5);
+    }
   }, []);
 
   return (
     <section ref={scopeRef} className="es-section" id="empresas" aria-label="Soluciones corporativas de compensación para empresas">
       <div className="es-container">
+        <h2 className="es-title" aria-label="Automatiza la huella Scope 3 de los viajes de tu empresa">
+          <span className="es-linea" aria-hidden="true"><span className="es-letras">Automatiza la huella</span></span>
+          <span className="es-linea" aria-hidden="true"><Marca>Scope 3</Marca> <span className="es-letras">de los viajes</span></span>
+          <span className="es-linea" aria-hidden="true"><span className="es-letras">de tu</span> <Marca>empresa</Marca></span>
+        </h2>
+
         <ClipVivo nombre="empresas" className="es-clip" />
+
         <div className="es-grid">
           <div className="es-content">
-            <h2 className="es-title">
-              Automatiza la huella Scope 3 de los viajes de tu empresa.
-            </h2>
-
-            <ClampText className="es-lede" lines={3}>
+            <p className="es-lede">
               Mide las emisiones de los viajes de negocios de toda tu organización y contribuye a proyectos ambientales verificados.
-              Los reportes sirven para el comité de sustentabilidad, la memoria anual y la auditoría.
-            </ClampText>
-
-            <ul className="es-benefits">
-              {B2B_BENEFITS.map((b) => (
-                <li key={b} className="es-benefit-item">
-                  <HiCheck className="es-benefit-check" aria-hidden="true" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-
+            </p>
+            <p>
+              Los reportes desglosan el <Marca>Scope 3</Marca>, Categoría 6, y sirven para informar bajo la{' '}
+              <Marca>NCG 461</Marca> de la CMF y la <Marca>CSRD</Marca>.
+            </p>
+            <p>
+              Cada compensación queda en un <Marca>certificado corporativo</Marca> consolidado, con su detalle, para el comité de
+              sustentabilidad, la memoria anual y la auditoría.
+            </p>
             <div className="es-actions">
               {/* El formulario de contacto vive en /contacto, no en la landing. */}
               <Link to="/contacto?asunto=b2b#contacto" className="es-btn es-btn--primary" data-magnetic>
@@ -102,35 +119,19 @@ export const EnterpriseSuite: React.FC = () => {
           </div>
 
           <div className="es-panel">
-            <div className="es-panel__cabeza">
-              <p className="es-panel__titulo">Así se calcula cada viaje de tu equipo</p>
-              <p className="es-panel__vuelo">
-                {vuelo.example ? 'Vuelo de ejemplo' : 'Tu vuelo de la calculadora'}, {ruta}
-              </p>
-              <dl className="es-metrics-row">
-                {cuenta.map(({ etiqueta, cifra }) => (
-                  <div key={etiqueta} className="es-m">
-                    <dt className="es-m-label">{etiqueta}</dt>
-                    {/* La clave repone el nodo al cambiar el vuelo: rodarCifras reemplaza su contenido. */}
-                    <dd key={cifra} className="es-m-val">{cifra}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            <ul className="es-features-list">
-              {CAPACIDADES.map(({ Icono, titulo, texto }) => (
-                <li key={titulo} className="es-feature-item">
-                  <Icono className="es-f-icon" aria-hidden="true" />
-                  <div className="es-f-text">
-                    <h3>{titulo}</h3>
-                    <p>{texto}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {/* La clave reinicia el panel cuando llega otro vuelo de la calculadora. */}
+            <CabinaEquipo key={flightKey(vuelo)} vuelo={vuelo} />
           </div>
         </div>
+
+        <ul className="es-capacidades">
+          {CAPACIDADES.map(({ titulo, texto }) => (
+            <li key={titulo} className="es-cap">
+              <h3>{titulo}</h3>
+              <p>{texto}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
