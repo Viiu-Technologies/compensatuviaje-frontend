@@ -1,5 +1,6 @@
 import React, { lazy } from 'react';
 import Header from '../components/Header';
+import Bienvenida from '../components/viaje/Bienvenida';
 import Ventanilla from '../components/viaje/Ventanilla';
 import Boleto from '../components/viaje/Boleto';
 import Arboleda from '../components/viaje/Arboleda';
@@ -42,6 +43,7 @@ const LandingPage: React.FC = () => {
       <a href="#contenido-principal" className="skip-to-content">
         Saltar al contenido
       </a>
+      <Bienvenida />
       <Header transparentAtTop />
       <main id="contenido-principal">
         {/* Las tres primeras escenas cuentan el mismo vuelo, el de la

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { gsap } from '../../hooks/useGsapReveal';
 import QuickFlightCalculator, { type CabinCode } from '../QuickFlightCalculator';
 import { flightFromEstimate, setFlight, useFlight } from '../howItWorks/flight';
 import type { EstimateResponse } from '../../services/publicApi';
@@ -6,6 +7,7 @@ import { getSmoothScroller, registerSectionScroller, scrollToY } from '../../hoo
 import { HEADER_HEIGHT, setHeaderTheme } from '../../hooks/useHeaderTheme';
 import Ciudad from './Ciudad';
 import { cargarClip, clipDe, urlCuadro } from './clips';
+import { alQuedarVisible } from './entrada';
 import { limitar, pesoDeKg, suave, tramo, type Marco } from './escenas';
 import { FIJA } from './fija';
 import { CON_FUENTE, moverCiudad, pintarVentanilla, tamanoCiudad, type Vista } from './pintura';
@@ -30,13 +32,13 @@ const ESPERA_MAXIMA = 4000;
 
 const entero = (n: number) => Math.round(n).toLocaleString('es-CL');
 
-/** Las palabras del titular llegan de distintos lados: [x, y, giro]. */
-const TITULAR: Array<[string, string, string, string]> = [
-  ['¿Cuánto', '-60vw', '0', '-12deg'],
-  ['pesa', '0', '-60vh', '18deg'],
-  ['tu', '50vw', '-20vh', '20deg'],
-  ['próximo', '-40vw', '50vh', '-16deg'],
-  ['vuelo?', '50vw', '40vh', '12deg'],
+/** Las palabras del titular llegan de distintos lados: x e y en fracción de pantalla, giro en grados. */
+const TITULAR: Array<[string, number, number, number]> = [
+  ['¿Cuánto', -0.6, 0, -12],
+  ['pesa', 0, -0.6, 18],
+  ['tu', 0.5, -0.2, 20],
+  ['próximo', -0.4, 0.5, -16],
+  ['vuelo?', 0.5, 0.4, 12],
 ];
 
 const Ventanilla = () => {
@@ -76,6 +78,26 @@ const Ventanilla = () => {
       }),
     [],
   );
+
+  useLayoutEffect(() => {
+    if (!fija || !entrada.current) return;
+    // Con una animación CSS, Chrome a veces deja dibujada la posición de salida.
+    const llegada = gsap.from(entrada.current.querySelectorAll('.vt-llega'), {
+      x: (i: number) => TITULAR[i][1] * window.innerWidth,
+      y: (i: number) => TITULAR[i][2] * window.innerHeight,
+      rotation: (i: number) => TITULAR[i][3],
+      duration: 1.1,
+      ease: 'expo.out',
+      stagger: 0.07,
+      force3D: false,
+      paused: true,
+    });
+    const cancelar = alQuedarVisible(() => llegada.play());
+    return () => {
+      cancelar();
+      llegada.revert();
+    };
+  }, [fija]);
 
   const volar = () => {
     const pista = seccion.current;
@@ -176,6 +198,8 @@ const Ventanilla = () => {
         const w = h * 0.68;
         ventana = { x: ancho - w - margen, y: HEADER_HEIGHT + (disponible - h) / 2, w, h };
       }
+      // La bienvenida termina justo sobre esta ventana.
+      cv.dataset.marco = JSON.stringify(ventana);
       medida = '';
       sucio = true;
     };
@@ -316,15 +340,12 @@ const Ventanilla = () => {
 
         <div ref={entrada} id="calculadora" className="vt-entrada">
           <h1 id="vt-titulo" className="vt-titulo">
-            {TITULAR.map(([palabra, x, y, r], i) => (
+            {TITULAR.map(([palabra], i) => (
               <span key={palabra}>
                 {i > 0 && ' '}
                 {/* Corte fijo: si dependiera del ancho, el titular saltaría al cargar la letra. */}
                 {palabra === 'próximo' && <br />}
-                <span
-                  className="vt-llega"
-                  style={{ '--i': i, '--x': x, '--y': y, '--r': r } as React.CSSProperties}
-                >
+                <span className="vt-llega">
                   {palabra === 'pesa' ? (
                     // El grosor de la palabra sigue los kg del vuelo.
                     <span className="vt-pesa" style={{ fontWeight: pesoDeKg(vuelo.kg) }}>pesa</span>
