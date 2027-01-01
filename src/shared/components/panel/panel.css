@@ -188,3 +188,31 @@ html[data-demo-mode] aside.ctv-panel-side {
     content: none;
   }
 }
+
+/* Barras de desplazamiento del panel. La global es verde brillante y, con
+   scrollbar-color, Windows le pone flechas; por eso se usa la de WebKit si existe. */
+html:has(.ctv-panel),
+.ctv-dialog { --ctv-bar: #7c8d8b; scrollbar-color: var(--ctv-bar) transparent; }
+.ctv-panel-side nav { --ctv-bar: #5b8580; scrollbar-color: var(--ctv-bar) transparent; }
+
+@supports selector(::-webkit-scrollbar) {
+  html:has(.ctv-panel),
+  .ctv-dialog,
+  .ctv-panel-side nav { scrollbar-width: auto; scrollbar-color: auto; }
+
+  html:has(.ctv-panel)::-webkit-scrollbar,
+  .ctv-dialog::-webkit-scrollbar,
+  .ctv-panel-side nav::-webkit-scrollbar { width: 10px; }
+
+  html:has(.ctv-panel)::-webkit-scrollbar-track,
+  .ctv-dialog::-webkit-scrollbar-track,
+  .ctv-panel-side nav::-webkit-scrollbar-track { background: transparent; }
+
+  html:has(.ctv-panel)::-webkit-scrollbar-thumb,
+  .ctv-dialog::-webkit-scrollbar-thumb,
+  .ctv-panel-side nav::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--ctv-bar) content-box;
+  }
+}
