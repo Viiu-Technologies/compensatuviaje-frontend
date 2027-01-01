@@ -91,8 +91,11 @@
 }
 
 .vt-lectura {
+  /* 0: la cifra cuenta en la esquina. 1: es lo único encendido, en el centro. */
+  --foco: 1;
+  --dato: 1;
   position: relative;
-  min-height: 320px;
+  padding: clamp(48px, 9vh, 96px) 20px clamp(48px, 9vh, 96px) var(--vt-margen);
   background: var(--ctv-teal-900);
   color: #ffffff;
 }
@@ -116,10 +119,9 @@
 }
 
 .vt-cifra {
-  position: absolute;
-  right: 20px;
-  bottom: clamp(40px, 9vh, 96px);
-  left: var(--vt-margen);
+  position: relative;
+  width: max-content;
+  max-width: calc(100vw - var(--vt-margen) - 20px);
 }
 
 .vt-ruta,
@@ -142,6 +144,22 @@
   white-space: nowrap;
 }
 
+/* El verde llena la cifra de izquierda a derecha. */
+.vt-kg span {
+  background: linear-gradient(90deg, #3ED32B 50%, #ffffff 50%) calc((1 - var(--foco)) * 100%) 0 / 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.vt-auto {
+  margin: 0.6em 0 0;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+  font-weight: 500;
+  opacity: var(--dato);
+}
+
 .vt-kg small {
   margin-left: 0.25em;
   font-size: 0.2em;
@@ -159,8 +177,15 @@
     padding-top: 330px;
   }
 
-  .vt-lectura {
-    margin: 0;
+  .vt-ruta,
+  .vt-auto {
+    font-size: 0.9375rem;
+    text-wrap: balance;
+  }
+
+  /* La cifra manda en el ancho del bloque; las largas se achican para caber. */
+  .vt-kg {
+    font-size: min(6rem, 66vw / (var(--digitos) * 0.6));
   }
 
   /* El titular va dentro de la ventanilla; pintura.ts oscurece esa zona. */
@@ -185,7 +210,7 @@
 
 @media (prefers-reduced-motion: no-preference) and (min-height: 540px) {
   .vt {
-    height: 640vh;
+    height: 720vh;
   }
 
   /* lvh: al esconderse la barra del navegador en el celular no queda una franja vacía abajo. */
@@ -206,21 +231,42 @@
   }
 
   .vt-lectura {
+    --foco: 0;
+    --dato: 0;
     position: absolute;
     inset: 0;
     z-index: 2;
-    min-height: 0;
+    padding: 0;
     opacity: 0;
     pointer-events: none;
     /* Oscurece la foto donde va el texto: contraste sobre cualquier destino. */
     background: linear-gradient(to top, rgba(0, 40, 40, 0.84), rgba(0, 40, 40, 0.3) 62%, rgba(0, 40, 40, 0.12));
   }
 
+  /* Apaga los videos: queda un resto de paisaje detrás de la cifra. */
+  .vt-lectura::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #002B2A;
+    opacity: calc(var(--foco) * 0.93);
+  }
+
+  .vt-auto {
+    position: absolute;
+    top: 100%;
+    left: 0;
+  }
+
   .vt-cifra {
+    position: absolute;
+    left: var(--vt-margen);
+    transform-origin: 0 0;
     bottom: calc(100lvh - 100svh + clamp(40px, 9vh, 96px));
   }
 
   .vt-ruta-linea {
+    opacity: calc(1 - var(--foco));
     display: block;
   }
 

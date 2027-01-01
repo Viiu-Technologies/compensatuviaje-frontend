@@ -83,6 +83,7 @@ describe('Ventanilla', () => {
     const { container } = montar();
     expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
     expect(container.querySelector('.vt-kg')).toHaveTextContent('274');
+    expect(screen.getByText('Lo mismo que recorrer 1.640 km en auto.')).toBeInTheDocument();
   });
 
   test('tras varios cambios seguidos queda el último destino', async () => {

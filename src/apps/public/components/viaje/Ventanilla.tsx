@@ -8,7 +8,7 @@ import { HEADER_HEIGHT, setHeaderTheme } from '../../hooks/useHeaderTheme';
 import Ciudad from './Ciudad';
 import { cargarClip, clipDe, urlCuadro } from './clips';
 import { alQuedarVisible } from './entrada';
-import { limitar, pesoDeKg, suave, tramo, type Marco } from './escenas';
+import { limitar, mezcla, pesoDeKg, suave, tramo, type Marco } from './escenas';
 import { FIJA } from './fija';
 import { CON_FUENTE, moverCiudad, pintarVentanilla, tamanoCiudad, type Vista } from './pintura';
 import { useMedia } from './useMedia';
@@ -18,13 +18,14 @@ import './Ventanilla.css';
  * Primera pantalla del inicio: la calculadora junto a una ventanilla de avión.
  * Al bajar, la ventanilla crece hasta la altura de la pantalla y otras tres
  * llegan desde los bordes; aparece la ciudad de destino y los kg suben mientras
- * se dibuja la ruta. Sin scroll fijado (ver fija.ts) no hay video y la cifra
+ * se dibuja la ruta. Al terminar el conteo los videos se apagan y la cifra pasa
+ * de la esquina al centro. Sin scroll fijado (ver fija.ts) no hay video y la cifra
  * final va en un bloque debajo.
  */
 
-/** Avance en el que la cifra y la ruta ya están completas: ahí termina «Volar esta ruta». */
-const LLEGADA = 0.81;
-const SEGUNDOS_DE_VUELO = 6.5;
+/** Avance en el que la cifra ya está en el centro, con su equivalencia: ahí termina «Volar esta ruta». */
+const LLEGADA = 0.89;
+const SEGUNDOS_DE_VUELO = 8;
 /** Cuadros por ms del video en reposo, como fracción del clip (8 s a ¾ de velocidad). */
 const RITMO = 0.75 / 8000;
 /** Si la calculadora no responde, el resto de los cuadros se descarga igual. */
@@ -53,6 +54,7 @@ const Ventanilla = () => {
   const pausa = useRef<HTMLButtonElement>(null);
   const ciudad = useRef<HTMLDivElement>(null);
   const lectura = useRef<HTMLDivElement>(null);
+  const bloque = useRef<HTMLDivElement>(null);
   const cifra = useRef<HTMLSpanElement>(null);
   const arco = useRef<SVGPathElement>(null);
   const niebla = useRef<HTMLDivElement>(null);
@@ -222,11 +224,23 @@ const Ventanilla = () => {
         }
         moverCiudad(ciudad.current, f.to.code, p, ancho, alto);
       }
-      if (lectura.current) lectura.current.style.opacity = String(tramo(p, 0.55, 0.63));
-      if (cifra.current) cifra.current.textContent = entero(f.kg * suave(tramo(p, 0.58, 0.75)));
-      if (arco.current) arco.current.style.strokeDashoffset = String(1 - tramo(p, 0.58, 0.8));
-      if (niebla.current) niebla.current.style.opacity = String(suave(tramo(p, 0.88, 0.99)));
-      const debeSerOscuro = p > 0.3 && p < 0.93;
+      if (lectura.current) lectura.current.style.opacity = String(tramo(p, 0.54, 0.6));
+      if (cifra.current) cifra.current.textContent = entero(f.kg * suave(tramo(p, 0.56, 0.7)));
+      if (arco.current) arco.current.style.strokeDashoffset = String(1 - tramo(p, 0.56, 0.71));
+      if (bloque.current && lectura.current) {
+        const b = bloque.current;
+        const foco = suave(tramo(p, 0.71, 0.82));
+        lectura.current.style.setProperty('--foco', String(foco));
+        lectura.current.style.setProperty('--dato', String(tramo(p, 0.82, 0.87)));
+        if (foco) {
+          const crece = Math.min((ancho * 0.88) / b.offsetWidth, (alto * 0.5) / b.offsetHeight, 2);
+          const x = (ancho - b.offsetWidth * crece) / 2 - b.offsetLeft;
+          const y = alto * 0.47 - (b.offsetHeight * crece) / 2 - b.offsetTop;
+          b.style.transform = `translate(${x * foco}px, ${y * foco}px) scale(${mezcla(1, crece, foco)})`;
+        } else b.style.transform = '';
+      }
+      if (niebla.current) niebla.current.style.opacity = String(suave(tramo(p, 0.92, 0.995)));
+      const debeSerOscuro = p > 0.3 && p < 0.955;
       if (debeSerOscuro !== oscuro) {
         oscuro = debeSerOscuro;
         setHeaderTheme(oscuro ? 'dark' : 'light');
@@ -327,7 +341,7 @@ const Ventanilla = () => {
       siguiente?.cerrar();
       if (oscuro) setHeaderTheme('light');
       // Al pasar al modo sin scroll fijado, los textos vuelven a su estado final.
-      [panel, pausa.current, lectura.current, ciudad.current, niebla.current].forEach((el) => el?.removeAttribute('style'));
+      [panel, pausa.current, lectura.current, bloque.current, ciudad.current, niebla.current].forEach((el) => el?.removeAttribute('style'));
       arco.current?.style.removeProperty('stroke-dashoffset');
       panel.inert = false;
     };
@@ -370,17 +384,20 @@ const Ventanilla = () => {
           <svg className="vt-ruta-linea" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
             <path ref={arco} d="M0 280 Q500 -120 1000 200" pathLength={1} />
           </svg>
-          <div className="vt-cifra">
+          <div ref={bloque} className="vt-cifra">
             <p className="vt-ruta">
               {vuelo.cityFrom} a {vuelo.cityTo}, {vuelo.roundTrip ? 'ida y vuelta' : 'solo ida'}
               {vuelo.example && ' (ejemplo)'}
             </p>
-            <p className="vt-kg">
+            <p className="vt-kg" style={{ '--digitos': entero(vuelo.kg).length } as React.CSSProperties}>
               {/* La clave recrea el texto al salir del modo fijado: el conteo lo escribe el ciclo, no React. */}
               <span key={String(fija)} ref={cifra}>{entero(vuelo.kg)}</span>
               {' '}
               <small>kg CO₂e</small>
             </p>
+            {vuelo.carKm !== null && (
+              <p className="vt-auto">Lo mismo que recorrer {entero(vuelo.carKm)} km en auto.</p>
+            )}
           </div>
         </div>
         {fija && <div ref={niebla} className="vt-niebla" aria-hidden="true" />}

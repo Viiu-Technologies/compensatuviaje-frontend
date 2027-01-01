@@ -32,6 +32,8 @@ export interface Flight {
   methodology: string;
   /** Árboles urbanos que absorben esta huella en un año; null si el backend no lo informa. */
   trees: number | null;
+  /** Kilómetros en auto que emiten lo mismo; null si el backend no lo informa. */
+  carKm: number | null;
   /** true: datos de ejemplo (todavía no hay un cálculo). */
   example: boolean;
 }
@@ -55,7 +57,8 @@ const EXAMPLE: Flight = {
   kg: EXAMPLE_KM * factorOf(EXAMPLE_KM, 'economy'),
   priceCLP: null,
   methodology: 'DEFRA 2025',
-  trees: 5, // equivalencia que devuelve el backend para este mismo vuelo
+  carKm: 1640,
+  trees: 5, // equivalencias que devuelve el backend para este mismo vuelo
   example: true,
 };
 
@@ -92,6 +95,7 @@ export function flightFromEstimate(estimate: EstimateResponse, cabin: Cabin): Fl
     priceCLP: estimate.pricing?.fromTotalCLP ?? null,
     methodology: emissions.methodology ?? 'DEFRA 2025',
     trees: estimate.equivalencies?.trees ?? null,
+    carKm: estimate.equivalencies?.carKm ?? null,
     example: false,
   };
 }

@@ -7,7 +7,7 @@ import { setFlight, type Flight } from '../howItWorks/flight';
 const vuelo = (trees: number | null): Flight => ({
   from: { code: 'SCL', lat: 0, lon: 0 }, to: { code: 'MIA', lat: 0, lon: 0 }, cityFrom: 'Santiago', cityTo: 'Miami',
   km: 1, cabin: 'economy', pax: 1, roundTrip: false, factor: 1, kg: 1, priceCLP: null, methodology: 'DEFRA 2025',
-  trees, example: false,
+  carKm: null, trees, example: false,
 });
 
 describe('Arboleda', () => {
