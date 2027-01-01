@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import LandingPage from './LandingPage';
 import EnterpriseSuite from '../components/EnterpriseSuite';
 import FAQ from '../components/FAQ';
-import { boletoDe, setFlight, useFlight } from '../components/howItWorks/flight';
+import { asientoEn } from '../components/empresas/equipo';
+import { factorOf } from '../components/factorBench/model';
+import { setFlight, useFlight } from '../components/howItWorks/flight';
 
 const ejemplo = () => renderHook(() => useFlight()).result.current;
 
@@ -60,11 +62,27 @@ test('las pestañas de preguntas se recorren con las flechas y anuncian la elegi
   expect(screen.getByRole('tabpanel', { name: 'Empresas' })).toHaveTextContent('¿Cómo calculo la huella corporativa?');
 });
 
-test('el panel de empresas muestra la cuenta del vuelo, no métricas inventadas', () => {
+test('el panel de empresas calcula la huella del equipo con el vuelo y la tabla DEFRA', () => {
   setFlight(null);
   const { container } = render(<MemoryRouter><EnterpriseSuite /></MemoryRouter>);
-  const cifras = [...container.querySelectorAll('.es-m-val')].map((el) => el.textContent);
-  const { km, factor, total } = boletoDe(ejemplo());
-  expect(cifras).toEqual([km, factor, `${total} kg`]);
+  const { km, kg } = ejemplo();
+  const anuncio = () => container.querySelector('[aria-live]')?.textContent;
+  const cl = (n: number) => n.toLocaleString('es-CL', { maximumFractionDigits: 0 });
   expect(container).toHaveTextContent('Vuelo de ejemplo');
+  expect(container).toHaveTextContent(`${cl(km)} km`);
+  expect(anuncio()).toBe(`${cl(kg * 3)} kg de CO₂e para 3 personas`);
+  expect(container).toHaveTextContent(`Tres personas de tu equipo, de Santiago a Punta Arenas${cl(kg * 3)} kg CO₂e`);
+
+  fireEvent.change(screen.getByRole('slider', { name: 'Personas que viajan' }), { target: { value: '5' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Ida y vuelta' }));
+  expect(anuncio()).toBe(`${cl(kg * 5 * 2)} kg de CO₂e para 5 personas`);
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Ejecutiva' }));
+  expect(anuncio()).toBe(`${cl(km * 2 * 5 * factorOf(km, 'business'))} kg de CO₂e para 5 personas`);
+});
+
+test('los asientos se cuentan por columnas desde la nariz', () => {
+  expect(asientoEn(0, 0, 400, 160)).toBe(1);
+  expect(asientoEn(45, 0, 400, 160)).toBe(5);
+  expect(asientoEn(400, 160, 400, 160)).toBe(40);
 });
