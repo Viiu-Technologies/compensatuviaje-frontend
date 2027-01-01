@@ -87,12 +87,10 @@ const PartnerLayout: React.FC = () => {
     <ViewHeaderContext.Provider value={setHeader}>
       <PanelShell
         tone="paper"
-        tiles
         groups={[{ items }]}
         activeId={active.id}
         homeTo={HOME}
         onLogout={handleLogout}
-        storageKey="partnerSidebarCollapsed"
         bottomIds={['resumen', second, 'pagos']}
         title={isHome ? name : active.label}
         subtitle={isHome ? 'Resumen de tus proyectos' : name}
