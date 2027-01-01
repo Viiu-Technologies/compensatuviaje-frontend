@@ -1,23 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaCheck } from 'react-icons/fa';
+import RouteMap, { type MapPlace, type MapRoute } from '../../../../shared/components/map/RouteMap';
+import Rolling from '../../../../shared/components/panel/Rolling';
 import type { Airport } from '../../services/airportService';
 import calculatorService, { CABIN_LABELS, type CabinClass, type CalculationResponse } from '../../services/calculatorService';
-import { btn, Card, cx, fmtCLP, fmtInt, fmtKgAuto, fmtNum, labelCls } from '../../ui';
+import { btn, cx, fmtCLP, fmtInt, fmtKgAuto, fmtNum, labelCls } from '../../ui';
 import AirportField from '../calculator/AirportField';
-import RoutePreview from '../calculator/RoutePreview';
-import { ErrorNote, plural, tab } from '../viewKit';
+import { plural, tab } from '../viewKit';
 
-const STEPS = ['Ruta', 'Viaje', 'Resultado'];
 const CABINS: CabinClass[] = ['economy', 'business', 'first'];
 const MAX_PASSENGERS = 9;
+/** Espera antes de estimar, para no pedir un cálculo por cada toque. */
+const ESTIMATE_DELAY = 300;
+
+const toPlace = (a: Airport): MapPlace => ({ code: a.code, name: a.city, lat: Number(a.lat), lon: Number(a.lon) });
 
 /** Opción de un grupo: todo el recuadro es el área de toque. */
 const Option: React.FC<{ name: string; checked: boolean; onSelect: () => void; children: React.ReactNode }> = ({ name, checked, onSelect, children }) => (
   <label
     className={cx(
-      'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 text-base font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700',
-      checked ? 'border-brand-900 bg-gray-100 text-gray-900' : 'border-gray-400 bg-white text-gray-700 hover:bg-gray-50',
+      'flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border px-2.5 text-base font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700',
+      checked ? 'border-brand-900 bg-[#efe7d5] text-gray-900' : 'border-gray-400 bg-white text-gray-700 hover:bg-gray-50',
     )}
   >
     <input type="radio" name={name} checked={checked} onChange={onSelect} className="size-4 flex-shrink-0 accent-brand-900 outline-none" />
@@ -25,52 +28,55 @@ const Option: React.FC<{ name: string; checked: boolean; onSelect: () => void; c
   </label>
 );
 
+/** La ruta se traza y se calcula mientras se completa el formulario. Estimar no guarda nada. */
 const CalculatorView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
-  const [step, setStep] = useState(0);
-  const [direction, setDirection] = useState<'next' | 'back'>('next');
   const [origin, setOrigin] = useState<Airport | null>(null);
   const [destination, setDestination] = useState<Airport | null>(null);
   const [cabin, setCabin] = useState<CabinClass>('economy');
   const [passengers, setPassengers] = useState(1);
   const [roundTrip, setRoundTrip] = useState(false);
-  const [calculating, setCalculating] = useState(false);
-  const [result, setResult] = useState<CalculationResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [estimate, setEstimate] = useState<{ key: string; data: CalculationResponse } | null>(null);
+  const [error, setError] = useState<{ key: string; text: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
+
+  const same = Boolean(origin && destination && origin.code === destination.code);
+  const key = origin && destination && !same ? [origin.code, destination.code, cabin, passengers, roundTrip].join('|') : null;
 
   useEffect(() => {
-    if (moved.current) heading.current?.focus();
-  }, [step]);
+    if (!key || !origin || !destination) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await calculatorService.calculateEmissions({
+          origin: origin.code,
+          destination: destination.code,
+          cabinCode: cabin,
+          passengers,
+          roundTrip,
+        });
+        if (data.status !== 'success') throw new Error(data.message);
+        if (active) setEstimate({ key, data });
+      } catch (err: any) {
+        if (active) setError({ key, text: err?.message || 'No pudimos conectar con el servidor.' });
+      }
+    }, ESTIMATE_DELAY);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+    // key resume todos los datos del viaje.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, attempt]);
 
-  const goTo = (next: number) => {
-    moved.current = true;
-    setDirection(next > step ? 'next' : 'back');
-    setError(null);
-    setStep(next);
-  };
-
-  const calculate = async () => {
-    if (!origin || !destination) return;
-    setError(null);
-    setCalculating(true);
-    try {
-      const r = await calculatorService.calculateEmissions({
-        origin: origin.code,
-        destination: destination.code,
-        cabinCode: cabin,
-        passengers,
-        roundTrip,
-      });
-      if (r.status !== 'success') throw new Error(r.message || 'No pudimos calcular las emisiones.');
-      setResult(r);
-      goTo(2);
-    } catch (err: any) {
-      setError(err?.message || 'No pudimos conectar con el servidor.');
-    } finally {
-      setCalculating(false);
-    }
-  };
+  const routes = useMemo<MapRoute[]>(
+    () => (origin && destination && !same
+      ? [{ id: `${origin.code}-${destination.code}`, from: toPlace(origin), to: toPlace(destination), tone: 'plan' }]
+      : []),
+    [origin, destination, same],
+  );
+  const places = useMemo(() => [origin, destination].flatMap((a) => (a ? [toPlace(a)] : [])), [origin, destination]);
 
   const startOver = () => {
     setOrigin(null);
@@ -78,132 +84,119 @@ const CalculatorView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
     setCabin('economy');
     setPassengers(1);
     setRoundTrip(false);
-    setResult(null);
-    goTo(0);
+    setEstimate(null);
+    setFormKey((k) => k + 1);
+    heading.current?.focus();
   };
 
-  const ready = Boolean(origin && destination);
-  const title = 'm-0 text-2xl font-semibold leading-tight text-gray-900 outline-none!';
-  const stepButton = 'inline-flex size-12 cursor-pointer items-center justify-center rounded-lg border border-gray-500 bg-white text-xl text-brand-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50';
+  const failed = error !== null && error.key === key;
+  // Mientras llega la cifra nueva queda la anterior, atenuada.
+  const shown = key && !failed ? estimate?.data ?? null : null;
+  const stale = shown !== null && estimate?.key !== key;
+  const price = shown?.pricing?.fromTotalCLP ?? 0;
+  const hint = same
+    ? 'El origen y el destino son el mismo aeropuerto.'
+    : origin || destination ? 'Falta un aeropuerto para trazar la ruta.' : 'Elige de dónde sale y a dónde llega el vuelo.';
+  const stepButton = 'inline-flex size-11 cursor-pointer items-center justify-center rounded-sm border border-gray-500 bg-white text-xl text-brand-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50';
 
   return (
-    <div className="flex flex-col gap-6">
-      <ol className="m-0 flex list-none gap-2 p-0" aria-label="Pasos de la calculadora">
-        {STEPS.map((name, i) => {
-          const canGo = i < step && !calculating;
-          const inner = (
+    <div className="carta">
+      <form className="carta-margen !gap-5" onSubmit={(e) => e.preventDefault()}>
+        <div>
+          <h2 ref={heading} tabIndex={-1} className="text-2xl leading-tight outline-none!">¿Qué vuelo quieres calcular?</h2>
+          <p className="!mt-2 text-base text-gray-700">
+            Para muchos vuelos, conviene <Link to={tab('manifiestos')} className="font-semibold text-brand-700 underline underline-offset-4">subir una planilla</Link>.
+          </p>
+        </div>
+        <div key={formKey} className="flex flex-col gap-4">
+          <AirportField label="Origen" value={origin} onChange={setOrigin} />
+          <AirportField label="Destino" value={destination} onChange={setDestination} />
+        </div>
+        <fieldset className="m-0 border-0 p-0">
+          <legend className={labelCls}>Tramos</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <Option name="trip" checked={!roundTrip} onSelect={() => setRoundTrip(false)}>Solo ida</Option>
+            <Option name="trip" checked={roundTrip} onSelect={() => setRoundTrip(true)}>Ida y vuelta</Option>
+          </div>
+        </fieldset>
+        <fieldset className="m-0 border-0 p-0">
+          <legend className={labelCls}>Clase</legend>
+          <div className="grid gap-2">
+            {CABINS.map((c) => <Option key={c} name="cabin" checked={cabin === c} onSelect={() => setCabin(c)}>{CABIN_LABELS[c]}</Option>)}
+          </div>
+        </fieldset>
+        <div role="group" aria-labelledby="calc-pax" className="flex items-center justify-between gap-4">
+          <p id="calc-pax" className={cx(labelCls, '!mb-0')}>Pasajeros</p>
+          <div className="flex items-center gap-3">
+            <button type="button" className={stepButton} aria-label="Quitar un pasajero" disabled={passengers <= 1} onClick={() => setPassengers((n) => n - 1)}>−</button>
+            <output aria-live="polite" className="w-6 text-center font-display text-2xl font-semibold text-gray-900 tabular-nums">{passengers}</output>
+            <button type="button" className={stepButton} aria-label="Agregar un pasajero" disabled={passengers >= MAX_PASSENGERS} onClick={() => setPassengers((n) => n + 1)}>+</button>
+          </div>
+        </div>
+      </form>
+
+      <div className="carta-mapa">
+        <div className="carta-titulo">
+          <h2>{origin && destination && !same ? `${origin.city} – ${destination.city}` : 'Tu ruta'}</h2>
+          <p>
+            {shown && !stale
+              ? `${fmtInt(shown.meta.distanceKmTotal)} km ${shown.meta.tripType === 'round_trip' ? 'entre ida y vuelta' : 'de ida'}, ${plural(shown.emissions.passengers, 'pasajero', 'pasajeros')} en ${CABIN_LABELS[cabin].toLowerCase()}.`
+              : key ? 'Midiendo la ruta.' : hint}
+          </p>
+        </div>
+        <RouteMap
+          chart
+          className="carta-lienzo"
+          routes={routes}
+          places={places}
+          label={routes.length > 0 ? `Mapa de la ruta entre ${origin?.city} y ${destination?.city}` : 'Mapa de Sudamérica, sin una ruta elegida'}
+        />
+
+        <section aria-label="Resultado" className="carta-resultado" aria-busy={stale || (key !== null && !shown && !failed)}>
+          {failed && (
+            <p role="alert" className="text-base text-gray-900">
+              {error.text}{' '}
+              <button type="button" onClick={() => { setError(null); setAttempt((n) => n + 1); }} className={cx(btn.ghost, '!px-1')}>Reintentar</button>
+            </p>
+          )}
+          {!failed && !shown && <p className="text-base text-gray-700">{key ? 'Calculando la huella.' : 'Aquí verás la huella del vuelo y cuánto cuesta compensarla.'}</p>}
+          {shown && (
             <>
-              <span className={cx('block h-1 rounded-sm', i <= step ? 'bg-brand-900' : 'bg-gray-300')} aria-hidden="true" />
-              <span className={cx('mt-2 flex items-center gap-2 text-sm', i === step ? 'font-semibold text-gray-900' : 'text-gray-600')}>
-                {i < step && <FaCheck className="h-3 w-3" aria-hidden="true" />}
-                {name}
-              </span>
-            </>
-          );
-          return (
-            <li key={name} className="flex-1" aria-current={i === step ? 'step' : undefined}>
-              {canGo ? (
-                <button type="button" onClick={() => goTo(i)} className="flex min-h-11 w-full cursor-pointer flex-col items-stretch justify-start border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-700">
-                  {inner}
-                </button>
-              ) : (
-                <div className="min-h-11">{inner}</div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* overflow-x-clip: el paso entra desde el costado sin crear scroll lateral. */}
-        <div className="min-w-0 max-sm:overflow-x-clip lg:col-span-7">
-          <Card key={step} className={cx('p-5 sm:p-8', moved.current && (direction === 'next' ? 'ctv-step-next' : 'ctv-step-back'))}>
-            {step === 0 && (
-              <form onSubmit={(e) => { e.preventDefault(); if (ready) goTo(1); }} className="flex flex-col gap-5">
+              <dl data-stale={stale || undefined}>
                 <div>
-                  <h2 ref={heading} tabIndex={-1} className={title}>¿Qué vuelo quieres calcular?</h2>
-                  <p className="m-0 mt-2 text-base text-gray-600">Para muchos vuelos, conviene <Link to={tab('manifiestos')} className="font-semibold text-brand-700 underline underline-offset-4">subir una planilla</Link>.</p>
+                  <dt>Huella del vuelo</dt>
+                  <dd className="carta-grande"><Rolling value={fmtKgAuto(shown.emissions.kgCO2e)} /> CO₂e</dd>
                 </div>
-                <AirportField label="Origen" value={origin} onChange={setOrigin} />
-                <AirportField label="Destino" value={destination} onChange={setDestination} />
-                <button type="submit" disabled={!ready} className={cx(btn.primary, 'self-start')}>Continuar</button>
-              </form>
-            )}
-
-            {step === 1 && (
-              <form onSubmit={(e) => { e.preventDefault(); calculate(); }} className="flex flex-col gap-6" aria-busy={calculating}>
-                <h2 ref={heading} tabIndex={-1} className={title}>¿Cómo es el viaje?</h2>
-                <fieldset className="m-0 border-0 p-0">
-                  <legend className={labelCls}>Clase</legend>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    {CABINS.map((c) => <Option key={c} name="cabin" checked={cabin === c} onSelect={() => setCabin(c)}>{CABIN_LABELS[c]}</Option>)}
+                {price > 0 && (
+                  <div>
+                    <dt>Compensarla cuesta desde</dt>
+                    <dd className="carta-grande"><Rolling value={fmtCLP(price)} /></dd>
                   </div>
-                </fieldset>
-                <fieldset className="m-0 border-0 p-0">
-                  <legend className={labelCls}>Tramos</legend>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <Option name="trip" checked={!roundTrip} onSelect={() => setRoundTrip(false)}>Solo ida</Option>
-                    <Option name="trip" checked={roundTrip} onSelect={() => setRoundTrip(true)}>Ida y vuelta</Option>
+                )}
+                {shown.emissions.withoutRf && (
+                  <div>
+                    <dt>Sin forzamiento radiativo (GHG Protocol)</dt>
+                    <dd>{fmtKgAuto(shown.emissions.withoutRf.kgCO2e)}</dd>
                   </div>
-                </fieldset>
-                <div role="group" aria-labelledby="calc-pax">
-                  <p id="calc-pax" className={cx(labelCls, 'mt-0')}>Pasajeros</p>
-                  <div className="flex items-center gap-4">
-                    <button type="button" className={stepButton} aria-label="Quitar un pasajero" disabled={passengers <= 1} onClick={() => setPassengers((n) => n - 1)}>−</button>
-                    <output aria-live="polite" className="w-6 text-center font-display text-2xl font-semibold text-gray-900 tabular-nums">{passengers}</output>
-                    <button type="button" className={stepButton} aria-label="Agregar un pasajero" disabled={passengers >= MAX_PASSENGERS} onClick={() => setPassengers((n) => n + 1)}>+</button>
+                )}
+                {shown.equivalencies?.trees > 0 && (
+                  <div>
+                    <dt>Árboles urbanos que lo captan en un año (US EPA)</dt>
+                    <dd>{fmtInt(shown.equivalencies.trees)}</dd>
                   </div>
-                </div>
-                {error && <ErrorNote>{error}</ErrorNote>}
-                <div className="flex flex-wrap gap-3">
-                  <button type="submit" disabled={calculating} className={btn.primary}>{calculating ? 'Calculando' : 'Calcular emisiones'}</button>
-                  <button type="button" disabled={calculating} className={btn.ghost} onClick={() => goTo(0)}>Volver</button>
-                </div>
-              </form>
-            )}
-
-            {step === 2 && result && (
-              <div>
-                <h2 ref={heading} tabIndex={-1} className={cx(title, 'tabular-nums')}>
-                  <span className="block font-display text-4xl sm:text-5xl">{fmtKgAuto(result.emissions.kgCO2e)}</span>{' '}
-                  <span className="mt-1 block text-xl">de CO₂e</span>
-                </h2>
-                <p className="m-0 mt-3 text-base text-gray-600">
-                  {CABIN_LABELS[cabin]}, {plural(result.emissions.passengers, 'pasajero', 'pasajeros')}, {result.meta?.tripType === 'round_trip' ? 'ida y vuelta' : 'solo ida'}, {fmtInt(result.meta?.distanceKmTotal)} km en total.
-                </p>
-                <dl className="m-0 mt-6 divide-y divide-gray-200 border-y border-gray-200 text-sm tabular-nums">
-                  {result.pricing?.totalPriceCLP > 0 && (
-                    <div className="flex items-baseline justify-between gap-6 py-3.5">
-                      <dt className="text-gray-600">Compensarlo cuesta cerca de</dt>
-                      <dd className="m-0 text-right text-xl font-semibold text-gray-900">{fmtCLP(result.pricing.totalPriceCLP)}</dd>
-                    </div>
-                  )}
-                  {result.emissions.withoutRf && (
-                    <div className="flex items-baseline justify-between gap-6 py-3.5">
-                      <dt className="text-gray-600">Sin forzamiento radiativo (línea base GHG Protocol)</dt>
-                      <dd className="m-0 flex-shrink-0 font-medium text-gray-900">{fmtKgAuto(result.emissions.withoutRf.kgCO2e)}</dd>
-                    </div>
-                  )}
-                  {result.equivalencies?.trees > 0 && (
-                    <div className="flex items-baseline justify-between gap-6 py-3.5">
-                      <dt className="text-gray-600">Árboles urbanos que capturan eso en un año (US EPA)</dt>
-                      <dd className="m-0 flex-shrink-0 font-medium text-gray-900">{fmtInt(result.equivalencies.trees)}</dd>
-                    </div>
-                  )}
-                </dl>
-                <p className="m-0 mt-4 text-sm text-gray-600">
-                  El precio final depende del proyecto que elijas para estas {fmtNum(result.emissions.tonCO2e, 2)} t.{' '}
+                )}
+              </dl>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link to={tab('proyectos')} className={btn.primary}>Elegir proyecto</Link>
+                <button type="button" className={btn.secondary} onClick={startOver}>Calcular otro vuelo</button>
+                <p className="text-sm text-gray-600">
+                  {price > 0 && `El precio final depende del proyecto que elijas para estas ${fmtNum(shown.emissions.tonCO2e, 2)} t. `}
                   <Link to="/metodologia" className="font-semibold text-brand-700 underline underline-offset-4">Cómo lo calculamos</Link>
                 </p>
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                  <Link to={tab('proyectos')} className={btn.primary}>Elegir proyecto</Link>
-                  <button type="button" className={btn.secondary} onClick={startOver}>Calcular otro vuelo</button>
-                </div>
               </div>
-            )}
-          </Card>
-        </div>
-        <div className="lg:col-span-5"><RoutePreview origin={origin} destination={destination} /></div>
+            </>
+          )}
+        </section>
       </div>
     </div>
   );

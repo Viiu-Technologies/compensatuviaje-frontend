@@ -1,3 +1,12 @@
+/* Lenguaje de carta en todo el panel de empresas: marco de tinta, esquina recta y filetes de papel. */
+.carta-panel {
+  --radius-xl: 0.1875rem;
+  --color-gray-50: #f6f1e5;
+  --color-gray-100: #f0e9d9;
+  --color-gray-200: #ddd4c0;
+}
+.carta-panel .rounded-xl.border-gray-200 { border-color: var(--ctv-brand-deep); }
+
 /* Carta de la empresa: el margen con las cifras a un lado y el mapa hasta el borde. */
 .carta { display: flex; flex-direction: column; border-bottom: 1px solid var(--ctv-brand-deep); }
 .carta h2 { margin: 0; font-weight: 600; color: var(--ctv-brand-deep); text-wrap: balance; }
@@ -81,3 +90,24 @@
   .carta-barra { transform-origin: 50% 100%; animation: carta-crece 700ms var(--ctv-ease-out) calc(var(--i) * 45ms) backwards; }
   @keyframes carta-crece { from { transform: scaleY(0); } }
 }
+
+/* La misma carta dentro de una página con márgenes. */
+.carta-caja { border: 1px solid var(--ctv-brand-deep); background: #fff; scroll-margin-top: 5rem; }
+.carta h3 { margin: 0; font-weight: 600; color: var(--ctv-brand-deep); }
+.carta-titulo h3 { font-size: 1.125rem; line-height: 1.25; }
+@media (min-width: 1024px) {
+  .carta-caja { grid-template-columns: 20rem minmax(0, 1fr); min-height: 30rem; }
+  .carta-caja .carta-margen { padding: 1.5rem; }
+}
+
+.carta-resultado { display: grid; gap: 1.25rem; min-height: 11rem; padding: 1.25rem 1rem; align-content: center; }
+.carta-resultado dl { display: grid; gap: 1rem 2rem; margin: 0; transition: opacity 150ms; }
+.carta-resultado dl[data-stale] { opacity: 0.55; }
+.carta-resultado dt { font-size: 0.875rem; color: var(--ctv-ink-soft); }
+.carta-resultado dd { margin: 0.15rem 0 0; font-size: 1.0625rem; font-weight: 600; color: var(--ctv-ink); font-variant-numeric: tabular-nums; }
+.carta-resultado .carta-grande { font-family: var(--ctv-font-display); font-size: 1.75rem; line-height: 1.2; color: var(--ctv-brand-deep); }
+@media (min-width: 640px) {
+  .carta-resultado { padding-inline: 1.5rem; }
+  .carta-resultado dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

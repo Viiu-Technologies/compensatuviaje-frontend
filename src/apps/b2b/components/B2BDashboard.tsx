@@ -22,6 +22,7 @@ import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
 import { ViewHeaderContext, type ViewHeader } from './panelHeader';
 import Cordillera from './Cordillera';
+import './carta.css';
 import ViewBoundary from './ViewBoundary';
 
 import ProfileView from './views/ProfileView';
@@ -38,6 +39,8 @@ import RankingView from './views/RankingView';
 import TeamView from './views/TeamView';
 
 const HOME = '/b2b/dashboard';
+/** Vistas con mapa: llegan a los bordes y ponen sus propios márgenes. */
+const WIDE = ['panel', 'calculadora'];
 const tabUrl = (id: string) => (id === 'panel' ? HOME : `${HOME}?tab=${id}`);
 
 const INDUSTRY_LABEL: Record<CompanyType, string> = {
@@ -150,7 +153,7 @@ const B2BDashboard: React.FC = () => {
         tone="paper"
         traveler={<FaPlane />}
         scenery={(collapsed) => <Cordillera collapsed={collapsed} userKey={user?.email ?? ''} section={activeTab} />}
-        wide={activeTab === 'panel'}
+        wide={WIDE.includes(activeTab)}
         groups={groups}
         footerItems={[SETTINGS]}
         activeId={activeTab}
@@ -163,9 +166,11 @@ const B2BDashboard: React.FC = () => {
         actions={header?.actions}
         condensed={header?.condensed}
       >
-        <ViewBoundary resetKey={activeTab}>
-          {activeTab === 'panel' ? renderView() : <Reveal key={activeTab}>{renderView()}</Reveal>}
-        </ViewBoundary>
+        <div className="carta-panel">
+          <ViewBoundary resetKey={activeTab}>
+            {WIDE.includes(activeTab) ? renderView() : <Reveal key={activeTab}>{renderView()}</Reveal>}
+          </ViewBoundary>
+        </div>
       </PanelShell>
     </ViewHeaderContext.Provider>
   );

@@ -5,7 +5,6 @@ import { btn, cx, fmtNum, fmtPercent } from '../../ui';
 import { plural, tco2 } from '../viewKit';
 import type { MonthPoint } from './summaryData';
 import { commonHub, fromHub, leader, routeMonths, routeName, routesIn, routeWidth } from './routeData';
-import './RouteChart.css';
 
 const SHOWN = 5;
 const share = (part: number, total: number) => fmtPercent(total > 0 ? (part / total) * 100 : 0);

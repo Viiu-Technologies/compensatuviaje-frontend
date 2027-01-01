@@ -47,10 +47,10 @@ export interface EmissionsData {
   factorsVersion?: string;
 }
 
+/** Precio con el proyecto disponible más barato. */
 export interface PricingData {
-  currency: string;
-  totalPriceCLP: number;
-  pricePerTonCLP: number;
+  fromPricePerTonCLP: number;
+  fromTotalCLP: number;
 }
 
 // Equivalencias con fuente, calculadas en el backend (US EPA y DEFRA 2025).
@@ -65,7 +65,8 @@ export interface CalculationResponse {
   message?: string;
   meta: EmissionsMeta;
   emissions: EmissionsData;
-  pricing: PricingData;
+  /** null si ningún proyecto tiene cupo. */
+  pricing: PricingData | null;
   equivalencies: Equivalencies;
 }
 
