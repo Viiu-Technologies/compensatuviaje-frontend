@@ -1,10 +1,11 @@
 import React from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { FaCheckCircle, FaTimesCircle, FaExclamationTriangle, FaCertificate, FaPlane } from 'react-icons/fa';
+import { FaCheckCircle, FaTimesCircle, FaExclamationTriangle } from 'react-icons/fa';
 import type { IconType } from 'react-icons';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
 import { btn, cx, fmtCLP, fmtKgAuto } from '../ui';
+import '../../../shared/components/panel/panel.css';
 import { SandboxHelp, useIsSandbox } from '../components/SandboxHelp';
 
 /**
@@ -22,10 +23,10 @@ import { SandboxHelp, useIsSandbox } from '../components/SandboxHelp';
 type Tone = 'success' | 'warning' | 'danger' | 'neutral';
 
 const TONE: Record<Tone, string> = {
-  success: 'bg-brand-50 text-brand-700',
-  warning: 'bg-amber-50 text-amber-700',
-  danger: 'bg-rose-50 text-rose-700',
-  neutral: 'bg-gray-100 text-gray-600',
+  success: 'text-brand-700',
+  warning: 'text-amber-700',
+  danger: 'text-rose-700',
+  neutral: 'text-gray-600',
 };
 
 const ResultCard: React.FC<{ icon: IconType; tone: Tone; title: string; text: string; children?: React.ReactNode }> = ({
@@ -35,14 +36,12 @@ const ResultCard: React.FC<{ icon: IconType; tone: Tone; title: string; text: st
   text,
   children,
 }) => (
-  <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-    <div className="w-full max-w-md bg-white rounded-2xl border border-gray-200 p-8">
+  <div className="ctv-panel font-sans min-h-screen flex items-center justify-center p-4">
+    <div className="w-full max-w-md bg-white rounded-xl border border-gray-200 p-6 sm:p-8">
       <Link to="/b2c/dashboard" className="block mb-6 w-fit">
         <img src="/images/brand/logo-horizontal-clean.svg" alt="CompensaTuViaje" className="h-7 w-auto" />
       </Link>
-      <span className={cx('w-12 h-12 rounded-full flex items-center justify-center', TONE[tone])}>
-        <Icon className="text-2xl" aria-hidden="true" />
-      </span>
+      <Icon className={cx('text-3xl', TONE[tone])} aria-hidden="true" />
       <h1 className="mt-4 text-2xl font-semibold text-gray-900 m-0">{title}</h1>
       <p className="mt-2 text-gray-600 m-0">{text}</p>
       {children}
@@ -50,7 +49,6 @@ const ResultCard: React.FC<{ icon: IconType; tone: Tone; title: string; text: st
   </div>
 );
 
-/** Instrucciones del ambiente de pruebas de Transbank; solo en localhost. */
 const PaymentResultPage: React.FC = () => {
   useTailwindSpacing();
   useForceLightTheme();
@@ -115,10 +113,10 @@ const PaymentResultPage: React.FC = () => {
         </dl>
         <div className="mt-6 space-y-3">
           <Link to="/b2c/certificates" className={cx(btn.primary, 'w-full')}>
-            <FaCertificate aria-hidden="true" /> Ver mi certificado
+            Ver mi certificado
           </Link>
           <Link to="/b2c/calculator" className={cx(btn.secondary, 'w-full')}>
-            <FaPlane aria-hidden="true" /> Calcular otro vuelo
+            Calcular otro vuelo
           </Link>
         </div>
       </ResultCard>
@@ -167,7 +165,7 @@ const PaymentResultPage: React.FC = () => {
       {reason && <p className="mt-3 mb-0 text-xs text-gray-500 font-mono break-all">{decodeURIComponent(reason)}</p>}
       {isDev && <SandboxHelp className="mt-5" />}
       <div className="mt-6 space-y-3">
-        <Link to={retryUrl} className={cx(btn.primary, 'w-full')}><FaPlane aria-hidden="true" /> {retryLabel}</Link>
+        <Link to={retryUrl} className={cx(btn.primary, 'w-full')}>{retryLabel}</Link>
         {secondaryActions}
       </div>
     </ResultCard>

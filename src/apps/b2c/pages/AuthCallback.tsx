@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { takeAuthReturnTo } from '../services/authReturnTo';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
+import '../../../shared/components/panel/panel.css';
 
 const AuthCallback: React.FC = () => {
   useTailwindSpacing();
@@ -61,65 +62,35 @@ const AuthCallback: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
-          {status === 'processing' && (
-            <>
-              <div className="flex justify-center mb-6">
-                <Loader2 className="w-16 h-16 text-green-600 animate-spin" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-800 mb-2">
-                Autenticando...
-              </h2>
-              <p className="text-gray-600">
-                Estamos verificando tu cuenta con Google
-              </p>
-              <div className="mt-6">
-                <div className="flex justify-center gap-1">
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                </div>
-              </div>
-            </>
-          )}
+    <div className="ctv-panel font-sans min-h-screen flex items-center justify-center p-4">
+      <div
+        className="w-full max-w-md bg-white rounded-xl border border-gray-200 p-6 sm:p-8"
+        role={status === 'error' ? 'alert' : 'status'}
+      >
+        {status === 'processing' && (
+          <>
+            <Loader2 className="w-8 h-8 text-brand-900 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <h1 className="mt-4 mb-2 text-2xl font-semibold text-gray-900">Verificando tu cuenta</h1>
+            <p className="m-0 text-gray-600">Estamos comprobando tu inicio de sesión.</p>
+          </>
+        )}
 
-          {status === 'success' && (
-            <>
-              <div className="flex justify-center mb-6">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-                  <CheckCircle className="w-10 h-10 text-green-600" />
-                </div>
-              </div>
-              <h2 className="text-2xl font-bold text-gray-800 mb-2">
-                ¡Bienvenido!
-              </h2>
-              <p className="text-gray-600">
-                Autenticación exitosa. Redirigiendo a tu dashboard...
-              </p>
-            </>
-          )}
+        {status === 'success' && (
+          <>
+            <CheckCircle className="w-8 h-8 text-brand-700" aria-hidden="true" />
+            <h1 className="mt-4 mb-2 text-2xl font-semibold text-gray-900">Sesión iniciada</h1>
+            <p className="m-0 text-gray-600">Te llevamos a tu resumen.</p>
+          </>
+        )}
 
-          {status === 'error' && (
-            <>
-              <div className="flex justify-center mb-6">
-                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-                  <AlertCircle className="w-10 h-10 text-red-600" />
-                </div>
-              </div>
-              <h2 className="text-2xl font-bold text-gray-800 mb-2">
-                Error de Autenticación
-              </h2>
-              <p className="text-gray-600 mb-4">
-                {errorMessage}
-              </p>
-              <p className="text-sm text-gray-500">
-                Redirigiendo al login...
-              </p>
-            </>
-          )}
-        </div>
+        {status === 'error' && (
+          <>
+            <AlertCircle className="w-8 h-8 text-rose-700" aria-hidden="true" />
+            <h1 className="mt-4 mb-2 text-2xl font-semibold text-gray-900">No pudimos iniciar tu sesión</h1>
+            <p className="m-0 mb-3 text-gray-600">{errorMessage}</p>
+            <p className="m-0 text-sm text-gray-500">Volvemos al ingreso en unos segundos.</p>
+          </>
+        )}
       </div>
     </div>
   );

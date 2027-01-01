@@ -9,12 +9,12 @@
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaDownload, FaUserShield, FaTrashAlt, FaEnvelope } from 'react-icons/fa';
+import { FaDownload, FaUserShield, FaTrashAlt } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
 import { NewsletterSetting } from '../components/NewsletterPreference';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
-import { Card, CardHeader, Dialog, btn } from '../ui';
+import { Card, CardHeader, Dialog, btn, inputCls } from '../ui';
 import { LEGAL, LEGAL_ROUTES } from '../../../shared/config/legal';
 
 const API_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_APP_API_URL || 'http://localhost:3001/api';
@@ -106,7 +106,7 @@ const B2CAccountPage: React.FC = () => {
   const confirmed = confirmText.trim().toUpperCase() === CONFIRM_WORD;
 
   return (
-    <B2CLayout title="Mi cuenta y privacidad" subtitle="Tus datos personales y cómo ejercer tus derechos">
+    <B2CLayout title="Mi cuenta y privacidad">
       <div className="space-y-6 max-w-3xl">
         <Card>
           <CardHeader
@@ -155,7 +155,7 @@ const B2CAccountPage: React.FC = () => {
             title="Eliminar mi cuenta"
             subtitle="Esta acción no se puede deshacer"
           />
-          <ul className="text-sm text-gray-600 mt-0 pl-5 space-y-1">
+          <ul className="list-disc text-sm text-gray-600 mt-0 mb-4 pl-5 space-y-1">
             <li>Se borran tu perfil, tus viajes, los cálculos sin compensar, tus insignias y tu suscripción al newsletter.</li>
             <li>Las compensaciones pagadas, sus pagos y certificados se conservan <b>sin tus datos personales</b>, porque la ley nos obliga a guardar los registros contables.</li>
             <li>Si quieres una copia, descarga tus datos antes de eliminar la cuenta.</li>
@@ -165,8 +165,7 @@ const B2CAccountPage: React.FC = () => {
           </button>
         </Card>
 
-        <p className="text-sm text-gray-500 flex items-center gap-2 m-0">
-          <FaEnvelope aria-hidden="true" />
+        <p className="text-sm text-gray-600 m-0">
           ¿Dudas sobre tus datos? Escríbenos a{' '}
           <a href={`mailto:${LEGAL.emails.privacy}`} className="text-brand-700 underline">{LEGAL.emails.privacy}</a>
         </p>
@@ -197,7 +196,7 @@ const B2CAccountPage: React.FC = () => {
           disabled={deleting}
           autoComplete="off"
           aria-label={`Escribe ${CONFIRM_WORD} para confirmar`}
-          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-rose-400"
+          className={inputCls}
         />
         {deleteError && <p role="alert" className="text-sm text-rose-700 mt-3 mb-0">{deleteError}</p>}
       </Dialog>

@@ -73,7 +73,7 @@ export const NewsletterPrompt: React.FC = () => {
           checked={checked}
           onChange={(e) => setChecked(e.target.checked)}
           disabled={saving}
-          className="mt-0.5 h-4 w-4 accent-brand-700"
+          className="mt-0.5 h-4 w-4 accent-brand-900"
         />
         <span>
           <b>{CONSENT}</b> <span className="text-gray-500">{CONSENT_NOTE}</span>
@@ -125,12 +125,16 @@ export const NewsletterSetting: React.FC = () => {
           aria-labelledby="newsletter-switch-label"
           onClick={toggle}
           disabled={!pref || saving || (blocked && !on)}
-          className={cx(
-            'relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full border transition-colors disabled:opacity-50',
-            on ? 'bg-brand-700 border-brand-700' : 'bg-gray-200 border-gray-300',
-          )}
+          className="inline-flex h-11 w-14 flex-shrink-0 items-center justify-center border-0 bg-transparent p-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <span className={cx('inline-block h-5 w-5 rounded-full bg-white shadow transition-transform', on ? 'translate-x-5' : 'translate-x-0.5')} />
+          <span
+            className={cx(
+              'relative inline-flex h-6 w-11 items-center rounded-full border',
+              on ? 'bg-brand-900 border-brand-900' : 'bg-gray-400 border-gray-400',
+            )}
+          >
+            <span className={cx('inline-block h-5 w-5 rounded-full bg-white transition-transform', on ? 'translate-x-5' : 'translate-x-0.5')} />
+          </span>
         </button>
       </div>
       {blocked && <p className="text-sm text-gray-600 mt-3 mb-0">{BLOCKED}</p>}

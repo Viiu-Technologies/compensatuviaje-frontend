@@ -4,7 +4,7 @@ import { formatCLP, formatCLPPerTon } from '../../../utils/currency';
 import { calculateTonsFromUnits, calculateUnitsFromKg } from '../../../utils/carbon';
 import { useModalDialog } from '../../../shared/components/ui/useModalDialog';
 import {
-  FaGlobeAmericas, FaLeaf, FaTimes, FaMapMarkerAlt, FaCertificate, FaCreditCard, FaSpinner, FaShieldAlt,
+  FaGlobeAmericas, FaLeaf, FaTimes, FaMapMarkerAlt, FaCertificate, FaSpinner, FaShieldAlt,
   FaExternalLinkAlt, FaExclamationTriangle,
 } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
@@ -168,9 +168,6 @@ const B2CProjectsPage: React.FC = () => {
   const layout = (content: React.ReactNode) => (
     <B2CLayout
       title="Proyectos"
-      subtitle={hasCalculation
-        ? (tripCount > 1 ? `Elige con qué proyecto compensar tus ${tripCount} viajes` : 'Elige con qué proyecto compensar tu viaje')
-        : 'Los proyectos con los que puedes compensar tu huella'}
     >
       {/* Mismo lugar en todos los estados: no se reinicia al terminar la carga. */}
       <ForestPassage ready={!loading} />
@@ -193,24 +190,18 @@ const B2CProjectsPage: React.FC = () => {
   return layout(
     <div className="space-y-6">
       {hasCalculation && (
-        <div className="rounded-2xl border border-brand-100 bg-brand-50 p-5 flex items-start gap-4">
-          <span className="w-10 h-10 rounded-full bg-white text-brand-700 flex items-center justify-center flex-shrink-0">
-            <FaLeaf aria-hidden="true" />
-          </span>
-          <div>
-            <p className="m-0 font-semibold text-brand-800">
-              {tripCount > 1 ? `Tus ${tripCount} viajes` : 'Tu huella'}:{' '}
-              {emissionsKg! < 10 ? fmtNum(emissionsKg, 2) : fmtInt(emissionsKg)} kg CO₂e ({fmtNum(emissionsKg! / 1000, 3)} t)
-            </p>
-            <p className="m-0 mt-0.5 text-sm text-brand-800">Elige un proyecto: el precio se calcula según tu huella.</p>
-          </div>
+        <div>
+          <h2 className="m-0 text-2xl font-semibold leading-tight text-gray-900 tabular-nums">
+            {tripCount > 1 ? `Tus ${tripCount} viajes suman` : 'Tu huella es de'}{' '}
+            {emissionsKg! < 10 ? fmtNum(emissionsKg, 2) : fmtInt(emissionsKg)} kg CO₂e
+          </h2>
+          <p className="m-0 mt-1.5 text-base text-gray-600">Elige un proyecto: el precio se calcula según tu huella.</p>
         </div>
       )}
-
       {hasCalculation && isSandbox && <SandboxHelp />}
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+        <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -226,8 +217,8 @@ const B2CProjectsPage: React.FC = () => {
               onClick={() => setFilter(f.id)}
               aria-pressed={filter === f.id}
               className={cx(
-                'rounded-full border px-4 py-1.5 text-sm font-medium cursor-pointer transition-colors',
-                filter === f.id ? 'bg-brand-700 border-brand-700 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50',
+                'min-h-11 sm:min-h-9 rounded-lg border px-3.5 text-sm font-medium cursor-pointer',
+                filter === f.id ? 'bg-brand-900 border-brand-900 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100',
               )}
             >
               {f.label}
@@ -263,7 +254,7 @@ const B2CProjectsPage: React.FC = () => {
                 type="button"
                 onClick={() => { setSelectedProject(project); setAcceptedTerms(false); }}
                 className={cx(
-                  'w-full text-left bg-white rounded-2xl border border-gray-200 overflow-hidden flex flex-col cursor-pointer p-0 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-700',
+                  'w-full text-left bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col cursor-pointer p-0 hover:border-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900',
                   soldOut && 'opacity-70',
                 )}
               >
@@ -276,15 +267,15 @@ const B2CProjectsPage: React.FC = () => {
                     </div>
                   )}
                   <span className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                    <Badge tone="neutral" className="bg-white/95 shadow-2xs">{projectTypeLabel(project.projectType)}</Badge>
+                    <Badge tone="neutral" className="bg-white">{projectTypeLabel(project.projectType)}</Badge>
                     {project.veritasAI?.level && (
-                      <Badge tone="success" icon={FaShieldAlt} className="bg-white/95 shadow-2xs">
+                      <Badge tone="success" icon={FaShieldAlt} className="bg-white">
                         Veritas AI{project.veritasAI.finalScore !== null ? ` · ${project.veritasAI.finalScore}` : ''}
                       </Badge>
                     )}
                   </span>
                   {soldOut && (
-                    <span className="absolute top-3 right-3"><Badge tone="neutral" className="bg-white/95">Agotado este mes</Badge></span>
+                    <span className="absolute top-3 right-3"><Badge tone="neutral" className="bg-white">Agotado este mes</Badge></span>
                   )}
                 </div>
 
@@ -325,8 +316,8 @@ const B2CProjectsPage: React.FC = () => {
                     <div className="mt-1.5 text-xs text-gray-500">
                       {fmtInt(sold)} de {fmtInt(approved)} {unitName(project)} del cupo mensual ya compensados
                     </div>
-                    <span className="mt-4 block text-sm font-semibold text-brand-700">
-                      {soldOut ? 'Ver detalle' : hasCalculation ? 'Elegir este proyecto →' : 'Ver proyecto →'}
+                    <span className="mt-4 block text-sm font-semibold text-brand-700 underline underline-offset-4">
+                      {soldOut ? 'Ver detalle' : hasCalculation ? 'Elegir este proyecto' : 'Ver proyecto'}
                     </span>
                   </div>
                 </div>
@@ -341,7 +332,7 @@ const B2CProjectsPage: React.FC = () => {
       <dialog
         {...projectModal}
         aria-label={selectedProject?.name}
-        className="m-auto p-0 bg-white rounded-2xl w-[calc(100%-2rem)] max-w-lg max-h-[92vh] overflow-y-auto shadow-xl overscroll-contain backdrop:bg-black/50 backdrop:overflow-hidden backdrop:overscroll-contain"
+        className="m-auto p-0 bg-white rounded-xl w-[calc(100%-2rem)] max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain backdrop:bg-black/50 backdrop:overflow-hidden backdrop:overscroll-contain"
       >
       {selectedProject && (() => {
         const p = selectedProject;
@@ -388,7 +379,7 @@ const B2CProjectsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedProject(null)}
-                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 text-gray-700 flex items-center justify-center border-0 cursor-pointer"
+                  className="absolute top-3 right-3 w-11 h-11 rounded-lg bg-white text-gray-700 flex items-center justify-center border-0 cursor-pointer"
                   aria-label="Cerrar"
                 >
                   <FaTimes aria-hidden="true" />
@@ -409,12 +400,12 @@ const B2CProjectsPage: React.FC = () => {
                 </div>
 
                 {(veritasLabel || p.certification) && (
-                  <div className="flex items-center gap-3 rounded-xl border border-gray-200 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-3 border-y border-gray-200 py-3">
                     <FaShieldAlt className="text-brand-700 flex-shrink-0" aria-hidden="true" />
                     <div className="text-sm">
                       {veritasLabel ? (
                         <>
-                          <span className="text-gray-500">Evaluado por Verita AI · </span>
+                          <span className="text-gray-500">Evaluado por Veritas AI · </span>
                           <span className="font-semibold text-gray-900">{veritasLabel}</span>
                         </>
                       ) : (
@@ -437,7 +428,7 @@ const B2CProjectsPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="rounded-xl bg-gray-50 p-4">
+                <div>
                   <div className="flex justify-between text-sm mb-2">
                     <span className="font-medium text-gray-700">Cupo del mes</span>
                     <span className="text-gray-600">{fmtInt(sold)} de {fmtInt(approved)} {unitName(p)} compensados</span>
@@ -447,22 +438,22 @@ const B2CProjectsPage: React.FC = () => {
                 </div>
 
                 {total ? (
-                  <div className="rounded-xl border border-brand-100 bg-brand-50 p-4">
-                    <div className="text-sm text-brand-800">Vas a compensar {fmtNum(tons, 3)} t CO₂e</div>
+                  <div className="border-t border-gray-200 pt-4">
+                    <div className="text-sm text-gray-700">Vas a compensar {fmtNum(tons, 3)} t CO₂e</div>
                     {neededUnits !== null && p.impact_unit && (
-                      <div className="text-sm text-brand-800 mt-0.5">
+                      <div className="text-sm text-gray-700 mt-0.5">
                         Tu aporte: <b>{fmtInt(neededUnits)} {p.impact_unit}</b>
                       </div>
                     )}
-                    <div className="mt-3 pt-3 border-t border-brand-100">
-                      <div className="text-xs text-brand-800">Total a pagar</div>
-                      <div className="text-3xl font-bold text-brand-800 tabular-nums">{formatCLP(total)}</div>
+                    <div className="mt-3">
+                      <div className="text-sm text-gray-600">Total a pagar</div>
+                      <div className="font-display text-3xl font-semibold text-gray-900 tabular-nums">{formatCLP(total)}</div>
                     </div>
                   </div>
                 ) : null}
 
                 {hasInsufficientStock && neededUnits !== null && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2 text-sm text-amber-900">
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 flex items-start gap-2 text-sm text-amber-900">
                     <FaExclamationTriangle className="mt-0.5 flex-shrink-0" aria-hidden="true" />
                     <p className="m-0">
                       <b>Stock insuficiente.</b> Tu huella necesita {fmtInt(neededUnits)} {unitName(p)} y este proyecto tiene{' '}
@@ -472,7 +463,7 @@ const B2CProjectsPage: React.FC = () => {
                 )}
 
                 {belowMinimum && !soldOut && !hasInsufficientStock && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
                     <b>El monto es menor al mínimo de Webpay ({formatCLP(WEBPAY_MIN_CLP)}).</b> Junta este viaje con otros
                     pendientes y compénsalos en un solo pago.{' '}
                     <Link to="/b2c/flights" className="font-semibold text-amber-900 underline">Elegir viajes</Link>
@@ -498,7 +489,7 @@ const B2CProjectsPage: React.FC = () => {
 
                 <button
                   type="button"
-                  className={cx(btn.primary, 'w-full py-3 text-base')}
+                  className={cx(btn.primary, 'w-full')}
                   disabled={isCtaDisabled}
                   onClick={() => {
                     if (isCtaDisabled) return;
@@ -515,9 +506,9 @@ const B2CProjectsPage: React.FC = () => {
                   ) : belowMinimum ? (
                     `Mínimo de pago: ${formatCLP(WEBPAY_MIN_CLP)}`
                   ) : hasCalculation ? (
-                    <><FaCreditCard aria-hidden="true" /> Pagar y compensar con este proyecto</>
+                    'Pagar y compensar con este proyecto'
                   ) : (
-                    <><FaLeaf aria-hidden="true" /> Primero calcula tu huella</>
+                    'Primero calcula tu huella'
                   )}
                 </button>
 
@@ -527,7 +518,7 @@ const B2CProjectsPage: React.FC = () => {
                       Ver evidencia y auditoría del proyecto <FaExternalLinkAlt className="text-xs" aria-hidden="true" />
                     </a>
                   ) : (
-                    <span className="text-gray-400">La página de transparencia estará disponible pronto</span>
+                    <span className="text-gray-500">La página de transparencia estará disponible pronto</span>
                   )}
                 </div>
               </div>

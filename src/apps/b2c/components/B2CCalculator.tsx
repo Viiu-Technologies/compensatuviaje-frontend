@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  FaPlane, FaLeaf, FaMapMarkerAlt, FaUsers, FaExchangeAlt, FaCheckCircle, FaArrowLeft, FaSpinner, FaInfoCircle,
-  FaMinus, FaPlus, FaArrowRight,
+  FaCheckCircle, FaSpinner, FaInfoCircle, FaMinus, FaPlus, FaArrowRight,
 } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
@@ -13,26 +12,8 @@ import './B2CCalculator.css';
 
 /**
  * Calculadora de huella de un vuelo (área B2C).
- *
- * Migrada al mismo lenguaje visual que la calculadora del Hero público
- * (QuickFlightCalculator): mismos tokens --ctv-*, mismas tarjetas con vidrio
- * y sombra en capas, mismo panel de impacto. Antes usaba las utilidades
- * Tailwind genéricas de `ui/components.tsx` (pensadas para el admin), lo que
- * hacía que el usuario pasara de una pieza de marketing con identidad fuerte
- * a un panel de back-office apenas hacía clic en "Compensar huella" desde
- * el landing — el salto se notaba y se leía como hecho por partes distintas.
- *
- * Cambios respecto de la versión anterior (antes de esta migración visual):
- *  - Vive dentro del layout del área (menú lateral), no con encabezado propio.
- *  - Sin emojis para las clases de cabina ni degradados.
- *  - Se quitó el paso "¡Felicitaciones!": nunca se mostraba (el pago ocurre en
- *    Proyectos y vuelve por PaymentResultPage) y generaba un certificado con
- *    el proyecto escrito a mano ("Proyecto de Reforestación Nativa") y monto 0.
- *  - Se quitaron las "equivalencias" del resultado (árboles, litros, m² de
- *    vivienda, kg de textiles): eran proporciones fijas del backend, distintas
- *    de las que usan los certificados (1 árbol por tonelada aquí, 50 allá) y no
- *    dependían del proyecto. Lo que financia la compensación se ve en el paso
- *    siguiente, con los datos reales de cada proyecto.
+ * El pago ocurre en Proyectos y vuelve por PaymentResultPage. No se muestran
+ * equivalencias (árboles, litros): no coincidían con las de los certificados.
  */
 
 interface Airport {
@@ -144,7 +125,6 @@ const AirportSearchInput: React.FC<{
   return (
     <div className="b2cc-field">
       <label htmlFor={id} className="b2cc-field-label">
-        <FaMapMarkerAlt aria-hidden="true" />
         {label}
       </label>
       <div className={cx('b2cc-input-wrap', value ? 'b2cc-input-wrap--filled' : '')}>
@@ -422,7 +402,7 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
   const canCalculate = Boolean(formData.origin && formData.destination);
 
   return (
-    <B2CLayout title="Calcular CO₂" subtitle="Calcula la huella de un vuelo y compénsala con un proyecto verificado">
+    <B2CLayout title="Calcular CO₂">
       {autoCalculating && (
         <div className="b2cc-result">
           <div className="b2cc-card b2cc-loading" role="status" aria-live="polite">
@@ -439,11 +419,8 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
         <div className="b2cc-grid" key={formKey}>
           <div className="b2cc-card">
             <div className="b2cc-card-header">
-              <span className="b2cc-card-icon" aria-hidden="true"><FaPlane /></span>
-              <div>
-                <h2 className="b2cc-card-title">Datos del vuelo</h2>
-                <p className="b2cc-card-subtitle">Busca por ciudad o código IATA</p>
-              </div>
+              <h2 className="b2cc-card-title">Datos del vuelo</h2>
+              <p className="b2cc-card-subtitle">Busca por ciudad o código IATA</p>
             </div>
 
             <form
@@ -493,10 +470,10 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
                 </div>
               </fieldset>
 
-              <div className="b2cc-row b2cc-row--wide">
+              <div className="b2cc-row">
                 <div>
                   <span className="b2cc-field-label">
-                    <FaUsers aria-hidden="true" /> Pasajeros
+                    Pasajeros
                   </span>
                   <div className="b2cc-stepper">
                     <button
@@ -525,7 +502,7 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
 
                 <div>
                   <span className="b2cc-field-label">
-                    <FaExchangeAlt aria-hidden="true" /> Tipo de viaje
+                    Tipo de viaje
                   </span>
                   {/* Mismo interruptor segmentado que la calculadora del landing. */}
                   <div className="b2cc-toggle" role="radiogroup" aria-label="Tipo de viaje">
@@ -562,32 +539,21 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
                 {isCalculating ? (
                   <><FaSpinner className="b2cc-spin" aria-hidden="true" /> Calculando…</>
                 ) : (
-                  <><FaLeaf aria-hidden="true" /> Calcular huella</>
+                  'Calcular huella'
                 )}
               </button>
             </form>
           </div>
 
-          <div className="b2cc-card b2cc-card--side">
-            <div className="b2cc-card-header">
-              <span className="b2cc-card-icon" aria-hidden="true"><FaLeaf /></span>
-              <h2 className="b2cc-card-title">Cómo funciona</h2>
-            </div>
-            <ol className="b2cc-steps">
-              {[
-                ['Calcula', 'Estimamos las emisiones de tu vuelo según la distancia, la cabina y los pasajeros.'],
-                ['Elige un proyecto', 'Proyectos evaluados por Veritas AI y revisión humana: reforestación, agua, conservación y más.'],
-                ['Compensa', 'Pagas con Webpay y recibes un certificado con lo que tu compensación financió.'],
-              ].map(([title, text], i) => (
-                <li key={title} className="b2cc-step">
-                  <span className="b2cc-step-num">{i + 1}</span>
-                  <span className="b2cc-step-text"><b>{title}.</b> {text}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="m-0 mt-4 text-xs text-gray-500">
-              Cálculo según factores oficiales DEFRA 2025 y GHG Protocol.{' '}
-              <Link to="/metodologia" className="font-semibold text-brand-700 hover:underline">
+          <div className="b2cc-card b2cc-card--side text-sm text-gray-600 leading-relaxed">
+            <h2 className="b2cc-card-title mb-2">Después de calcular</h2>
+            <p className="m-0">
+              Eliges un proyecto, pagas con Webpay y recibes un certificado con lo que tu compensación financió.
+            </p>
+            <p className="m-0 mt-3">
+              Las emisiones se estiman según la distancia, la cabina y los pasajeros, con factores DEFRA 2025 y GHG
+              Protocol.{' '}
+              <Link to="/metodologia" className="font-semibold text-brand-700 underline">
                 Ver metodología
               </Link>
             </p>
@@ -633,10 +599,10 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
 
             <div className="b2cc-result-actions">
               <button type="button" onClick={() => setCurrentStep('form')} className="b2cc-btn-secondary">
-                <FaArrowLeft aria-hidden="true" /> Modificar vuelo
+                Modificar vuelo
               </button>
               <button type="button" onClick={handleViewProjects} disabled={!calculationId} className="b2cc-submit-btn">
-                <FaLeaf aria-hidden="true" /> Elegir proyecto para compensar
+                Elegir proyecto para compensar
               </button>
             </div>
             {!calculationId && (

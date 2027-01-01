@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaCar, FaInfoCircle, FaLayerGroup, FaLeaf, FaMinus, FaPlus, FaSpinner } from 'react-icons/fa';
+import { FaInfoCircle, FaMinus, FaPlus, FaSpinner } from 'react-icons/fa';
 import B2CLayout from './B2CLayout';
 import CalculatorModeSwitch from './CalculatorModeSwitch';
 import { createManualGroundTrip, getGroundEmissionFactors, type GroundFactorMode, type ManualGroundTrip } from '../services/b2cApi';
@@ -108,7 +108,7 @@ const GroundTripCalculator: React.FC = () => {
   };
 
   const layout = (content: React.ReactNode) => (
-    <B2CLayout title="Calcular CO₂" subtitle="Registra un trayecto en auto, bus, metro o taxi y compénsalo">
+    <B2CLayout title="Calcular CO₂">
       {content}
     </B2CLayout>
   );
@@ -122,7 +122,7 @@ const GroundTripCalculator: React.FC = () => {
         <div className="b2cc-card">
           <div className="b2cc-result-route">
             <div className="b2cc-result-airports">
-              <span className="b2cc-card-icon" aria-hidden="true"><Icon /></span>
+              <Icon className="text-2xl text-brand-900" aria-hidden="true" />
               <div>
                 <div className="b2cc-result-code">{tripModeLabel(saved.mode)}</div>
                 <div className="b2cc-result-city">Guardado en Mis viajes</div>
@@ -158,11 +158,11 @@ const GroundTripCalculator: React.FC = () => {
 
           <div className="b2cc-result-actions">
             <button type="button" onClick={resetForm} className="b2cc-btn-secondary">
-              <FaArrowLeft aria-hidden="true" /> Registrar otro
+                Registrar otro
             </button>
             {belowMinimum ? (
               <button type="button" onClick={() => navigate('/b2c/flights?type=ground')} className="b2cc-submit-btn">
-                <FaLayerGroup aria-hidden="true" /> Juntar con otros viajes
+                Juntar con otros viajes
               </button>
             ) : (
               <button
@@ -170,7 +170,7 @@ const GroundTripCalculator: React.FC = () => {
                 onClick={() => navigate(`/b2c/projects?calcId=${encodeURIComponent(saved.calculationId)}&kg=${saved.co2Kg}`)}
                 className="b2cc-submit-btn"
               >
-                <FaLeaf aria-hidden="true" /> Elegir proyecto para compensar
+                Elegir proyecto para compensar
               </button>
             )}
           </div>
@@ -185,11 +185,8 @@ const GroundTripCalculator: React.FC = () => {
       <div className="b2cc-grid">
         <div className="b2cc-card">
           <div className="b2cc-card-header">
-            <span className="b2cc-card-icon" aria-hidden="true"><FaCar /></span>
-            <div>
-              <h2 className="b2cc-card-title">Datos del trayecto</h2>
-              <p className="b2cc-card-subtitle">Si usas la app, tus trayectos se registran solos por GPS</p>
-            </div>
+            <h2 className="b2cc-card-title">Datos del trayecto</h2>
+            <p className="b2cc-card-subtitle">Si usas la app, tus trayectos se registran solos por GPS</p>
           </div>
 
           {catalogError ? (
@@ -201,7 +198,7 @@ const GroundTripCalculator: React.FC = () => {
             <form className="b2cc-form" onSubmit={handleSubmit} noValidate aria-busy={!modes.length}>
               <fieldset className="b2cc-fieldset">
                 <legend className="b2cc-field-label">Medio de transporte</legend>
-                <div className="b2cc-chip-group grid-cols-2 sm:grid-cols-5">
+                <div className="b2cc-chip-group">
                   {PAYABLE_MODES.map((m) => {
                     const Icon = tripModeIcon(m);
                     return (
@@ -278,7 +275,7 @@ const GroundTripCalculator: React.FC = () => {
                 </div>
               </div>
 
-              <div className="b2cc-row b2cc-row--wide">
+              <div className="b2cc-row">
                 {sharesCar && (
                   <div>
                     <span className="b2cc-field-label">Personas en el vehículo</span>
@@ -348,7 +345,7 @@ const GroundTripCalculator: React.FC = () => {
                 {saving ? (
                   <><FaSpinner className="b2cc-spin" aria-hidden="true" /> Guardando…</>
                 ) : (
-                  <><FaLeaf aria-hidden="true" /> Guardar y calcular huella</>
+                  'Guardar y calcular huella'
                 )}
               </button>
             </form>
@@ -357,7 +354,6 @@ const GroundTripCalculator: React.FC = () => {
 
         <div className="b2cc-card b2cc-card--side">
           <div className="b2cc-card-header">
-            <span className="b2cc-card-icon" aria-hidden="true"><FaLayerGroup /></span>
             <h2 className="b2cc-card-title">Trayectos cortos</h2>
           </div>
           <p className="m-0 text-sm text-gray-600 leading-relaxed">

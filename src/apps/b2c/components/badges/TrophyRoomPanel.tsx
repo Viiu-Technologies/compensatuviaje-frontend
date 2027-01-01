@@ -38,6 +38,8 @@ export function TrophyRoomPanel({ totalCompensatedKg, badges }: TrophyRoomPanelP
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
                   <FaCheckCircle aria-hidden="true" /> Desbloqueada
                 </span>
+              ) : badge.threshold < 1 ? (
+                <span className="text-xs text-gray-500">Se activa con tu primera compensación</span>
               ) : (
                 <div className="w-full max-w-[180px]">
                   <Progress value={progress} label={`Avance hacia ${remote?.title ?? badge.title}`} className="h-1.5" />

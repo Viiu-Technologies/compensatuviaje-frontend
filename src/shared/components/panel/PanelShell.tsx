@@ -1,0 +1,262 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useModalDialog } from '../ui/useModalDialog';
+import './panel.css';
+
+export type PanelIcon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>;
+
+export interface PanelNavItem {
+  id: string;
+  label: string;
+  /** Nombre corto para la barra inferior del celular. */
+  shortLabel?: string;
+  icon: PanelIcon;
+  to: string;
+}
+
+export interface PanelNavGroup {
+  label?: string;
+  items: PanelNavItem[];
+}
+
+export interface PanelShellProps {
+  groups: PanelNavGroup[];
+  /** Enlaces fijos al pie del menú (cuenta, configuración). */
+  footerItems?: PanelNavItem[];
+  activeId?: string;
+  homeTo: string;
+  onLogout: () => void;
+  /** Clave de localStorage donde se recuerda el menú plegado. */
+  storageKey: string;
+  /** Ids que quedan a un toque en la barra inferior del celular; el resto va en «Más». */
+  bottomIds?: string[];
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+  /** El contenido ocupa todo el alto y maneja su propio scroll. */
+  fullBleed?: boolean;
+  children: React.ReactNode;
+}
+
+const readCollapsed = (key: string) => {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const Glyph: React.FC<{ d: string }> = ({ d }) => (
+  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+
+const ICONS = {
+  menu: 'M3 5h14M3 10h14M3 15h14',
+  close: 'M5 5l10 10M15 5L5 15',
+  fold: 'M12 5l-5 5 5 5',
+  unfold: 'M8 5l5 5-5 5',
+  logout: 'M8 4H4v12h4M12 7l3 3-3 3M15 10H8',
+};
+
+const navCls = (active: boolean, collapsed: boolean) =>
+  [
+    'relative flex w-full items-center gap-3 rounded-lg min-h-11 lg:min-h-10 text-sm no-underline border-0 cursor-pointer',
+    collapsed ? 'justify-center px-0' : 'px-3',
+    active
+      ? 'bg-white/10 text-white font-semibold before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r before:bg-[#3ED32B]'
+      : 'bg-transparent text-[#B4CEC8] font-medium hover:bg-white/[0.07] hover:text-white',
+  ].join(' ');
+
+const SideNav: React.FC<{
+  props: PanelShellProps;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}> = ({ props, collapsed, onNavigate }) => {
+  const renderItem = (item: PanelNavItem) => {
+    const active = item.id === props.activeId;
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.id}
+        to={item.to}
+        onClick={onNavigate}
+        aria-current={active ? 'page' : undefined}
+        aria-label={collapsed ? item.label : undefined}
+        title={collapsed ? item.label : undefined}
+        className={navCls(active, collapsed)}
+      >
+        <Icon className="h-[18px] w-[18px] flex-shrink-0" aria-hidden="true" />
+        {!collapsed && <span className="truncate">{item.label}</span>}
+      </Link>
+    );
+  };
+
+  return (
+    <>
+      <nav className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-4" aria-label="Menú principal">
+        {props.groups.map((group, i) => (
+          <div key={group.label ?? i} className="flex flex-col gap-0.5">
+            {group.label && !collapsed && <p className="m-0 px-3 pb-1 text-xs font-medium text-[#8FB0AA]">{group.label}</p>}
+            {group.label && collapsed && <hr className="mx-2 mb-2 border-0 border-t border-white/15" />}
+            {group.items.map(renderItem)}
+          </div>
+        ))}
+      </nav>
+      <div className="flex-shrink-0 border-t border-white/10 px-3 py-3 flex flex-col gap-0.5">
+        {props.footerItems?.map(renderItem)}
+        <button
+          type="button"
+          onClick={props.onLogout}
+          aria-label={collapsed ? 'Cerrar sesión' : undefined}
+          title={collapsed ? 'Cerrar sesión' : undefined}
+          className={navCls(false, collapsed)}
+        >
+          <Glyph d={ICONS.logout} />
+          {!collapsed && <span>Cerrar sesión</span>}
+        </button>
+      </div>
+    </>
+  );
+};
+
+/** Marco de los paneles: lateral plegable, encabezado y, en celular, menú y barra inferior. */
+const PanelShell: React.FC<PanelShellProps> = (props) => {
+  const { homeTo, storageKey, bottomIds, title, subtitle, actions, fullBleed = false, children, activeId } = props;
+  const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const modal = useModalDialog({ open: menuOpen, onClose: () => setMenuOpen(false) });
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [activeId]);
+
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem(storageKey, next ? '1' : '0');
+    } catch {
+      /* sin almacenamiento, el menú solo no se recuerda */
+    }
+  };
+
+  const allItems = [...props.groups.flatMap((g) => g.items), ...(props.footerItems ?? [])];
+  const bottomItems = (bottomIds ?? []).flatMap((id) => allItems.filter((item) => item.id === id));
+  const activeInMore = !bottomItems.some((item) => item.id === activeId);
+
+  const logo = (folded: boolean) => (
+    <Link
+      to={homeTo}
+      aria-label="Ir al resumen"
+      className={`flex h-16 flex-shrink-0 items-center border-b border-white/10 ${folded ? 'justify-center' : 'px-5'}`}
+    >
+      <img
+        src={folded ? '/images/brand/logo-icon.svg' : '/images/brand/logo-horizontal-white.svg'}
+        alt="CompensaTuViaje"
+        className={folded ? 'h-7 w-auto' : 'h-8 w-auto'}
+      />
+    </Link>
+  );
+
+  const tabCls = (active: boolean) =>
+    `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs no-underline border-0 bg-transparent cursor-pointer ${
+      active ? 'text-brand-900 font-semibold shadow-[inset_0_2px_0_#046302]' : 'text-gray-600 font-medium'
+    }`;
+
+  return (
+    <div className="ctv-panel min-h-screen w-full font-sans">
+      <aside
+        className={`ctv-panel-side hidden lg:flex fixed inset-y-0 left-0 z-50 flex-col bg-[#012120] ${collapsed ? 'w-[72px]' : 'w-60'}`}
+      >
+        {logo(collapsed)}
+        <SideNav props={props} collapsed={collapsed} />
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expandir menú' : 'Plegar menú'}
+          className={`flex min-h-11 flex-shrink-0 items-center gap-3 border-0 border-t border-white/10 bg-transparent text-sm text-[#8FB0AA] hover:text-white cursor-pointer ${
+            collapsed ? 'justify-center' : 'px-6'
+          }`}
+        >
+          <Glyph d={collapsed ? ICONS.unfold : ICONS.fold} />
+          {!collapsed && <span>Plegar menú</span>}
+        </button>
+      </aside>
+
+      <dialog {...modal} aria-label="Menú" className="ctv-panel-drawer ctv-panel-side bg-[#012120] lg:hidden">
+        {menuOpen && (
+          <div className="flex h-full flex-col">
+            <div className="relative">
+              {logo(false)}
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Cerrar menú"
+                className="absolute right-2 top-2.5 flex h-11 w-11 items-center justify-center rounded-lg border-0 bg-transparent text-[#B4CEC8] hover:bg-white/10 cursor-pointer"
+              >
+                <Glyph d={ICONS.close} />
+              </button>
+            </div>
+            <SideNav props={props} collapsed={false} onNavigate={() => setMenuOpen(false)} />
+          </div>
+        )}
+      </dialog>
+
+      <main
+        className={`min-w-0 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
+          fullBleed
+            ? `flex h-dvh flex-col ${bottomItems.length ? 'pb-14 lg:pb-0' : ''}`
+            : `min-h-screen ${bottomItems.length ? 'pb-20 lg:pb-0' : ''}`
+        }`}
+      >
+        <header className="sticky top-0 z-40 border-b border-gray-200 bg-white">
+          <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menú"
+              className="lg:hidden flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-800 cursor-pointer"
+            >
+              <Glyph d={ICONS.menu} />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h1 className="m-0 truncate text-lg font-semibold leading-tight text-gray-900">{title}</h1>
+              {subtitle && <p className="m-0 mt-0.5 hidden truncate text-sm text-gray-500 sm:block">{subtitle}</p>}
+            </div>
+            {actions && <div className="flex flex-shrink-0 items-center gap-2">{actions}</div>}
+          </div>
+        </header>
+
+        {fullBleed ? (
+          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        ) : (
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</div>
+        )}
+      </main>
+
+      {bottomItems.length > 0 && (
+        <nav aria-label="Accesos rápidos" className="ctv-panel-bottomnav lg:hidden fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-white">
+          {bottomItems.map((item) => {
+            const active = item.id === activeId;
+            const Icon = item.icon;
+            return (
+              <Link key={item.id} to={item.to} aria-current={active ? 'page' : undefined} className={tabCls(active)}>
+                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                <span>{item.shortLabel ?? item.label}</span>
+              </Link>
+            );
+          })}
+          <button type="button" onClick={() => setMenuOpen(true)} className={tabCls(activeInMore)}>
+            <Glyph d={ICONS.menu} />
+            <span>Más</span>
+          </button>
+        </nav>
+      )}
+    </div>
+  );
+};
+
+export default PanelShell;

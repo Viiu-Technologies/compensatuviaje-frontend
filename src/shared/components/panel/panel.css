@@ -1,0 +1,179 @@
+@import '../../../apps/public/components/landing/tokens.css';
+
+/* La escala gray de Tailwind toma el tono teal de la marca dentro de los paneles:
+   misma luminosidad por paso, así que el contraste no cambia. */
+.ctv-panel {
+  --color-gray-50: #f7fbfb;
+  --color-gray-100: #f0f5f5;
+  --color-gray-200: #e0e9e9;
+  --color-gray-300: #ccd8d7;
+  --color-gray-400: #94a4a3;
+  --color-gray-500: #647675;
+  --color-gray-600: #455957;
+  --color-gray-700: #304544;
+  --color-gray-800: #1e4745;
+  --color-gray-900: #073d3d;
+  --color-gray-950: #012120;
+  background: var(--ctv-canvas);
+  color: var(--ctv-ink);
+}
+
+.ctv-panel h1,
+.ctv-panel h2,
+.ctv-panel h3,
+.ctv-panel .font-display {
+  font-family: var(--ctv-font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Sobre el lateral oscuro el anillo de foco verde oscuro no se ve. */
+.ctv-panel-side :where(a, button):focus-visible {
+  outline: 2px solid var(--ctv-brand-bright);
+  outline-offset: -2px;
+}
+
+/* El aviso de modo demostración va arriba, en el flujo: el lateral fijo baja su
+   altura y vuelve al borde con el scroll, igual que el encabezado público (Header.css). */
+html[data-demo-mode] aside.ctv-panel-side {
+  top: var(--ctv-demo-h, 0px);
+}
+
+@supports (animation-timeline: scroll()) {
+  @keyframes ctv-demo-side-dock {
+    to { top: 0; }
+  }
+  html[data-demo-mode] aside.ctv-panel-side {
+    animation: ctv-demo-side-dock auto linear both !important;
+    animation-timeline: scroll(block root) !important;
+    animation-range: 0px var(--ctv-demo-h, 0px) !important;
+  }
+}
+
+/* El <dialog> del menú móvil: pegado a la izquierda y a todo el alto. */
+.ctv-panel-drawer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(18rem, 85vw);
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+.ctv-panel-drawer::backdrop {
+  background: rgba(1, 33, 32, 0.55);
+}
+
+.ctv-panel-bottomnav {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* Tabla que en celular pasa a filas apiladas. Cada <td> lleva data-label. */
+.ctv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.ctv-table th {
+  padding: 0.5rem 0.75rem;
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--ctv-ink-mute);
+  border-bottom: 1px solid var(--ctv-rule-strong);
+}
+
+.ctv-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--ctv-rule);
+  vertical-align: middle;
+}
+
+.ctv-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ctv-table th:first-child,
+.ctv-table td:first-child {
+  padding-left: 0;
+}
+
+.ctv-table th:last-child,
+.ctv-table td:last-child {
+  padding-right: 0;
+}
+
+.ctv-table .ctv-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Columna de selección: angosta en escritorio, a la izquierda de la fila en celular. */
+.ctv-table .ctv-check {
+  width: 3.5rem;
+}
+
+@media (max-width: 639px) {
+  .ctv-table,
+  .ctv-table tbody,
+  .ctv-table tr,
+  .ctv-table td {
+    display: block;
+    width: 100%;
+  }
+
+  /* Los encabezados quedan para el lector de pantalla. */
+  .ctv-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ctv-table tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--ctv-rule);
+  }
+
+  .ctv-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ctv-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .ctv-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--ctv-ink-mute);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  .ctv-table td:empty {
+    display: none;
+  }
+
+  .ctv-table tr:has(> .ctv-check) {
+    position: relative;
+    padding-left: 2.75rem;
+  }
+
+  .ctv-table td.ctv-check {
+    position: absolute;
+    top: 0.5rem;
+    left: 0;
+    width: 2.75rem;
+  }
+}
