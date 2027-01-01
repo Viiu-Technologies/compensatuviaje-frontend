@@ -26,10 +26,10 @@ export function useIsSandbox(): boolean {
 }
 
 export const SandboxHelp: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <div className={`rounded-xl border border-sky-100 bg-sky-50 p-4 text-sm text-sky-900 ${className}`}>
-    <p className="m-0 font-semibold">Entorno de pruebas: no se cobra nada</p>
+  <div className={`rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 ${className}`}>
+    <p className="m-0 font-semibold text-gray-900">Entorno de pruebas: no se cobra nada</p>
     <p className="m-0 mt-1">En Webpay usa estos datos de prueba de Transbank, no tu tarjeta real:</p>
-    <ol className="mt-2 mb-0 pl-5 space-y-0.5">
+    <ol className="mt-2 mb-0 list-decimal pl-5 space-y-0.5">
       <li>
         Elige <b>Tarjeta de crédito</b> → número <span className="font-mono">4051 8856 0044 6623</span>, CVV{' '}
         <span className="font-mono">123</span>, cualquier fecha futura.

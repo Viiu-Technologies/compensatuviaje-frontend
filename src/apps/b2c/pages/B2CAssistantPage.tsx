@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { assistantHistoryKey, loadAssistantHistory, saveAssistantHistory } from '../../../shared/utils/assistantHistory';
-import { Bot, Loader2, RotateCcw, SendHorizontal } from 'lucide-react';
+import { Loader2, RotateCcw, SendHorizontal } from 'lucide-react';
 import { LEGAL } from '../../../shared/config/legal';
 import { McpConnectTrigger } from '../../../shared/components/McpConnectTrigger';
 import B2CLayout from '../components/B2CLayout';
@@ -170,13 +170,10 @@ const B2CAssistantPage: React.FC = () => {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 min-h-full flex flex-col">
           {empty && (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
-              <span className="mb-5 w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 text-white flex items-center justify-center shadow-lg shadow-brand-900/20">
-                <Bot className="w-7 h-7" aria-hidden="true" />
-              </span>
-              <h2 className="m-0 text-2xl sm:text-3xl font-semibold text-gray-900 tracking-tight">
+              <h2 className="m-0 text-2xl font-semibold text-gray-900">
                 {name ? `¿En qué te ayudo, ${name}?` : '¿En qué te ayudo?'}
               </h2>
-              <p className="m-0 mt-3 text-sm text-gray-500 max-w-md">
+              <p className="m-0 mt-3 text-base text-gray-600 max-w-md">
                 Respondo con los datos reales de tu cuenta: tus viajes, tus certificados, tus pagos y los proyectos disponibles.
               </p>
             </div>
@@ -184,20 +181,14 @@ const B2CAssistantPage: React.FC = () => {
 
           {conversation.map((turn, i) =>
             turn.role === 'user' ? (
-              <div key={i} className="flex justify-end">
-                <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand-900 text-white px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap">
+              <div key={i} className="ctv-pop flex justify-end">
+                <div className="max-w-[85%] rounded-xl bg-brand-900 text-white px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap">
                   <span className="sr-only">Tú: </span>
                   {turn.content}
                 </div>
               </div>
             ) : (
-              <div key={i} className="flex gap-3 items-start">
-                <span
-                  className="shrink-0 mt-0.5 w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"
-                  aria-hidden="true"
-                >
-                  <Bot className="w-4 h-4" />
-                </span>
+              <div key={i} className="ctv-pop flex gap-3 items-start">
                 <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-gray-800">
                   <span className="sr-only">Asistente: </span>
                   <Formatted text={turn.content} />
@@ -207,10 +198,8 @@ const B2CAssistantPage: React.FC = () => {
           )}
 
           {waiting && (
-            <div className="flex items-center gap-3 text-sm text-gray-500">
-              <span className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center" aria-hidden="true">
-                <Loader2 className="w-4 h-4 animate-spin" />
-              </span>
+            <div className="ctv-pop flex items-center gap-3 text-sm text-gray-500">
+              <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
               Consultando tus datos…
             </div>
           )}
@@ -219,14 +208,14 @@ const B2CAssistantPage: React.FC = () => {
       </div>
 
       {/* Cuadro de texto fijo abajo. */}
-      <div className="border-t border-gray-200 bg-gray-50/95 backdrop-blur">
+      <div className="border-t border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-3 pb-4">
           {error && (
             <p
               role="alert"
-              className="m-0 mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+              className="m-0 mb-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800"
             >
-              {error}
+              {error} Tu pregunta sigue en el cuadro para reenviarla; los datos de tu cuenta están en el menú.
             </p>
           )}
           <Composer
@@ -264,7 +253,7 @@ const Composer: React.FC<{
   const placeholder = useTypewriterPlaceholder(SUGGESTIONS, STATIC_PLACEHOLDER, animate && !draft);
   return (
     <form
-      className="flex items-end gap-2 rounded-2xl border border-gray-300 bg-white p-2 pl-4 shadow-sm focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/15 transition-colors"
+      className="flex items-end gap-2 rounded-xl border border-gray-400 bg-white p-2 pl-4 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-brand-900"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
@@ -289,12 +278,12 @@ const Composer: React.FC<{
           }
         }}
         placeholder={placeholder}
-        className="flex-1 min-w-0 [field-sizing:content] max-h-48 resize-none border-0 bg-transparent py-2 text-[15px] text-gray-900 placeholder:text-gray-400 focus:outline-none"
+        className="flex-1 min-w-0 [field-sizing:content] max-h-48 resize-none border-0 bg-transparent py-2 text-base text-gray-900 placeholder:text-gray-500 focus:outline-none"
         disabled={waiting}
       />
       <button
         type="submit"
-        className="shrink-0 inline-flex items-center justify-center h-10 w-10 rounded-xl border-0 bg-brand-900 text-white cursor-pointer transition-colors hover:bg-[#044443] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        className="shrink-0 inline-flex items-center justify-center h-11 w-11 rounded-lg border-0 bg-brand-900 text-white cursor-pointer hover:bg-brand-950 disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
         disabled={waiting || !draft.trim()}
         aria-label="Enviar pregunta"
       >

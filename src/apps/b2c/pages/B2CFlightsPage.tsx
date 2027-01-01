@@ -1,13 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { FaPlane, FaCheckCircle, FaClock, FaPlus, FaTrashAlt, FaCertificate, FaCar, FaLayerGroup } from 'react-icons/fa';
+import { FaPlane, FaCheckCircle, FaClock, FaPlus, FaTrashAlt, FaCertificate, FaCar } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
+import Rolling from '../../../shared/components/panel/Rolling';
+import { withPanelTransition } from '../../../shared/components/panel/viewTransition';
+import RouteMap from '../../../shared/components/map/RouteMap';
 import b2cApi, { type B2CCalculation } from '../services/b2cApi';
+import { useAirports } from '../services/airports';
+import { MAX_PER_PAYMENT, compensateUrl, groupByMonth, groupRoutes, mapRoutes } from '../utils/tripRoutes';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import {
-  Badge, Card, CardHeader, Dialog, EmptyState, ErrorState, Skeleton, StatCard, btn, cx, fmtDate, fmtInt, fmtNum,
+  Badge, Dialog, EmptyState, ErrorState, Skeleton, btn, cx, fmtDate, fmtInt, fmtKgAuto, fmtNum,
 } from '../ui';
 import { isGroundTrip, tripModeIcon, tripModeLabel } from '../utils/tripMode';
+import './B2CFlightsPage.css';
 
 type TripFilter = 'all' | 'flight' | 'ground';
 const FILTERS: { value: TripFilter; label: string }[] = [
@@ -16,9 +23,8 @@ const FILTERS: { value: TripFilter; label: string }[] = [
   { value: 'ground', label: 'Terrestres' },
 ];
 
-/** "SCL → LIM" para vuelos; "Bus" (o el medio que sea) para terrestres. */
-const tripTitle = (t: B2CCalculation) =>
-  isGroundTrip(t) ? tripModeLabel(t.transportMode) : `${t.originAirport} → ${t.destinationAirport}`;
+/** Rutas a la vista junto al mapa; el resto se abre con un botón. */
+const ROUTES_SHOWN = 5;
 
 const CABIN: Record<string, string> = {
   economy: 'Económica',
@@ -27,9 +33,6 @@ const CABIN: Record<string, string> = {
   business: 'Business',
   first: 'Primera',
 };
-
-/** Límite de viajes por pago: los ids van en la URL de Proyectos. */
-const MAX_SELECTED = 50;
 
 const B2CFlightsPage: React.FC = () => {
   const [flights, setFlights] = useState<B2CCalculation[]>([]);
@@ -40,13 +43,20 @@ const B2CFlightsPage: React.FC = () => {
   // CTV-61: el filtro va en la URL para poder volver a "Terrestres" desde el resultado del pago.
   const [searchParams, setSearchParams] = useSearchParams();
   const rawFilter = searchParams.get('type');
-  const filter: TripFilter = rawFilter === 'flight' || rawFilter === 'ground' ? rawFilter : 'all';
+  const urlFilter: TripFilter = rawFilter === 'flight' || rawFilter === 'ground' ? rawFilter : 'all';
+  // El router aplica la URL en diferido; el estado local cambia dentro de la transición.
+  const [filter, setFilterState] = useState<TripFilter>(urlFilter);
+  useEffect(() => setFilterState(urlFilter), [urlFilter]);
   const setFilter = (next: TripFilter) => {
+    setFilterState(next);
     const params = new URLSearchParams(searchParams);
     if (next === 'all') params.delete('type');
     else params.set('type', next);
     setSearchParams(params, { replace: true });
   };
+
+  const [routeId, setRouteId] = useState<string | null>(null);
+  const [allRoutes, setAllRoutes] = useState(false);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [flightToDelete, setFlightToDelete] = useState<B2CCalculation | null>(null);
@@ -58,7 +68,7 @@ const B2CFlightsPage: React.FC = () => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
-      else if (next.size < MAX_SELECTED) next.add(id);
+      else if (next.size < MAX_PER_PAYMENT) next.add(id);
       return next;
     });
   };
@@ -68,8 +78,7 @@ const B2CFlightsPage: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const data = await b2cApi.getCalculations();
-        setFlights(data.calculations || []);
+        setFlights(await b2cApi.getAllCalculations());
       } catch (err: any) {
         console.error('Error fetching flights:', err);
         setError(getErrorMessage(err, 'No pudimos cargar tus viajes. Vuelve a intentarlo en unos momentos.'));
@@ -79,25 +88,6 @@ const B2CFlightsPage: React.FC = () => {
     };
     fetchFlights();
   }, [reloadKey]);
-
-  const handleCompensate = (flight: B2CCalculation) => {
-    // Un viaje terrestre ya tiene su huella calculada: va directo a elegir
-    // proyecto. Antes se mandaba a la calculadora de vuelos con origin=GND.
-    if (isGroundTrip(flight)) {
-      navigate(`/b2c/projects?calcId=${encodeURIComponent(flight.id)}&kg=${flight.co2Kg}`);
-      return;
-    }
-    // Pasar los datos del vuelo a la calculadora a través de query params
-    const params = new URLSearchParams({
-      origin: flight.originAirport,
-      destination: flight.destinationAirport,
-      cabin: flight.serviceClass || 'economy',
-      passengers: String(flight.passengers || 1),
-      roundTrip: String(flight.roundTrip || false),
-      calculationId: flight.id,
-    });
-    navigate(`/b2c/calculator?${params.toString()}`);
-  };
 
   const handleConfirmDelete = async () => {
     if (!flightToDelete) return;
@@ -125,26 +115,45 @@ const B2CFlightsPage: React.FC = () => {
     setDeleteError(null);
   };
 
-  const visible = flights.filter((f) => filter === 'all' || (filter === 'ground') === isGroundTrip(f));
+  const codes = useMemo(
+    () => flights.filter((f) => !isGroundTrip(f)).flatMap((f) => [f.originAirport, f.destinationAirport]).filter(Boolean),
+    [flights],
+  );
+  const { airports, ready: airportsReady } = useAirports(codes);
+  const city = (code: string) => airports[code]?.city || code;
+  /** "Santiago a Lima" para vuelos; "Bus" (o el medio que sea) para terrestres. */
+  const tripTitle = (t: B2CCalculation) =>
+    isGroundTrip(t) ? tripModeLabel(t.transportMode) : `${city(t.originAirport)} a ${city(t.destinationAirport)}`;
+
+  const routes = useMemo(() => groupRoutes(flights), [flights]);
+  const drawn = useMemo(() => mapRoutes(routes, airports), [routes, airports]);
+  const route = routes.find((r) => r.id === routeId) ?? null;
+  const shownRoutes = allRoutes ? routes : routes.slice(0, ROUTES_SHOWN);
+
+  const visible = (route ? route.trips : flights)
+    .filter((f) => filter === 'all' || (filter === 'ground') === isGroundTrip(f));
+  const months = groupByMonth(visible);
+  const pending = flights.filter((f) => !f.isCompensated);
+  const pendingKg = pending.reduce((sum, f) => sum + (Number(f.co2Kg) || 0), 0);
+  const compensatedKg = flights.filter((f) => f.isCompensated).reduce((sum, f) => sum + (Number(f.co2Kg) || 0), 0);
   const groundCount = flights.filter(isGroundTrip).length;
-  const totalCompensated = visible.filter((f) => f.isCompensated).reduce((sum, f) => sum + f.co2Tons, 0);
-  const totalPending = visible.filter((f) => !f.isCompensated).reduce((sum, f) => sum + f.co2Tons, 0);
-  const pendingCount = visible.filter((f) => !f.isCompensated).length;
   const selectedTrips = flights.filter((f) => selected.has(f.id) && !f.isCompensated);
   const selectedKg = selectedTrips.reduce((sum, f) => sum + (Number(f.co2Kg) || 0), 0);
 
-  const compensateSelected = () => {
-    if (selectedTrips.length === 0) return;
-    if (selectedTrips.length === 1) {
-      handleCompensate(selectedTrips[0]);
-      return;
-    }
-    const ids = selectedTrips.map((f) => f.id).join(',');
-    navigate(`/b2c/projects?calcIds=${encodeURIComponent(ids)}&kg=${Number(selectedKg.toFixed(4))}`);
+  /** Elige una ruta en el mapa y en la lista; tocarla de nuevo vuelve a todas. */
+  const chooseRoute = (id: string | null) => {
+    withPanelTransition(() => {
+      setRouteId((prev) => (prev === id ? null : id));
+      if (filter === 'ground') setFilter('all');
+    });
+  };
+
+  const compensate = (trips: B2CCalculation[]) => {
+    if (trips.length > 0) navigate(compensateUrl(trips));
   };
 
   const layout = (content: React.ReactNode) => (
-    <B2CLayout title="Mis viajes" subtitle="Tus vuelos y trayectos terrestres, con su estado de compensación">
+    <B2CLayout title="Mis viajes">
       {content}
     </B2CLayout>
   );
@@ -152,9 +161,8 @@ const B2CFlightsPage: React.FC = () => {
   if (loading) {
     return layout(
       <div className="space-y-6" aria-busy="true">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}
-        </div>
+        <p className="sr-only" role="status">Cargando tus viajes</p>
+        <Skeleton className="h-16" />
         <Skeleton className="h-80" />
       </div>,
     );
@@ -166,58 +174,146 @@ const B2CFlightsPage: React.FC = () => {
     return layout(<ErrorState title="No pudimos cargar tus viajes" text={error} onRetry={() => setReloadKey((k) => k + 1)} />);
   }
 
+  if (flights.length === 0) {
+    return layout(
+      <EmptyState
+        icon={FaPlane}
+        image="/clips/bienvenida.webp"
+        title="Aún no tienes viajes registrados"
+        text="Calcula la huella de tu próximo viaje y aquí verás su ruta en el mapa, lista para compensar."
+        action={
+          <div className="flex flex-wrap gap-3">
+            <Link to="/b2c/calculator" className={btn.primary}>Calcular mi primer vuelo</Link>
+            <Link to="/b2c/calculator?mode=ground" className={btn.secondary}>Registrar trayecto</Link>
+          </div>
+        }
+      />,
+    );
+  }
+
   return layout(
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          label="Viajes registrados"
-          value={fmtInt(visible.length)}
-          icon={FaPlane}
-          hint={filter === 'all' && groundCount > 0 ? `${fmtInt(groundCount)} terrestres` : undefined}
-        />
-        <StatCard label="CO₂ compensado" value={fmtNum(totalCompensated, 2)} unit="t" icon={FaCheckCircle} tone="good" />
-        <StatCard
-          label="CO₂ por compensar"
-          value={fmtNum(totalPending, 2)}
-          unit="t"
-          icon={FaClock}
-          tone={totalPending > 0 ? 'warning' : 'default'}
-          hint={pendingCount > 0 ? `${fmtInt(pendingCount)} ${pendingCount === 1 ? 'viaje pendiente' : 'viajes pendientes'}` : undefined}
-        />
+    <div className="flex flex-col gap-10 lg:gap-14">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="viajes-title">
+            {pending.length > 0
+              ? <>Te faltan <Rolling value={fmtKgAuto(pendingKg)} /> por compensar</>
+              : 'Todos tus viajes están compensados'}
+          </h2>
+          <p className="m-0 mt-2 text-base text-gray-600 tabular-nums">
+            {pending.length > 0 && `${fmtInt(pending.length)} de ${fmtInt(flights.length)} viajes están pendientes. `}
+            {compensatedKg > 0 && `Ya compensaste ${fmtKgAuto(compensatedKg)} de CO₂e.`}
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+          <Link to="/b2c/calculator" className={btn.primary}>
+            <FaPlus aria-hidden="true" /> Calcular un vuelo
+          </Link>
+          <Link to="/b2c/calculator?mode=ground" className={btn.secondary}>
+            <FaCar aria-hidden="true" /> Registrar trayecto
+          </Link>
+        </div>
       </div>
 
-      <Card className="p-0 overflow-hidden">
-        <CardHeader
-          className="px-6 pt-6 pb-5 border-b border-gray-100"
-          title="Historial de viajes"
-          subtitle={pendingCount > 1 ? 'Marca varios pendientes para compensarlos en un solo pago' : 'Compensados y pendientes'}
-          action={
-            <div className="flex flex-wrap gap-2">
-              <Link to="/b2c/calculator?mode=ground" className={btn.secondary}>
-                <FaCar aria-hidden="true" /> Registrar trayecto
-              </Link>
-              <Link to="/b2c/calculator" className={btn.primary}>
-                <FaPlus aria-hidden="true" /> Calcular un vuelo
-              </Link>
-            </div>
-          }
-        />
+      {routes.length > 0 && (
+        <section className="viajes-rutas" aria-labelledby="viajes-rutas-titulo">
+          <div>
+            <RouteMap
+              routes={drawn}
+              selectedId={route?.id}
+              onSelect={chooseRoute}
+              label={route
+                ? `Mapa de la ruta ${city(route.from)} a ${city(route.to)}`
+                : `Mapa con ${fmtInt(drawn.length)} ${drawn.length === 1 ? 'ruta' : 'rutas'} de tus vuelos`}
+              className="viajes-mapa"
+            />
+            <p className="viajes-leyenda" aria-hidden="true">
+              <span data-tone="done">Compensada</span>
+              <span data-tone="pending">Por compensar</span>
+            </p>
+          </div>
 
-        <div className="px-6 py-3 border-b border-gray-100 flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo de viaje">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={filter === f.value}
-              onClick={() => setFilter(f.value)}
-              className={cx(btn.sm, filter === f.value ? btn.primary : btn.secondary)}
-            >
-              {f.label}
-            </button>
-          ))}
+          <div className="min-w-0">
+            <h3 id="viajes-rutas-titulo" className="m-0 text-lg font-semibold text-gray-900">Tus rutas</h3>
+            <ul className="viajes-lista-rutas">
+              {shownRoutes.map((r) => {
+                const open = r.id === route?.id;
+                return (
+                  <li key={r.id} data-open={open || undefined}>
+                    <button type="button" aria-pressed={open} onClick={() => chooseRoute(r.id)}>
+                      <span className="viajes-trazo" data-tone={r.pending.length ? 'pending' : 'done'} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold text-gray-900">{city(r.from)} – {city(r.to)}</span>
+                        <span className="block text-sm text-gray-600 tabular-nums">
+                          {fmtInt(r.trips.length)} {r.trips.length === 1 ? 'viaje' : 'viajes'},{' '}
+                          {r.pending.length ? `${fmtKgAuto(r.pendingKg)} por compensar` : 'compensada'}
+                        </span>
+                      </span>
+                    </button>
+                    {open && r.pending.length > 0 && (
+                      <button type="button" className={cx(btn.primary, 'w-full mb-4')} onClick={() => compensate(r.pending)}>
+                        {r.pending.length === 1
+                          ? 'Compensar este viaje'
+                          : `Compensar ${fmtInt(Math.min(r.pending.length, MAX_PER_PAYMENT))} viajes juntos`}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-wrap gap-x-5">
+              {route && (
+                <button type="button" className="viajes-enlace" onClick={() => chooseRoute(null)}>Ver todas en el mapa</button>
+              )}
+              {routes.length > ROUTES_SHOWN && (
+                <button type="button" className="viajes-enlace" aria-expanded={allRoutes} onClick={() => setAllRoutes((v) => !v)}>
+                  {allRoutes ? 'Mostrar menos' : `Mostrar las ${fmtInt(routes.length)} rutas`}
+                </button>
+              )}
+            </div>
+            {airportsReady && drawn.length < routes.length && (
+              <p className="m-0 mt-2 text-sm text-gray-600">
+                No pudimos ubicar {drawn.length === 0 ? 'tus rutas' : 'algunas rutas'} en el mapa. Tus viajes están completos en el historial.
+              </p>
+            )}
+            {groundCount > 0 && (
+              <p className="m-0 mt-2 text-sm text-gray-600">
+                {groundCount === 1 ? 'Tu viaje terrestre aparece' : `Tus ${fmtInt(groundCount)} viajes terrestres aparecen`} solo en el historial.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="viajes-historial-titulo">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h3 id="viajes-historial-titulo" className="m-0 text-xl font-semibold text-gray-900">
+              {route ? `${city(route.from)} – ${city(route.to)}` : 'Historial'}
+            </h3>
+            {visible.filter((f) => !f.isCompensated).length > 1 && (
+              <p className="m-0 mt-1 text-sm text-gray-600">Marca varios pendientes para compensarlos en un solo pago.</p>
+            )}
+          </div>
+          <div className="inline-flex self-start rounded-lg border border-gray-300 bg-white p-0.5" role="group" aria-label="Filtrar por tipo de viaje">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={filter === f.value}
+                onClick={() => withPanelTransition(() => { setFilter(f.value); setRouteId(null); })}
+                className={cx(
+                  'min-h-11 sm:min-h-9 rounded-md border-0 px-3 text-sm font-medium cursor-pointer',
+                  filter === f.value ? 'bg-brand-900 text-white' : 'bg-transparent text-gray-700 hover:bg-gray-100',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {flights.length > 0 && visible.length === 0 ? (
+        {visible.length === 0 ? (
           <EmptyState
             icon={filter === 'ground' ? tripModeIcon('car') : FaPlane}
             title={filter === 'ground' ? 'No tienes viajes terrestres' : 'No tienes vuelos'}
@@ -228,116 +324,105 @@ const B2CFlightsPage: React.FC = () => {
               ? <Link to="/b2c/calculator?mode=ground" className={btn.primary}><FaPlus aria-hidden="true" /> Registrar un trayecto</Link>
               : undefined}
           />
-        ) : flights.length === 0 ? (
-          <EmptyState
-            icon={FaPlane}
-            title="Aún no tienes vuelos registrados"
-            text="Calcula la huella de tu próximo viaje y compénsala con un proyecto verificado."
-            action={<Link to="/b2c/calculator" className={btn.primary}>Calcular mi primer vuelo</Link>}
-          />
-        ) : (
-          <ul className="divide-y divide-gray-100 m-0 p-0 list-none">
-            {visible.map((flight) => {
-              const ground = isGroundTrip(flight);
-              const Icon = tripModeIcon(flight.transportMode, ground);
-              return (
-              <li
-                key={flight.id}
-                className={cx('px-6 py-5 flex flex-col lg:flex-row lg:items-center gap-4', selected.has(flight.id) && 'bg-brand-50')}
-              >
-                <div className="flex items-start gap-4 flex-1 min-w-0">
-                  {!flight.isCompensated && (
-                    // Área táctil de 44 px alrededor de la casilla nativa.
-                    <label className="-m-2 p-2 flex items-center self-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(flight.id)}
-                        onChange={() => toggleSelected(flight.id)}
-                        disabled={!selected.has(flight.id) && selected.size >= MAX_SELECTED}
-                        className="w-5 h-5 accent-brand-700 cursor-pointer"
-                      />
-                      <span className="sr-only">Seleccionar {tripTitle(flight)} del {fmtDate(flight.date)}</span>
-                    </label>
-                  )}
-                  <span className="w-10 h-10 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center flex-shrink-0">
-                    <Icon aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-semibold text-gray-900">
-                      {tripTitle(flight)}
-                      {ground && <span className="ml-2 text-sm font-normal text-gray-500">terrestre</span>}
-                      {!ground && flight.roundTrip && <span className="ml-2 text-sm font-normal text-gray-500">ida y vuelta</span>}
+        ) : months.map((month) => (
+          <div key={month.id} className="viajes-mes">
+            <h4>{month.label}</h4>
+            <Reveal as="ul" className="viajes-lista" stagger>
+              {month.trips.map((flight) => {
+                const ground = isGroundTrip(flight);
+                const Icon = tripModeIcon(flight.transportMode, ground);
+                const details = [
+                  fmtDate(flight.date),
+                  flight.distanceKm ? `${ground ? fmtNum(flight.distanceKm, 1) : fmtInt(flight.distanceKm)} km` : null,
+                  !ground && flight.serviceClass ? CABIN[flight.serviceClass] ?? flight.serviceClass : null,
+                  !ground && flight.passengers > 1 ? `${fmtInt(flight.passengers)} pasajeros` : null,
+                  !ground && flight.roundTrip ? 'ida y vuelta' : null,
+                  ground ? 'terrestre' : null,
+                ].filter(Boolean).join(' · ');
+                const title = tripTitle(flight);
+                return (
+                  <li
+                    key={flight.id}
+                    className="viajes-viaje ctv-move"
+                    data-selected={selected.has(flight.id) || undefined}
+                    style={{ '--ctv-name': `viaje-${flight.id}` } as React.CSSProperties}
+                  >
+                    {flight.isCompensated ? (
+                      <span className="viajes-icono" data-tone="done"><Icon aria-hidden="true" /></span>
+                    ) : (
+                      <label className="viajes-icono" data-tone="pending">
+                        <input
+                          type="checkbox"
+                          checked={selected.has(flight.id)}
+                          onChange={() => toggleSelected(flight.id)}
+                          disabled={!selected.has(flight.id) && selected.size >= MAX_PER_PAYMENT}
+                          className="w-5 h-5 accent-brand-900 cursor-pointer"
+                        />
+                        <span className="sr-only">Seleccionar {title} del {fmtDate(flight.date)}</span>
+                      </label>
+                    )}
+                    <div className="viajes-datos">
+                      <span className="flex items-center gap-2 text-base font-semibold text-gray-900">
+                        {!flight.isCompensated && <Icon className="hidden sm:block shrink-0 text-gray-500" aria-hidden="true" />}
+                        {title}
+                      </span>
+                      <span className="block mt-0.5 text-sm text-gray-600">{details}</span>
                     </div>
-                    <div className="mt-1 text-sm text-gray-500 flex flex-wrap gap-x-3 gap-y-1">
-                      <span>{fmtDate(flight.date)}</span>
-                      {flight.distanceKm ? <span>{ground ? fmtNum(flight.distanceKm, 1) : fmtInt(flight.distanceKm)} km</span> : null}
-                      {!ground && flight.serviceClass && <span>{CABIN[flight.serviceClass] ?? flight.serviceClass}</span>}
-                      {!ground && flight.passengers > 1 && <span>{fmtInt(flight.passengers)} pasajeros</span>}
+                    <div className="viajes-huella">
+                      <span className="block text-lg font-semibold text-gray-900 tabular-nums">{fmtKgAuto(flight.co2Kg)}</span>
+                      {flight.isCompensated
+                        ? <Badge tone="success" icon={FaCheckCircle}>Compensado</Badge>
+                        : <Badge tone="warning" icon={FaClock}>Pendiente</Badge>}
                     </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 lg:gap-6 flex-wrap lg:flex-nowrap">
-                  <div className="text-right min-w-[88px]">
-                    <div className="font-semibold text-gray-900 tabular-nums">{fmtNum(flight.co2Tons, 2)} t</div>
-                    <div className="text-xs text-gray-500">CO₂e</div>
-                  </div>
-                  {flight.isCompensated ? (
-                    <>
-                      <Badge tone="success" icon={FaCheckCircle}>Compensado</Badge>
-                      {flight.certificateId && (
-                        <Link to="/b2c/certificates" className={btn.icon} title="Ver certificado" aria-label="Ver certificado">
-                          <FaCertificate aria-hidden="true" />
-                        </Link>
+                    <div className="viajes-acciones">
+                      {flight.isCompensated ? (
+                        flight.certificateId && (
+                          <Link to="/b2c/certificates" className={cx(btn.secondary, btn.sm)}>
+                            <FaCertificate aria-hidden="true" /> Certificado
+                          </Link>
+                        )
+                      ) : (
+                        <>
+                          <button type="button" onClick={() => compensate([flight])} className={cx(btn.secondary, btn.sm)}>
+                            Compensar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setFlightToDelete(flight); setDeleteError(null); }}
+                            disabled={deletingId === flight.id}
+                            className={cx(btn.icon, 'hover:text-rose-700 hover:border-rose-300')}
+                            title={ground ? 'Eliminar viaje' : 'Eliminar vuelo'}
+                            aria-label={`Eliminar ${title} del ${fmtDate(flight.date)}`}
+                          >
+                            <FaTrashAlt aria-hidden="true" />
+                          </button>
+                        </>
                       )}
-                    </>
-                  ) : (
-                    <>
-                      <Badge tone="warning" icon={FaClock}>Pendiente</Badge>
-                      <button type="button" onClick={() => handleCompensate(flight)} className={cx(btn.primary, btn.sm)}>
-                        Compensar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setFlightToDelete(flight); setDeleteError(null); }}
-                        disabled={deletingId === flight.id}
-                        className={cx(btn.icon, 'hover:text-rose-700 hover:border-rose-200')}
-                        title={ground ? 'Eliminar viaje' : 'Eliminar vuelo'}
-                        aria-label={`Eliminar ${tripTitle(flight)}`}
-                      >
-                        <FaTrashAlt aria-hidden="true" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+                    </div>
+                  </li>
+                );
+              })}
+            </Reveal>
+          </div>
+        ))}
+      </section>
 
       {selectedTrips.length > 0 && (
         <div
-          className="sticky bottom-4 z-10 rounded-2xl border border-brand-100 bg-white shadow-lg px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3"
+          className="ctv-pop sticky bottom-20 lg:bottom-4 z-10 rounded-xl border border-brand-900 bg-white px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3"
           role="region"
           aria-label="Viajes seleccionados"
         >
-          <div className="flex items-center gap-3 flex-1 min-w-0" aria-live="polite">
-            <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0">
-              <FaLayerGroup aria-hidden="true" />
-            </span>
-            <p className="m-0 text-sm text-gray-700">
-              <b>{fmtInt(selectedTrips.length)} {selectedTrips.length === 1 ? 'viaje' : 'viajes'}</b> ·{' '}
-              {selectedKg < 10 ? fmtNum(selectedKg, 2) : fmtInt(selectedKg)} kg CO₂e
-              {selectedTrips.length > 1 && <span className="text-gray-500"> · en un solo pago</span>}
-            </p>
-          </div>
+          <p className="m-0 flex-1 min-w-0 text-sm text-gray-700" aria-live="polite">
+            <b>{fmtInt(selectedTrips.length)} {selectedTrips.length === 1 ? 'viaje' : 'viajes'}</b> ·{' '}
+            {selectedKg < 10 ? fmtNum(selectedKg, 2) : fmtInt(selectedKg)} kg CO₂e
+            {selectedTrips.length > 1 && <span className="text-gray-500"> · en un solo pago</span>}
+          </p>
           <div className="flex gap-2">
             <button type="button" className={cx(btn.secondary, btn.sm)} onClick={() => setSelected(new Set())}>
               Quitar selección
             </button>
-            <button type="button" className={cx(btn.primary, btn.sm)} onClick={compensateSelected}>
+            <button type="button" className={cx(btn.primary, btn.sm)} onClick={() => compensate(selectedTrips)}>
               {selectedTrips.length === 1 ? 'Compensar' : 'Compensar juntos'}
             </button>
           </div>
@@ -361,7 +446,7 @@ const B2CFlightsPage: React.FC = () => {
         {flightToDelete && (
           <>
             <p className="m-0">
-              <b>{tripTitle(flightToDelete)}</b> · {fmtNum(flightToDelete.co2Tons, 2)} t CO₂e ·{' '}
+              <b>{tripTitle(flightToDelete)}</b> · {fmtKgAuto(flightToDelete.co2Kg)} CO₂e ·{' '}
               {fmtDate(flightToDelete.date)}
             </p>
             <p className="m-0 mt-2 text-gray-500">

@@ -1,0 +1,75 @@
+/* Un solo código de color en el panel: verde es compensado y ocre, por compensar. */
+:root { --huella-hecha: #2b8437; --huella-falta: #e3ad58; --huella-borde: #9a6a1c; }
+
+.meses-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.meses-cabeza .sigue-titulo { margin-bottom: 0.35rem; }
+.meses-cabeza p { margin: 0; font-size: 1rem; color: var(--ctv-ink-soft); text-wrap: pretty; }
+
+.meses-leyenda { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 1rem 0 0; font-size: 0.9375rem; color: var(--ctv-ink-soft); }
+.meses-leyenda span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.meses-leyenda span::before { content: ''; width: 0.9rem; height: 0.9rem; border-radius: 3px; background: var(--huella-hecha); }
+.meses-leyenda [data-tone='pending']::before { background: var(--huella-falta); box-shadow: inset 0 0 0 1.5px var(--huella-borde); }
+
+.meses { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 1rem 0 0; padding: 0; list-style: none; }
+.meses button,
+.meses li > div { display: block; width: 100%; padding: 0.5rem 0 0.35rem; border: 0; border-radius: 0.5rem; background: none; text-align: center; }
+.meses button { cursor: pointer; }
+.meses button:hover { background: rgba(7, 61, 61, 0.05); }
+.meses button[aria-pressed='true'] { background: #efe7d5; }
+
+/* El aire de arriba es para la cifra; la barra más alta llega hasta ahí. */
+.mes-zona {
+  --zona: 11rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: calc(var(--zona) + 1.75rem);
+  border-bottom: 2px solid var(--ctv-brand-deep);
+}
+@media (min-width: 1024px) { .mes-zona { --zona: 14rem; } }
+.mes-barra {
+  position: relative;
+  display: block;
+  width: min(72%, 3.75rem);
+  height: max(4px, calc(var(--alto) * var(--zona)));
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+  background: var(--huella-falta);
+  box-shadow: inset 0 0 0 1.5px var(--huella-borde);
+}
+.mes-hecho { position: absolute; inset: auto 0 0; height: var(--hecho); overflow: hidden; background: var(--huella-hecha); }
+.mes-hecho svg { position: absolute; right: 0; bottom: 0; left: 0; width: 100%; height: 2.5rem; fill: #0e5a24; }
+
+.mes-kg { margin-bottom: 0.3rem; font-size: 0.875rem; font-weight: 600; line-height: 1.4; color: var(--ctv-brand-deep); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meses li:not([data-top]) button:not([aria-pressed='true'], :hover, :focus-visible) .mes-kg { opacity: 0; }
+
+.mes-nombre { display: block; margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.3; color: var(--ctv-ink-soft); }
+.mes-ano { display: block; min-height: 1.15rem; font-size: 0.8125rem; line-height: 1.3; color: var(--ctv-ink-soft); font-variant-numeric: tabular-nums; }
+.meses button .mes-nombre { color: var(--ctv-brand-deep); }
+.meses button[aria-pressed='true'] .mes-nombre { font-weight: 600; }
+
+.meses-detalle { display: grid; gap: 1.5rem; margin-top: 2rem; }
+@media (min-width: 1024px) {
+  .meses-seccion[data-size='12'] .meses-detalle { grid-template-columns: 17rem minmax(0, 1fr); gap: 3rem; }
+  /* Con seis meses, los viajes van al lado del gráfico. */
+  .meses-seccion[data-size='6'] { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; align-items: center; }
+  .meses-seccion[data-size='6'] .meses-detalle { margin-top: 0; }
+}
+.meses-detalle h3 { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--ctv-brand-deep); }
+.meses-detalle p { margin: 0.35rem 0 0; font-size: 1rem; color: var(--ctv-ink-soft); font-variant-numeric: tabular-nums; }
+.meses-detalle ul { margin: 0; padding: 0; list-style: none; }
+.meses-detalle li { display: flex; align-items: center; gap: 1rem; padding: 0.85rem 0; }
+.meses-detalle li:first-child { padding-top: 0; }
+.meses-detalle li + li { border-top: 1px solid var(--ctv-rule); }
+.meses-detalle li > svg { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+.meses-todos { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 600; color: var(--ctv-accent-contrast); text-decoration: underline; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mes-barra, .mes-hecho svg { transform-origin: 50% 100%; }
+  .mes-kg { transition: opacity var(--ctv-t-fast); }
+  [data-reveal='wait'] .mes-barra { transform: scaleY(0); }
+  [data-reveal='in'] .mes-barra { animation: mes-crece var(--ctv-t-slow) var(--ctv-ease-out) calc(var(--i) * 45ms) backwards; }
+  [data-reveal='in'] .mes-hecho svg { animation: mes-crece 600ms var(--ctv-ease-out) calc(350ms + var(--i) * 45ms) backwards; }
+  @keyframes mes-crece { from { transform: scaleY(0); } }
+}

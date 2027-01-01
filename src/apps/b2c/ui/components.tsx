@@ -1,59 +1,49 @@
 import React from 'react';
 import { useModalDialog } from '../../../shared/components/ui/useModalDialog';
+import '../../../shared/components/panel/motion.css';
 /** Íconos de react-icons (B2C) o lucide (partners). */
 export type IconType = React.ComponentType<{ className?: string }>;
 
 /**
- * Piezas comunes del área B2C.
+ * Piezas comunes de B2C, B2B y Partner.
  *
- * Reglas de estilo:
- *  - Acción principal: el mismo botón que el landing, la calculadora y el
- *    login (teal del logotipo, brand-900, esquinas rounded-xl). Antes era una
- *    píldora verde brand-700 y el área logueada se veía como otro producto.
- *  - Neutros: la escala gray de Tailwind, que dentro de .ctv-b2c (B2CLayout,
- *    b2cTheme.css) se redefine con el tono teal de la marca.
- *  - Tarjetas rounded-2xl con borde gray-200; etiquetas rounded-full.
- *  - Texto mínimo 12 px.
+ * Botón principal teal sólido (como el del sitio público), superficies planas
+ * con borde y radio de 12 px, verde solo para avance y ámbar solo para lo
+ * pendiente. Los neutros gray toman el tono de la marca dentro de .ctv-panel.
  */
 
 export const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ');
 
 /* Botones: clases para usar en <button> o <Link>. */
 const btnBase =
-  'inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold no-underline transition-all duration-200 border cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold no-underline transition-colors border cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
 export const btn = {
-  primary: `${btnBase} bg-brand-900 border-brand-900 text-white hover:bg-[#044443] hover:border-[#044443] shadow-[0_4px_14px_rgba(7,61,61,0.22)] hover:shadow-[0_8px_22px_rgba(7,61,61,0.28)] px-5 py-2.5`,
-  secondary: `${btnBase} bg-white border-gray-300 text-gray-800 hover:bg-gray-50 hover:border-gray-400 px-5 py-2.5`,
-  ghost: `${btnBase} bg-transparent border-transparent text-brand-700 hover:bg-brand-50 px-3 py-2`,
-  danger: `${btnBase} bg-white border-rose-200 text-rose-700 hover:bg-rose-50 px-5 py-2.5`,
-  icon: `${btnBase} bg-white border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 w-9 h-9 p-0`,
-  sm: 'px-3.5 py-1.5 text-xs',
+  primary: `${btnBase} bg-brand-900 border-brand-900 text-white hover:bg-[#0B5350] hover:border-[#0B5350] active:bg-brand-950 min-h-11 px-5 py-2`,
+  secondary: `${btnBase} bg-white border-gray-500 text-brand-900 hover:bg-gray-50 hover:border-brand-900 active:bg-gray-100 min-h-11 px-5 py-2`,
+  ghost: `${btnBase} bg-transparent border-transparent text-brand-700 underline-offset-4 hover:underline active:bg-brand-50 min-h-11 px-3 py-2`,
+  danger: `${btnBase} bg-white border-rose-300 text-rose-700 hover:bg-rose-50 active:bg-rose-100 min-h-11 px-5 py-2`,
+  icon: `${btnBase} bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 w-11 h-11 p-0`,
+  sm: 'text-[13px]',
 };
 
 export const Card: React.FC<{ className?: string; children: React.ReactNode; as?: 'div' | 'section' | 'article' }> = ({
   className,
   children,
   as: Tag = 'section',
-}) => <Tag className={cx('ctv-b2c-surface bg-white rounded-2xl border border-gray-200/90', className ?? 'p-6')}>{children}</Tag>;
+}) => <Tag className={cx('bg-white rounded-xl border border-gray-200', className ?? 'p-5 sm:p-6')}>{children}</Tag>;
 
 export const CardHeader: React.FC<{
   title: string;
   subtitle?: React.ReactNode;
+  /** Se acepta por compatibilidad: los títulos ya no llevan ícono. */
   icon?: IconType;
   action?: React.ReactNode;
   className?: string;
-}> = ({ title, subtitle, icon: Icon, action, className }) => (
-  <div className={cx('flex items-start justify-between gap-4 flex-wrap', className ?? 'mb-5')}>
-    <div className="flex items-start gap-3 min-w-0">
-      {Icon && (
-        <span className="w-9 h-9 rounded-xl bg-brand-50 border border-brand-100 text-brand-700 flex items-center justify-center flex-shrink-0">
-          <Icon className="text-sm [&.lucide]:w-4 [&.lucide]:h-4" aria-hidden="true" />
-        </span>
-      )}
-      <div className="min-w-0">
-        <h2 className="text-base font-bold text-gray-900 m-0 leading-snug font-display">{title}</h2>
-        {subtitle && <p className="text-sm text-gray-500 m-0 mt-0.5">{subtitle}</p>}
-      </div>
+}> = ({ title, subtitle, action, className }) => (
+  <div className={cx('flex items-start justify-between gap-4 flex-wrap', className ?? 'mb-4')}>
+    <div className="min-w-0">
+      <h2 className="text-base font-semibold text-gray-900 m-0 leading-snug">{title}</h2>
+      {subtitle && <p className="text-sm text-gray-500 m-0 mt-0.5">{subtitle}</p>}
     </div>
     {action && <div className="flex-shrink-0">{action}</div>}
   </div>
@@ -67,22 +57,19 @@ export const Stat: React.FC<{
   hint?: React.ReactNode;
   icon?: IconType;
   tone?: 'default' | 'good' | 'warning';
-}> = ({ label, value, unit, hint, icon: Icon, tone = 'default' }) => (
+}> = ({ label, value, unit, hint, tone = 'default' }) => (
   <div className="min-w-0">
-    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-      {Icon && <Icon className="text-brand-700/70 [&.lucide]:w-4 [&.lucide]:h-4" aria-hidden="true" />}
-      <span>{label}</span>
-    </div>
+    <div className="text-sm font-medium text-gray-500">{label}</div>
     <div
       className={cx(
-        'mt-2 text-3xl font-extrabold leading-none tabular-nums font-display tracking-tight',
-        tone === 'good' ? 'text-brand-700' : tone === 'warning' ? 'text-amber-700' : 'text-gray-900',
+        'mt-1.5 text-2xl font-semibold leading-none tabular-nums font-display',
+        tone === 'good' ? 'text-brand-700' : tone === 'warning' ? 'text-amber-800' : 'text-gray-900',
       )}
     >
       {value}
-      {unit && <span className="ml-1.5 text-xs font-mono font-semibold text-gray-500">{unit}</span>}
+      {unit && <span className="ml-1.5 text-sm font-medium text-gray-500">{unit}</span>}
     </div>
-    {hint && <div className="mt-2 text-xs text-gray-500">{hint}</div>}
+    {hint && <div className="mt-2 text-sm text-gray-500">{hint}</div>}
   </div>
 );
 
@@ -112,7 +99,7 @@ export const Badge: React.FC<{ tone?: Tone; icon?: IconType; children: React.Rea
 }) => (
   <span
     className={cx(
-      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+      'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
       TONES[tone],
       className,
     )}
@@ -122,16 +109,25 @@ export const Badge: React.FC<{ tone?: Tone; icon?: IconType; children: React.Rea
   </span>
 );
 
-export const EmptyState: React.FC<{ icon: IconType; title: string; text?: React.ReactNode; action?: React.ReactNode }> = ({
-  icon: Icon,
-  title,
-  text,
-  action,
-}) => (
-  <div className="text-center py-12 px-6">
-    <span className="mx-auto mb-4 w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center">
-      <Icon className="text-xl [&.lucide]:w-5 [&.lucide]:h-5" aria-hidden="true" />
-    </span>
+/** Con `image` (foto ambiental de public/, decorativa) reemplaza al ícono. */
+export const EmptyState: React.FC<{
+  icon: IconType;
+  image?: string;
+  title: string;
+  text?: React.ReactNode;
+  action?: React.ReactNode;
+}> = ({ icon: Icon, image, title, text, action }) => image ? (
+  <div className="grid gap-5 sm:grid-cols-2 sm:gap-8">
+    <img src={image} alt="" width={1280} height={720} decoding="async" className="h-44 w-full rounded-lg object-cover sm:h-64" />
+    <div className="flex flex-col items-start justify-center gap-2">
+      <h3 className="text-lg font-semibold text-gray-900 m-0">{title}</h3>
+      {text && <p className="text-sm text-gray-600 m-0">{text}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  </div>
+) : (
+  <div className="text-center py-10 px-6">
+    <Icon className="mx-auto mb-3 block text-2xl text-gray-400 [&.lucide]:w-6 [&.lucide]:h-6" aria-hidden="true" />
     <h3 className="text-base font-semibold text-gray-900 m-0">{title}</h3>
     {text && <p className="text-sm text-gray-500 m-0 mt-1.5 max-w-md mx-auto">{text}</p>}
     {action && <div className="mt-5 flex justify-center">{action}</div>}
@@ -144,7 +140,7 @@ export const ErrorState: React.FC<{ title?: string; text?: string; onRetry?: () 
   onRetry,
 }) => (
   <Card className="p-8 text-center" as="div">
-    <h2 className="text-base font-semibold text-gray-900 m-0">{title}</h2>
+    <h2 role="alert" className="text-base font-semibold text-gray-900 m-0">{title}</h2>
     <p className="text-sm text-gray-500 m-0 mt-1.5">{text}</p>
     {onRetry && (
       <button type="button" onClick={onRetry} className={cx(btn.primary, 'mt-5')}>
@@ -155,7 +151,7 @@ export const ErrorState: React.FC<{ title?: string; text?: string; onRetry?: () 
 );
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
-  <div className={cx('animate-pulse rounded-2xl bg-gray-200/70', className)} aria-hidden="true" />
+  <div className={cx('animate-pulse rounded-xl bg-gray-200', className)} aria-hidden="true" />
 );
 
 /** Barra de progreso de un solo color (el de la marca). */
@@ -170,7 +166,7 @@ export const Progress: React.FC<{ value: number; label?: string; className?: str
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className="h-full rounded-full bg-brand-600" style={{ width: `${v}%` }} />
+      <div className="ctv-fill bg-brand-600" style={{ '--ctv-v': v } as React.CSSProperties} />
     </div>
   );
 };
@@ -198,15 +194,26 @@ export const Dialog: React.FC<{
       {...modal}
       aria-labelledby={titleId}
       className={cx(
-        'm-auto p-0 bg-white rounded-2xl shadow-xl w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto outline-none overscroll-contain',
+        'ctv-dialog m-auto p-0 bg-white rounded-xl shadow-xl w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto outline-none overscroll-contain',
         'backdrop:bg-black/40 backdrop:overflow-hidden backdrop:overscroll-contain',
         size === 'lg' ? 'max-w-2xl' : 'max-w-md',
       )}
     >
       {open && (
         <>
-          <div className="px-6 pt-5 pb-2">
+          <div className="pl-6 pr-3 pt-3 pb-1 flex items-center justify-between gap-3">
             <h2 id={titleId} className="text-lg font-semibold text-gray-900 m-0">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              aria-label="Cerrar"
+              className="shrink-0 inline-flex size-11 items-center justify-center rounded-lg border-0 bg-transparent text-gray-600 cursor-pointer hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
           </div>
           <div className="px-6 pb-2 text-sm text-gray-700">{children}</div>
           {footer && <div className="px-6 pt-4 pb-5 flex justify-end gap-2 flex-wrap">{footer}</div>}
@@ -215,3 +222,8 @@ export const Dialog: React.FC<{
     </dialog>
   );
 };
+
+/** Clases de campos de formulario. El texto va en 16 px en celular para que iOS no haga zoom. */
+export const inputCls =
+  'w-full min-h-11 rounded-lg border border-gray-400 bg-white px-3 py-2 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:border-brand-900 focus:ring-2 focus:ring-brand-700 disabled:bg-gray-50 disabled:text-gray-600 disabled:border-gray-200 disabled:cursor-not-allowed';
+export const labelCls = 'block text-sm font-medium text-gray-700 mb-1.5';

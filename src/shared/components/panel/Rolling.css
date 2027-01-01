@@ -1,0 +1,20 @@
+.ctv-roll { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ctv-roll > [aria-hidden] { user-select: none; }
+
+/* La cifra real ocupa el lugar y da la línea base; la tira gira encima. */
+.ctv-roll-digit { position: relative; display: inline-block; color: transparent; }
+.ctv-roll-digit > span { position: absolute; inset: 0; overflow: hidden; color: var(--ctv-roll-ink, var(--ctv-brand-deep)); }
+.ctv-roll-digit > span > span {
+  display: block;
+  white-space: pre;
+  transform: translateY(calc((var(--d) + 10) * -5%));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ctv-roll-digit > span > span {
+    transition: transform var(--ctv-t-slow) var(--ctv-ease-out);
+    animation: ctv-roll-in 1100ms var(--ctv-ease-out) calc(120ms + var(--i) * 90ms) backwards;
+  }
+  [data-reveal='wait'] .ctv-roll-digit > span > span { animation: none; }
+  @keyframes ctv-roll-in { from { transform: none; } }
+}
