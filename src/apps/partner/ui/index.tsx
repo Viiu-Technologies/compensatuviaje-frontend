@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Badge, cx, type Tone } from '../../b2c/ui';
 import type { EsgProject, ProjectStatus } from '../../../types/partner.types';
 import { PROJECT_STATUS_LABELS } from '../../../types/partner.types';
+import { unitInfo } from '../ciclo';
 
 /**
  * Piezas del portal de partners. Reutiliza el kit del área B2C (tarjetas,
@@ -34,7 +35,7 @@ export const PageHeader: React.FC<{
     <div className="flex items-start justify-between gap-4 flex-wrap">
       <div className="min-w-0">
         {meta && <div className="flex items-center gap-2 flex-wrap mb-1.5">{meta}</div>}
-        <h1 className="text-2xl font-bold text-gray-900 m-0 leading-tight">{title}</h1>
+        <h2 className="text-2xl font-semibold text-gray-900 m-0 leading-tight">{title}</h2>
         {subtitle && <p className="text-sm text-gray-500 m-0 mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
@@ -70,9 +71,8 @@ export const ProjectStatusBadge: React.FC<{ status: ProjectStatus | string }> = 
   </Badge>
 );
 
-/** Unidad de impacto del proyecto ("árboles"); si no viene, "unidades". */
-export const unitOf = (p?: Pick<EsgProject, 'impact_unit' | 'impact_unit_type'> | null) =>
-  p?.impact_unit || p?.impact_unit_type || 'unidades';
+/** Unidad de impacto del proyecto, en plural ("árboles"). */
+export const unitOf = (p?: Pick<EsgProject, 'impact_unit' | 'impact_unit_type'> | null) => unitInfo(p).many;
 
 /** Tono de un puntaje 0–100: verde desde 70, ámbar desde 50, rojo bajo eso. */
 export const scoreTone = (score: number): 'good' | 'warning' | 'danger' =>

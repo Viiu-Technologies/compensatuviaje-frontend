@@ -4,6 +4,7 @@
 // ============================================
 
 import React, { useEffect, useState } from 'react';
+import { hasPendingMonthly } from '../ciclo';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Clock, FolderKanban, History } from 'lucide-react';
@@ -71,7 +72,7 @@ const MonthlyRestockPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const isPending = history.some((e) => e.status === 'pending_approval');
+  const isPending = hasPendingMonthly(history);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

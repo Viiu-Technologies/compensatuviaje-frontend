@@ -1,0 +1,46 @@
+/* La tierra cede su alto antes que las opciones. */
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic { flex: 1 0 auto; }
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic > div { flex: 0 0 auto; gap: 0.25rem; }
+.ctv-panel-side:has(.surcos) .ctv-ground { background: #2b2c20; }
+.surcos { container-type: size; position: relative; flex: 0 9999 17rem; min-height: 0; overflow: hidden; }
+.surcos svg { position: absolute; inset: auto 0 0; display: block; width: 100%; height: min(11rem, 100%); }
+.surcos:has(p) svg { bottom: 3.25rem; }
+.surcos-loma { fill: #0a302b; }
+.surcos-tierra { fill: #33352a; }
+.surcos g[data-on] .surcos-tierra { fill: #5f4a33; }
+.surcos-hoyo { fill: #14201b; }
+.surcos-planta { fill: #e9dcc3; }
+.surcos p { position: absolute; inset: auto 0 0; margin: 0; padding: 0.5rem 1.25rem 0.25rem; background: #2b2c20; font-size: 0.8125rem; line-height: 1.35; color: #d3cdbb; }
+.surcos strong { font-weight: 600; color: #fff; }
+
+@container (max-height: 9rem) {
+  .surcos p { display: none; }
+  .surcos:has(p) svg { bottom: 0; }
+}
+@container (max-height: 3.5rem) { .surcos svg { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .surcos g[data-on] { animation: surco-brota 500ms var(--ctv-ease-out) calc(var(--i) * 90ms) backwards; }
+  @keyframes surco-brota { from { opacity: 0; } }
+}
+
+/* El camino del menú es una cuerda con estacas. */
+.ctv-panel-side:has(.surcos) .ctv-stop::before {
+  left: -23px;
+  width: 7px;
+  height: 15px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 0;
+  background: #8fb0aa;
+  clip-path: polygon(0 0, 100% 0, 100% 65%, 50% 100%, 0 65%);
+}
+.ctv-panel-side:has(.surcos) .ctv-locked::before { background: #3f625d; }
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic .ctv-locked-name { font-size: clamp(0.875rem, 0.55rem + 0.7dvh, 1rem); }
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic .ctv-nav-top a { font-family: inherit; font-size: clamp(0.875rem, 0.55rem + 0.7dvh, 1rem); }
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic .ctv-nav-top a:not([aria-current]) { font-weight: 500; }
+.ctv-panel-side:has(.surcos) .ctv-traveler { color: #e9dcc3; }
+/* Hay lugar de sobra: las opciones no se achican y la etiqueta va bajo el nombre completo. */
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic { --fila: clamp(2.75rem, 1rem + 3dvh, 3.5rem); }
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic a:has(> span + span) { flex-wrap: wrap; align-content: center; row-gap: 0; padding-block: 0.375rem; }
+.ctv-panel-side:has(.surcos) .ctv-nav-scenic a > span + span { flex-basis: 100%; margin-left: 0; padding-left: 1.75rem; font-size: 0.8125rem; line-height: 1.375; }

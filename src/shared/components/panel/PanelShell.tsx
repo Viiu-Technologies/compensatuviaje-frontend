@@ -15,6 +15,8 @@ export interface PanelNavItem {
   to: string;
   /** Estado del destino, por ejemplo «Pronto». */
   tag?: string;
+  /** Qué falta para poder entrar. Mientras esté, la opción se ve pero no es un enlace. */
+  locked?: string;
 }
 
 export interface PanelNavGroup {
@@ -175,6 +177,21 @@ const SideNav: React.FC<{
   const renderItem = (item: PanelNavItem, stop: boolean) => {
     const active = item.id === props.activeId;
     const Icon = item.icon;
+    if (item.locked) {
+      return (
+        <div
+          key={item.id}
+          title={collapsed ? `${item.label}: ${item.locked}` : undefined}
+          className={`ctv-locked relative flex min-h-11 items-center gap-3 rounded-lg text-sm text-[#8FB0AA] ${stop ? 'ctv-stop ml-8' : 'w-full'} ${collapsed ? 'justify-center px-0' : 'px-3 py-1.5'}`}
+        >
+          <Icon className="h-[18px] w-[18px] flex-shrink-0" aria-hidden="true" />
+          <span className={collapsed ? 'sr-only' : 'min-w-0'}>
+            <span className="ctv-locked-name block font-medium">{item.label}</span>
+            <span className="block text-[0.8125rem] leading-snug">{item.locked}</span>
+          </span>
+        </div>
+      );
+    }
     return (
       <Link
         key={item.id}

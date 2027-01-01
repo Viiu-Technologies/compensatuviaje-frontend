@@ -8,7 +8,7 @@ import { getEmissionDebt, getMyOrders, type B2BOrder, type EmissionDebt } from '
 import { getProjects, type Project } from '../../services/projectsService';
 import { getTeamSummary, type TeamSummary } from '../../services/teamService';
 import { btn, Card, cx, ErrorState, fmtCLP, fmtDate, fmtInt, fmtNum, fmtPercent, Skeleton } from '../../ui';
-import { useViewHeader } from '../panelHeader';
+import { useViewHeader } from '../../../../shared/components/panel/viewHeader';
 import RouteChart from '../summary/RouteChart';
 import { monthlyPoints, pendingItems } from '../summary/summaryData';
 import { useEmissionsReport } from '../summary/useEmissionsReport';

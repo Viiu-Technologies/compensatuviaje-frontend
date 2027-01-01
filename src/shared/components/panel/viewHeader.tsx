@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect } from 'react';
-import type { PanelCondensed } from '../../../shared/components/panel/PanelShell';
+import type { PanelCondensed } from './PanelShell';
 
 export interface ViewHeader {
   actions?: React.ReactNode;
