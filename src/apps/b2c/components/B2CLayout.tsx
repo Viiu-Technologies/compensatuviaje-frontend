@@ -77,12 +77,11 @@ const B2CLayout: React.FC<B2CLayoutProps> = ({ children, title, subtitle, header
   return (
     <PanelShell
       tone="paper"
-      tiles="pairs"
+      pairs
       groups={NAV_GROUPS}
       activeId={active?.id}
       homeTo="/b2c/dashboard"
       onLogout={handleLogout}
-      storageKey="b2cSidebarCollapsed"
       bottomIds={['dashboard', 'flights', 'calculator']}
       title={title || (name ? `Hola, ${name}` : 'Hola')}
       subtitle={subtitle}
