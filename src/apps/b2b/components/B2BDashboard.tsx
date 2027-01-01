@@ -21,6 +21,7 @@ import Reveal from '../../../shared/components/panel/Reveal';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
 import { ViewHeaderContext, type ViewHeader } from './panelHeader';
+import Cordillera from './Cordillera';
 import ViewBoundary from './ViewBoundary';
 
 import ProfileView from './views/ProfileView';
@@ -68,31 +69,28 @@ const item = (id: string, label: string, icon: PanelNavItem['icon'], extra?: Par
 
 const SETTINGS = item('cuenta', 'Configuración', FaCog);
 
+/** Primero lo que mueve la huella, en el orden en que se hace; después la empresa. */
 const groupsFor = (type: CompanyType): PanelNavGroup[] => [
-  {
-    label: 'Mi empresa',
-    items: [
-      item('panel', 'Resumen', FaChartLine),
-      item('dashboard', 'Tu perfil', FaBuilding),
-      item('equipo', 'Equipo', FaUsers),
-      item('documentos', 'Documentos', FaFolderOpen),
-    ],
-  },
+  { items: [item('panel', 'Resumen', FaChartLine)] },
   {
     label: GROUP_LABEL[type],
     items: [
-      item('manifiestos', 'Manifiestos de vuelos', FaPlane, { shortLabel: 'Vuelos' }),
+      // En aerolíneas y agencias el grupo ya se llama «Vuelos».
+      item('manifiestos', type === 'TRAVEL_AGENCY' ? 'Manifiestos' : 'Vuelos', FaPlane, { shortLabel: 'Vuelos' }),
+      item('calculadora', 'Calculadora', FaCalculator),
       item('proyectos', 'Proyectos', FaGlobeAmericas),
       item('ordenes', 'Órdenes', FaReceipt),
       item('certificados', 'Certificados', FaCertificate),
     ],
   },
-  { label: 'Comunidad', items: [item('ranking', 'Ranking', FaTrophy)] },
   {
-    label: 'Herramientas',
+    label: 'Mi empresa',
     items: [
-      item('calculadora', 'Calculadora de CO₂', FaCalculator),
-      item('asistente', 'Asistente IA', FaComments, { tag: 'Pronto' }),
+      item('equipo', 'Equipo', FaUsers),
+      item('documentos', 'Documentos', FaFolderOpen),
+      item('dashboard', 'Perfil', FaBuilding),
+      item('ranking', 'Ranking', FaTrophy),
+      item('asistente', 'Asistente', FaComments, { tag: 'Pronto' }),
     ],
   },
 ];
@@ -151,6 +149,7 @@ const B2BDashboard: React.FC = () => {
       <PanelShell
         tone="paper"
         traveler={<FaPlane />}
+        scenery={(collapsed) => <Cordillera collapsed={collapsed} userKey={user?.email ?? ''} section={activeTab} />}
         wide={activeTab === 'panel'}
         groups={groups}
         footerItems={[SETTINGS]}

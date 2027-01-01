@@ -47,8 +47,9 @@
 .carta-titulo h2 { font-size: 1.25rem; line-height: 1.25; }
 .carta-titulo p,
 .carta-meses p { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--ctv-ink-soft); font-variant-numeric: tabular-nums; }
-.carta-aviso { display: grid; flex: 1; place-items: center; min-height: 14rem; padding: 2rem; background: #dbe7e3; text-align: center; }
-.carta-aviso p { max-width: 42ch; }
+.carta-aviso { display: grid; flex: 1; place-items: center; min-height: 14rem; padding: 2rem; background: #dbe7e3 url('/images/empresas/mapa-sin-rutas.svg') center / cover; text-align: center; }
+.carta-aviso p { max-width: 42ch; padding: 1rem 1.25rem; border: 1px solid var(--ctv-brand-deep); background: var(--ctv-page); color: var(--ctv-ink); }
+.carta ol button:focus-visible { outline: 2px solid var(--ctv-brand-deep); outline-offset: -2px; }
 .carta-nota { padding: 0.6rem 1rem; font-size: 0.875rem; color: var(--ctv-ink-soft); }
 
 .carta-meses { display: grid; gap: 1rem; padding: 1.25rem 1rem; }

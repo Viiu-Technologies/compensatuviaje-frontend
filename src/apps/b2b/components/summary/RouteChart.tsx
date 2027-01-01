@@ -124,7 +124,9 @@ const RouteChart: React.FC<RouteChartProps> = ({ routes, batchesWithoutDetail, b
         )}
         {named.length > 0 && batchesWithoutDetail > 0 && (
           <p className="carta-nota">
-            {batchesWithoutDetail === 1 ? 'Una planilla antigua cuenta' : `${fmtNum(batchesWithoutDetail, 0)} planillas antiguas cuentan`} en el total, pero no en el mapa: no guardaron cada vuelo.
+            {batchesWithoutDetail === 1
+              ? 'Una planilla antigua cuenta en el total, pero no en el mapa: no guardó cada vuelo.'
+              : `${fmtNum(batchesWithoutDetail, 0)} planillas antiguas cuentan en el total, pero no en el mapa: no guardaron cada vuelo.`}
           </p>
         )}
 
