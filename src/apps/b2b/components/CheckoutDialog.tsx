@@ -1,20 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { FaCheckCircle } from 'react-icons/fa';
-import { calculateTonsFromUnits, calculateUnitsFromTons } from '../../../utils/carbon';
+import { calculateUnitsFromTons } from '../../../utils/carbon';
 import { createOrder, getBankDetails, type BankDetails, type EmissionDebt } from '../services/ordersService';
 import type { Project } from '../services/projectsService';
 import { btn, cx, Dialog, fmtCLP, fmtInt, fmtNum, unitFor } from '../ui';
+import { maxTons, suggestedTons, TON_STEP } from './checkoutTons';
 import { BankTransfer, ErrorNote, tco2 } from './viewKit';
-
-/** Stock del mes en toneladas equivalentes. */
-export const availableTonsOf = (project: Project) =>
-  project.carbon_capture_per_unit && project.availableUnits
-    ? calculateTonsFromUnits(project.availableUnits, project.carbon_capture_per_unit)
-    : project.availableUnits || 0;
-
-/** Con qué cantidad se abre la compra: lo pendiente, limitado por el stock. */
-export const suggestedTons = (project: Project, debt: EmissionDebt | null) =>
-  debt && debt.tonsPending > 0 ? parseFloat(Math.min(debt.tonsPending, availableTonsOf(project)).toFixed(1)) : 1;
 
 /** Compra por transferencia: crea la orden y muestra los datos del banco. */
 const CheckoutDialog: React.FC<{
@@ -31,11 +22,9 @@ const CheckoutDialog: React.FC<{
   const [bank, setBank] = useState<BankDetails | null>(null);
 
   const physicalUnits = project.carbon_capture_per_unit ? calculateUnitsFromTons(tons, project.carbon_capture_per_unit) : null;
-  const availableTons = availableTonsOf(project);
   const debtMax = debt && debt.tonsPending > 0 ? debt.tonsPending : null;
-  const sliderMax = Math.max(debtMax ? Math.min(availableTons, debtMax) : availableTons, 1);
-  const sliderMin = 0.1;
-  const isOverLimit = tons > 0 && tons > availableTons;
+  const sliderMax = maxTons(project, debt);
+  const soldOut = sliderMax < TON_STEP;
   const totalCLP = tons > 0 ? Math.round(tons * project.pricePerTonCLP) : 0;
 
   useEffect(() => {
@@ -44,7 +33,6 @@ const CheckoutDialog: React.FC<{
 
   const submit = async () => {
     if (tons <= 0) return setError('Elige una cantidad válida de toneladas.');
-    if (isOverLimit) return setError(`La cantidad supera el stock disponible (${fmtNum(availableTons, 1)} t).`);
     setSubmitting(true);
     setError(null);
     try {
@@ -81,7 +69,7 @@ const CheckoutDialog: React.FC<{
         ) : (
           <>
             <button type="button" className={btn.secondary} onClick={onClose} disabled={submitting}>Cancelar</button>
-            <button type="button" className={btn.primary} onClick={submit} disabled={submitting || tons <= 0 || isOverLimit}>
+            <button type="button" className={btn.primary} onClick={submit} disabled={submitting || tons <= 0}>
               {submitting ? 'Creando orden' : 'Crear orden'}
             </button>
           </>
@@ -102,9 +90,10 @@ const CheckoutDialog: React.FC<{
             <input
               id="co-tons"
               type="range"
-              min={sliderMin}
-              max={sliderMax}
-              step={sliderMax >= 10 ? 0.5 : 0.1}
+              min={TON_STEP}
+              max={Math.max(sliderMax, TON_STEP)}
+              step={TON_STEP}
+              disabled={soldOut}
               value={tons}
               onChange={(e) => {
                 setTons(parseFloat(e.target.value));
@@ -114,10 +103,10 @@ const CheckoutDialog: React.FC<{
               aria-valuetext={`${fmtNum(tons, 1)} toneladas`}
             />
             <div className="flex justify-between text-sm text-gray-600 tabular-nums">
-              <span>{fmtNum(sliderMin, 1)} t</span>
+              <span>{fmtNum(TON_STEP, 1)} t</span>
               <span>{fmtNum(sliderMax, 1)} t</span>
             </div>
-            {isOverLimit && <p role="alert" className="m-0 mt-2 text-sm text-rose-700">Este mes quedan {fmtNum(availableTons, 1)} t en el proyecto.</p>}
+            {soldOut && <p role="alert" className="m-0 mt-2 text-sm text-rose-700">Este mes ya no queda cupo en el proyecto.</p>}
           </div>
 
           <dl className="m-0 flex flex-col gap-2 border-t border-gray-200 pt-4 text-sm tabular-nums">

@@ -4,7 +4,8 @@ import { FaGlobeAmericas } from 'react-icons/fa';
 import { getEmissionDebt, getPublicLegalStatus, type EmissionDebt, type PublicLegalStatus } from '../../services/ordersService';
 import { getProjects, type Project } from '../../services/projectsService';
 import { Badge, btn, Card, cx, EmptyState, ErrorState, fmtCLP, fmtInt, inputCls, labelCls, Progress, projectTypeLabel, Skeleton, unitFor } from '../../ui';
-import CheckoutDialog, { availableTonsOf, suggestedTons } from '../CheckoutDialog';
+import CheckoutDialog from '../CheckoutDialog';
+import { availableTonsOf, suggestedTons } from '../checkoutTons';
 import { useViewHeader } from '../panelHeader';
 import { FilterChips, plural, tab, tco2 } from '../viewKit';
 
