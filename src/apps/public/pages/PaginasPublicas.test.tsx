@@ -85,6 +85,6 @@ test('contacto: valida, envía y confirma', async () => {
 test('aliados: seis pasos, postulación por correo y ningún proyecto inventado', () => {
   abrir(<PartnersGuidePage />);
   expect(document.querySelectorAll('.pg-paso')).toHaveLength(6);
-  expect(screen.getByRole('link', { name: 'Escribir la postulación' }).getAttribute('href')).toContain('mailto:partners@compensatuviaje.com');
+  expect(screen.getByRole('link', { name: 'Escribir la postulación' }).getAttribute('href')).toContain('mailto:admin@compensatuviaje.com');
   expect(document.body.textContent).not.toMatch(/PLATINUM|45\.000 t|Certificación Activa/);
 });

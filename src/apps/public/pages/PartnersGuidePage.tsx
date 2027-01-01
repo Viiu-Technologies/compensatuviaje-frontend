@@ -12,7 +12,7 @@ import { PUBLIC_SEO } from '../../../shared/config/publicSeo';
 import '../components/landing/boton.css';
 import './PartnersGuidePage.css';
 
-const CORREO = 'partners@compensatuviaje.com';
+const CORREO = 'admin@compensatuviaje.com';
 
 const POSTULACION = `mailto:${CORREO}?subject=${encodeURIComponent('Postulación de proyecto ambiental')}&body=${encodeURIComponent(
   ['Organización:', 'Tipo de proyecto:', 'Ubicación:', 'Etapa en que está:', 'Documentos que ya tienen:'].join('\n\n'),
