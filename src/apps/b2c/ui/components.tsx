@@ -117,9 +117,9 @@ export const EmptyState: React.FC<{
   text?: React.ReactNode;
   action?: React.ReactNode;
 }> = ({ icon: Icon, image, title, text, action }) => image ? (
-  <div className="grid overflow-hidden rounded-lg border border-gray-200 sm:grid-cols-2">
-    <img src={image} alt="" width={1280} height={720} decoding="async" className="h-44 w-full object-cover sm:h-full sm:min-h-64" />
-    <div className="flex flex-col items-start justify-center gap-2 p-6 sm:p-8">
+  <div className="grid gap-5 sm:grid-cols-2 sm:gap-8">
+    <img src={image} alt="" width={1280} height={720} decoding="async" className="h-44 w-full rounded-lg object-cover sm:h-64" />
+    <div className="flex flex-col items-start justify-center gap-2">
       <h3 className="text-lg font-semibold text-gray-900 m-0">{title}</h3>
       {text && <p className="text-sm text-gray-600 m-0">{text}</p>}
       {action && <div className="mt-3">{action}</div>}
