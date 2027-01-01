@@ -1,6 +1,6 @@
 import React from 'react';
 import { fmtInt } from '../../b2c/ui';
-import type { UnitInfo } from '../ciclo';
+import { unitInfo, type ProjectInCycle, type UnitInfo } from '../ciclo';
 import { MARCAS } from './marcas';
 import './campo.css';
 
@@ -21,6 +21,15 @@ export interface ParcelaData {
   leftThisMonth: number;
   unit: UnitInfo;
 }
+
+export const plotData = ({ project, cycle }: Pick<ProjectInCycle, 'project' | 'cycle'>): ParcelaData => ({
+  capacity: project.capacity_total ?? 0,
+  sold: project.capacity_sold ?? 0,
+  verified: cycle.verified,
+  soldThisMonth: cycle.soldThisMonth,
+  leftThisMonth: project.monthly_stock_remaining ?? 0,
+  unit: unitInfo(project),
+});
 
 /** Reparte la capacidad en un máximo de 100 dibujos. Lo que existe ocupa al menos uno. */
 export const plotOf = ({ capacity, sold, verified, soldThisMonth, leftThisMonth }: Omit<ParcelaData, 'unit'>) => {

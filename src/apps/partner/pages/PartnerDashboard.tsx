@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { McpConnectTrigger } from '../../../shared/components/McpConnectTrigger';
 import { useViewHeader } from '../../../shared/components/panel/viewHeader';
 import type { PartnerStats } from '../../../types/partner.types';
-import { byUrgency, cycleOf, NEEDS_PARTNER, unitInfo, type ProjectInCycle } from '../ciclo';
+import { byUrgency, cycleOf, NEEDS_PARTNER, type ProjectInCycle } from '../ciclo';
 import Estacas from '../components/Estacas';
-import Parcela, { type ParcelaData } from '../components/Parcela';
+import Parcela, { plotData } from '../components/Parcela';
 import { usePartnerContext } from '../context/PartnerContext';
 import { monthName, monthSteps, nextStepOf, startPath } from '../resumen';
 import { getProjectEvidence } from '../services/evidenceApi';
 import { getPartnerProjects, getPartnerSettlements, getPartnerStats, type PartnerSettlementsData } from '../services/partnerApi';
-import { btn, cx, ErrorState, fmtCLP, fmtDate, fmtInt, fmtKgAuto, Skeleton } from '../ui';
+import { btn, cx, ErrorState, fmtCLP, fmtDate, fmtInt, fmtKgAuto, H2, Skeleton } from '../ui';
 
 /** El máximo que entrega la API por página. */
 const PAGE = 50;
@@ -45,15 +45,6 @@ const loadSummary = async (): Promise<SummaryData> => {
   };
 };
 
-const plotData = ({ project, cycle }: ProjectInCycle): ParcelaData => ({
-  capacity: project.capacity_total ?? 0,
-  sold: project.capacity_sold ?? 0,
-  verified: cycle.verified,
-  soldThisMonth: cycle.soldThisMonth,
-  leftThisMonth: project.monthly_stock_remaining ?? 0,
-  unit: unitInfo(project),
-});
-
 /** La foto más reciente que subió el partner. */
 const ProjectPhoto: React.FC<{ item: ProjectInCycle }> = ({ item }) => {
   const [failed, setFailed] = useState(false);
@@ -71,8 +62,6 @@ const ProjectPhoto: React.FC<{ item: ProjectInCycle }> = ({ item }) => {
     </span>
   );
 };
-
-const H2 = 'm-0 text-xl font-semibold leading-snug text-gray-900';
 
 const Money: React.FC<{ money: PartnerSettlementsData | null; onRetry: () => void }> = ({ money, onRetry }) => {
   if (!money) {

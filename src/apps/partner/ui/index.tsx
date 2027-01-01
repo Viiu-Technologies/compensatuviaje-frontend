@@ -14,33 +14,62 @@ import { unitInfo } from '../ciclo';
  */
 export * from '../../b2c/ui';
 
-/** Cabecera de página: volver (opcional), título, subtítulo y acciones. */
+/** Cabecera de la vista: qué es y qué sigue. `anchorRef` marca lo que resume el encabezado al bajar. */
 export const PageHeader: React.FC<{
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   back?: { to: string; label: string };
   meta?: React.ReactNode;
   actions?: React.ReactNode;
-}> = ({ title, subtitle, back, meta, actions }) => (
-  <header className="mb-6">
+  anchorRef?: React.Ref<HTMLElement>;
+}> = ({ title, subtitle, back, meta, actions, anchorRef }) => (
+  <header ref={anchorRef} className="mb-8">
     {back && (
-      <Link
-        to={back.to}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 no-underline mb-3"
-      >
-        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+      <Link to={back.to} className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-base text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {back.label}
       </Link>
     )}
-    <div className="flex items-start justify-between gap-4 flex-wrap">
+    <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
       <div className="min-w-0">
-        {meta && <div className="flex items-center gap-2 flex-wrap mb-1.5">{meta}</div>}
-        <h2 className="text-2xl font-semibold text-gray-900 m-0 leading-tight">{title}</h2>
-        {subtitle && <p className="text-sm text-gray-500 m-0 mt-1">{subtitle}</p>}
+        {meta && <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-gray-600">{meta}</div>}
+        <h2 className="m-0 max-w-[26ch] text-balance text-3xl font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere] sm:text-4xl">{title}</h2>
+        {subtitle && <div className="m-0 mt-3 max-w-[62ch] text-base text-gray-600 [overflow-wrap:anywhere]">{subtitle}</div>}
       </div>
-      {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+      {actions && <div className="flex flex-shrink-0 flex-wrap items-center gap-2 max-sm:[&>*:not([aria-label])]:flex-1">{actions}</div>}
     </div>
   </header>
+);
+
+/** Título de sección dentro de una vista. */
+export const H2 = 'm-0 text-xl font-semibold leading-snug text-gray-900';
+
+export type Marca = 'listo' | 'pendiente' | 'rechazo' | 'espera' | 'neutro';
+
+/** Estaca de color: el estado de algo, siempre junto a su texto. */
+export const Estaca: React.FC<{ marca: Marca; className?: string }> = ({ marca, className }) => (
+  <svg viewBox="0 0 14 32" className={cx('estaca', className)} data-marca={marca} aria-hidden="true">
+    <path d="M1 1H13V22L7 31L1 22Z" />
+  </svg>
+);
+
+/** Aviso con su estaca, para lo que cambia lo que el partner puede hacer. */
+export const Aviso: React.FC<{ marca: Marca; title: string; children?: React.ReactNode; action?: React.ReactNode; className?: string; alert?: boolean }> = ({
+  marca,
+  title,
+  children,
+  action,
+  className,
+  alert,
+}) => (
+  <div role={alert ? 'alert' : undefined} className={cx('flex items-start gap-4 border border-gray-300 bg-white p-5', className)}>
+    <Estaca marca={marca} className="mt-0.5 flex-shrink-0" />
+    <div className="min-w-0 flex-1">
+      <p className="m-0 text-base font-semibold text-gray-900">{title}</p>
+      {children && <div className="mt-1 max-w-[65ch] text-base text-gray-700 [overflow-wrap:anywhere]">{children}</div>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  </div>
 );
 
 /** Par etiqueta/valor de solo lectura. */
@@ -50,8 +79,8 @@ export const Field: React.FC<{ label: string; children: React.ReactNode; classNa
   className,
 }) => (
   <div className={cx('min-w-0', className)}>
-    <dt className="text-xs font-medium text-gray-500">{label}</dt>
-    <dd className="m-0 mt-1 text-sm text-gray-900 break-words">{children}</dd>
+    <dt className="text-sm text-gray-600">{label}</dt>
+    <dd className="m-0 mt-1 text-base text-gray-900 break-words">{children}</dd>
   </div>
 );
 
