@@ -129,7 +129,7 @@ const MonthlyRestockPage: React.FC = () => {
   const facts = [
     {
       q: 'Qué subir',
-      a: sold > 0 ? `Fotos de la entrega de ${fmtInt(sold)} ${sold === 1 ? unit.one : unit.many}, lo vendido del cupo vigente.` : 'Fotos de lo que entregaste este mes.',
+      a: sold > 0 ? `Fotos de la entrega de ${fmtInt(sold)} ${sold === 1 ? unit.one : unit.many}, lo vendido del cupo vigente.` : cycle.stage === 'corregir' ? 'Fotos nuevas que resuelvan el motivo del rechazo.' : 'Fotos de lo que entregaste este mes.',
     },
     {
       q: 'Hasta cuándo',
