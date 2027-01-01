@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FaPlane } from 'react-icons/fa';
 import {
-  WORLD, boundsOf, fitView, mixView, nearest, project, routePoints, worldCopies,
+  WORLD, boundsOf, chartGrid, fitView, mixView, nearest, project, routePoints, worldCopies,
   type MapPlace, type Point, type View,
 } from './mapMath';
 import './RouteMap.css';
@@ -13,7 +13,10 @@ export interface MapRoute {
   from: MapPlace;
   to: MapPlace;
   /** plan: vuelo que se está calculando. done: compensado. pending: por compensar. */
-  tone: 'plan' | 'done' | 'pending';
+  /** flown: vuelo ya registrado, sin decir si está compensado. */
+  tone: 'plan' | 'done' | 'pending' | 'flown';
+  /** Grosor de la línea en píxeles. */
+  width?: number;
 }
 
 interface RouteMapProps {
@@ -26,6 +29,8 @@ interface RouteMapProps {
   /** Descripción para lectores de pantalla. */
   label: string;
   className?: string;
+  /** Carta de navegación: meridianos, paralelos, escala y puntos de ruta en triángulo. */
+  chart?: boolean;
 }
 
 /** Sudamérica, con Chile entero: lo que se ve antes de elegir una ruta. */
@@ -67,6 +72,31 @@ const Land = memo(({ d, copies }: { d: string; copies: string }) => (
 ));
 Land.displayName = 'Land';
 
+/** Cuadrícula de la carta: un paralelo y un meridiano cada pocos grados, y la escala real en el centro. */
+const ChartGrid = ({ view, width, height }: { view: View; width: number; height: number }) => {
+  const grid = chartGrid(view, width, height);
+  return (
+    <g className="ctv-map-grid" aria-hidden="true">
+      {grid.meridians.map((m) => (
+        <g key={m.label + m.at}>
+          <path d={`M${m.at} 0V${height}`} />
+          <text x={m.at + 5} y={14}>{m.label}</text>
+        </g>
+      ))}
+      {grid.parallels.map((p) => (
+        <g key={p.label}>
+          <path d={`M0 ${p.at}H${width}`} />
+          <text x={6} y={p.at - 5}>{p.label}</text>
+        </g>
+      ))}
+      <g className="ctv-map-scale" transform={`translate(${width - grid.scale.px - 16} ${height - 16})`}>
+        <path d={`M0 -6V0H${grid.scale.px}V-6`} />
+        <text x={grid.scale.px / 2} y={-6}>{grid.scale.km.toLocaleString('es-CL')} km</text>
+      </g>
+    </g>
+  );
+};
+
 interface LabelBox { x: number; y: number; w: number; h: number }
 const overlaps = (a: LabelBox, b: LabelBox) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -95,7 +125,7 @@ function placeLabels(dots: (Dot & { sx: number; sy: number })[], width: number, 
  * Mapa de rutas aéreas. Dibuja solo la costa, sin fronteras: lo que importa
  * es el recorrido. Se acerca a la ruta elegida o muestra todas.
  */
-export default function RouteMap({ routes, places = NO_PLACES, selectedId, onSelect, label, className = '' }: RouteMapProps) {
+export default function RouteMap({ routes, places = NO_PLACES, selectedId, onSelect, label, className = '', chart = false }: RouteMapProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState<View | null>(null);
@@ -221,7 +251,7 @@ export default function RouteMap({ routes, places = NO_PLACES, selectedId, onSel
   }
 
   return (
-    <div ref={box} className={`ctv-map ${className}`}>
+    <div ref={box} className={`ctv-map ${className}`} data-chart={chart || undefined}>
       {view && (
         <svg role="img" aria-label={label} width={size.w} height={size.h}>
           {land && (
@@ -229,7 +259,8 @@ export default function RouteMap({ routes, places = NO_PLACES, selectedId, onSel
               <Land d={land} copies={worldCopies(view, size.w).join()} />
             </g>
           )}
-          {[...lines].sort((a, b) => Number(a.id === selectedId) - Number(b.id === selectedId)).map((l) => {
+          {chart && <ChartGrid view={view} width={size.w} height={size.h} />}
+          {[...lines].sort((a, b) => Number(a.id === selectedId) - Number(b.id === selectedId)).map((l, i) => {
             const d = pathOf(l.points);
             return (
               <g
@@ -238,14 +269,17 @@ export default function RouteMap({ routes, places = NO_PLACES, selectedId, onSel
                 data-tone={l.tone}
                 data-off={chosen && l.id !== selectedId ? true : undefined}
                 onClick={onSelect ? () => onSelect(l.id) : undefined}
+                style={l.width ? ({ '--w': `${l.width}px`, '--i': i } as React.CSSProperties) : undefined}
               >
                 <path d={d} className="ctv-map-casing" />
-                <path d={d} className="ctv-map-line" pathLength={l.tone === 'plan' ? 1 : undefined} />
+                <path d={d} className="ctv-map-line" pathLength={l.tone === 'plan' || l.tone === 'flown' ? 1 : undefined} />
                 {onSelect && <path d={d} className="ctv-map-hit" />}
               </g>
             );
           })}
-          {screenDots.map((d) => (
+          {screenDots.map((d) => chart ? (
+            <path key={`${d.code}${d.at[0]}`} d="M0 -7.5L7 5H-7Z" transform={`translate(${d.sx} ${d.sy})`} className="ctv-map-dot" />
+          ) : (
             <circle key={`${d.code}${d.at[0]}`} cx={d.sx} cy={d.sy} r={4.5} className="ctv-map-dot" />
           ))}
           {plane && (

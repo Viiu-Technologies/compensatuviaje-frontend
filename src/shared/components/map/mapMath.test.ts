@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD, boundsOf, fitView, mixView, nearest, project, routePoints, worldCopies, type MapPlace } from './mapMath';
+import { WORLD, boundsOf, chartGrid, fitView, mixView, nearest, project, routePoints, worldCopies, type MapPlace } from './mapMath';
 
 const SCL: MapPlace = { code: 'SCL', lat: -33.393, lon: -70.7858 };
 const PUQ: MapPlace = { code: 'PUQ', lat: -53.0026, lon: -70.8546 };
@@ -92,5 +92,29 @@ describe('mixView y worldCopies', () => {
 
   it('al ver Europa incluye la copia donde están Eurasia y África', () => {
     expect(worldCopies({ x: project(40, -3.5)[0], y: 0, k: 0.1 }, 500)).toEqual([0, 1]);
+  });
+});
+
+describe('chartGrid', () => {
+  const at = (lat: number, k: number) => ({ x: project(lat, -70)[0], y: project(lat, -70)[1], k });
+
+  it('pone cada meridiano y paralelo en su lugar, con su hemisferio', () => {
+    const grid = chartGrid(at(-30, 0.25), 1000, 600);
+    expect(grid.meridians.find((m) => m.label === '70° O')?.at).toBe(500);
+    expect(grid.parallels.find((p) => p.label === '30° S')?.at).toBe(300);
+  });
+
+  it('la escala mide lo que dice en la latitud del centro', () => {
+    const { scale } = chartGrid(at(-60, 0.25), 1000, 600);
+    const kmPerDegree = (40_075 / 360) * Math.cos(Math.PI / 3);
+    expect(scale.px / ((WORLD / 360) * 0.25)).toBeCloseTo(scale.km / kmPerDegree, 1);
+    expect(scale.px).toBeLessThanOrEqual(140);
+  });
+
+  it('al cruzar la línea de fecha las longitudes siguen entre 180 O y 180 E', () => {
+    const view = { x: project(0, 180)[0], y: project(0, 0)[1], k: 0.1 };
+    const labels = chartGrid(view, 1000, 600).meridians.map((m) => m.label);
+    expect(labels.every((l) => Math.abs(parseInt(l, 10)) <= 180)).toBe(true);
+    expect(labels.some((l) => l.endsWith('O')) && labels.some((l) => l.endsWith('E'))).toBe(true);
   });
 });

@@ -27,6 +27,8 @@ export interface Project {
   startDate: string;
   endDate?: string;
   image: string;
+  /** Fotos reales del proyecto. Vacío si el partner no subió ninguna. */
+  photos: { url: string; thumbnailUrl: string | null }[];
   description: string;
   sdgs: number[];
   isFavorite: boolean;
@@ -94,6 +96,7 @@ export const getProjects = async (filters?: ProjectFilters): Promise<Project[]> 
     startDate: p.createdAt,
     endDate: undefined,
     image: getProjectImage(p.projectType),
+    photos: (p.photos ?? []).filter((photo: any) => photo?.url),
     description: p.description || '',
     sdgs: p.coBenefits ? extractSDGs(p.coBenefits) : [],
     isFavorite: false

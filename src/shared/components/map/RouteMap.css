@@ -29,6 +29,17 @@
   .ctv-map-route:has(.ctv-map-hit):hover .ctv-map-line { stroke-width: 4; opacity: 1; }
 }
 
+/* Vuelos registrados: el grosor es la emisión. */
+.ctv-map-route[data-tone='flown'] .ctv-map-line { stroke-width: var(--w, 2.5px); }
+.ctv-map-route[data-tone='flown'] .ctv-map-casing { stroke-width: calc(var(--w, 2.5px) + 3px); }
+
+/* Carta de navegación. */
+.ctv-map-grid path { fill: none; stroke: #073d3d; stroke-opacity: 0.16; stroke-width: 1; }
+.ctv-map-grid text { fill: #40605e; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ctv-map-scale path { stroke-opacity: 1; stroke-width: 1.5; }
+.ctv-map-scale text { text-anchor: middle; paint-order: stroke; stroke: var(--map-sea); stroke-width: 3px; }
+.ctv-map[data-chart] .ctv-map-dot { stroke-linejoin: round; stroke-width: 2; }
+
 .ctv-map-dot { fill: var(--map-land); stroke: var(--map-ink); stroke-width: 2.5; pointer-events: none; }
 .ctv-map-plane { pointer-events: none; }
 .ctv-map-plane circle { fill: var(--map-ink); }
@@ -51,6 +62,10 @@
   .ctv-map-route[data-tone='plan'] .ctv-map-line {
     stroke-dasharray: 1;
     animation: ctv-map-draw 1100ms var(--ctv-ease-out) backwards;
+  }
+  .ctv-map-route[data-tone='flown'] .ctv-map-line {
+    stroke-dasharray: 1;
+    animation: ctv-map-draw 900ms var(--ctv-ease-out) calc(var(--i, 0) * 70ms) backwards;
   }
   @keyframes ctv-map-draw {
     from { stroke-dashoffset: 1; }

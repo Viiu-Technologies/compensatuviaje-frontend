@@ -1,20 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Leaf, Package, Settings, ShieldCheck, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../../auth/context/AuthContext';
 import api from '../../../../shared/services/api';
-import { getUserProfile, type UserProfile } from '../../services/profileService';
 import { getMyCertificates, type B2BCertificate } from '../../services/certificatesService';
 import { getMyOrders, type B2BOrder } from '../../services/ordersService';
-import { btn, Card, CardHeader, ErrorState, Field, fmtDate, fmtInt, fmtTons, PageHeader, Skeleton, StatCard } from '../../ui';
-
-/**
- * Tu perfil: datos de la persona y de la empresa, con cifras reales.
- *
- * Antes mostraba siempre "3 proyectos · 12 compensaciones · nivel Oro"
- * (texto fijo), guardaba teléfono, cargo y ubicación solo en este navegador
- * y, si el guardado fallaba, decía "Perfil actualizado exitosamente". La
- * edición vive ahora en Configuración, que sí guarda en el servidor.
- */
+import { getUserProfile, type UserProfile } from '../../services/profileService';
+import { btn, ErrorState, fmtDate, Skeleton } from '../../ui';
+import SectionIndex, { type IndexedSection } from '../SectionIndex';
+import { plural, tab, tco2 } from '../viewKit';
 
 interface Company {
   razonSocial?: string;
@@ -31,7 +24,18 @@ const ROLE_LABEL: Record<string, string> = {
   COMPANY_VIEWER: 'Solo lectura',
 };
 
-const ProfileView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavigate }) => {
+const Facts: React.FC<{ rows: [string, React.ReactNode][] }> = ({ rows }) => (
+  <dl className="m-0 divide-y divide-gray-200 border-t border-gray-200 text-sm">
+    {rows.map(([label, value]) => (
+      <div key={label} className="grid gap-1 py-3.5 sm:grid-cols-[12rem_1fr] sm:gap-4">
+        <dt className="text-gray-600">{label}</dt>
+        <dd className="m-0 font-medium text-gray-900 tabular-nums [overflow-wrap:anywhere]">{value || <span className="font-normal text-gray-600">Sin completar</span>}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+const ProfileView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -43,12 +47,7 @@ const ProfileView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavig
   const load = async () => {
     setLoading(true);
     setFailed(false);
-    const [p, c, ce, o] = await Promise.allSettled([
-      getUserProfile(),
-      api.get('/b2b/company') as Promise<any>,
-      getMyCertificates(),
-      getMyOrders(),
-    ]);
+    const [p, c, ce, o] = await Promise.allSettled([getUserProfile(), api.get('/b2b/company') as Promise<any>, getMyCertificates(), getMyOrders()]);
     const prof = p.status === 'fulfilled' ? p.value : null;
     setProfile(prof);
     setCompany(c.status === 'fulfilled' && c.value?.success ? c.value.data : null);
@@ -57,7 +56,6 @@ const ProfileView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavig
     setFailed(!prof && !user);
     setLoading(false);
   };
-
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,91 +63,89 @@ const ProfileView: React.FC<{ onNavigate?: (tab: string) => void }> = ({ onNavig
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-16 w-1/2" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[118px]" />
-          ))}
-        </div>
+      <div className="flex flex-col gap-5" aria-busy="true">
+        <p className="sr-only" role="status">Cargando tu perfil</p>
+        <Skeleton className="h-16 max-w-md" />
+        <Skeleton className="h-64" />
         <Skeleton className="h-64" />
       </div>
     );
   }
-
   if (failed) return <ErrorState title="No pudimos cargar tu perfil" onRetry={load} />;
 
   const name = profile?.name || user?.name || '';
   const email = profile?.email || user?.email || '';
+  const role = profile?.role || user?.role || '';
   const companyName = company?.nombreComercial || company?.razonSocial || profile?.company?.razonSocial || user?.companyName || '';
-  const tons = (certificates ?? []).filter((c) => c.status === 'issued').reduce((acc, c) => acc + (Number(c.tonsCompensated) || 0), 0);
-  const approvedOrders = (orders ?? []).filter((o) => o.status === 'approved').length;
+  const issued = (certificates ?? []).filter((c) => c.status === 'issued');
+  const tons = issued.reduce((acc, c) => acc + (Number(c.tonsCompensated) || 0), 0);
+  const approved = (orders ?? []).filter((o) => o.status === 'approved').length;
+  const link = 'font-semibold text-brand-700 underline underline-offset-4';
+
+  const sections: IndexedSection[] = [
+    {
+      id: 'perfil-persona',
+      label: 'Tus datos',
+      title: 'Tus datos',
+      content: (
+        <Facts
+          rows={[
+            ['Nombre', name],
+            ['Email', email],
+            ['Teléfono', profile?.phone],
+            ['Permiso', ROLE_LABEL[role] || role],
+            ...(profile?.createdAt ? [['En la plataforma desde', fmtDate(profile.createdAt, 'long')] as [string, string]] : []),
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'perfil-empresa',
+      label: 'Empresa',
+      title: 'Tu empresa',
+      content: company ? (
+        <Facts
+          rows={[
+            ['Razón social', company.razonSocial || companyName],
+            ['Nombre comercial', company.nombreComercial],
+            ['RUT', company.rut || profile?.company?.rut],
+            ['Giro', company.giroSii],
+            ['Dirección', company.direccion],
+            ['Teléfono', company.phone],
+          ]}
+        />
+      ) : (
+        <p role="alert" className="m-0 text-sm text-gray-700">
+          No pudimos cargar los datos de la empresa. <button type="button" onClick={load} className={btn.ghost}>Reintentar</button>
+        </p>
+      ),
+    },
+    {
+      id: 'perfil-compensaciones',
+      label: 'Compensaciones',
+      title: 'Lo que ha compensado tu empresa',
+      content: (
+        <Facts
+          rows={[
+            ['Toneladas', certificates ? `${tco2(tons)}, según tus certificados` : 'No pudimos cargarlas'],
+            ['Certificados', certificates ? <>{plural(issued.length, 'emitido', 'emitidos')}. <Link to={tab('certificados')} className={link}>Ver certificados</Link></> : 'No pudimos cargarlos'],
+            ['Órdenes', orders ? <>{plural(approved, 'aprobada', 'aprobadas')} de {orders.length}. <Link to={tab('ordenes')} className={link}>Ver órdenes</Link></> : 'No pudimos cargarlas'],
+          ]}
+        />
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Tu perfil"
-        subtitle="Tus datos y los de tu empresa."
-        actions={
-          onNavigate ? (
-            <button type="button" onClick={() => onNavigate('cuenta')} className={btn.secondary}>
-              <Settings className="w-4 h-4" aria-hidden="true" />
-              Editar en Configuración
-            </button>
-          ) : undefined
-        }
-      />
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard label="Toneladas compensadas" icon={Leaf} value={certificates ? fmtTons(tons) : '—'} tone="good" hint="Según tus certificados" />
-        <StatCard label="Certificados" icon={ShieldCheck} value={certificates ? fmtInt(certificates.length) : '—'} hint="Emitidos a tu empresa" />
-        <StatCard
-          label="Órdenes aprobadas"
-          icon={Package}
-          value={orders ? fmtInt(approvedOrders) : '—'}
-          hint={orders ? `${fmtInt(orders.length)} en total` : undefined}
-        />
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div className="min-w-0">
+          <h2 className="m-0 text-2xl font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere] sm:text-3xl">{name || email}</h2>
+          <p className="m-0 mt-2 text-base text-gray-600">{[ROLE_LABEL[role], companyName].filter(Boolean).join(' en ')}</p>
+        </div>
+        <Link to={tab('cuenta')} className={btn.primary}>Editar datos</Link>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <Card>
-          <CardHeader title="Datos personales" icon={User} />
-          <div className="flex items-center gap-4 mb-6">
-            <span className="w-14 h-14 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center text-xl font-semibold uppercase flex-shrink-0" aria-hidden="true">
-              {(name || email || 'U').charAt(0)}
-            </span>
-            <div className="min-w-0">
-              <p className="m-0 text-base font-semibold text-gray-900 truncate">{name || 'Sin nombre'}</p>
-              <p className="m-0 text-sm text-gray-500 truncate">{email}</p>
-            </div>
-          </div>
-          <dl className="m-0 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-            <Field label="Teléfono">{profile?.phone || <span className="text-gray-500">Sin teléfono</span>}</Field>
-            <Field label="Rol">{ROLE_LABEL[profile?.role || user?.role || ''] || profile?.role || user?.role || '—'}</Field>
-            {profile?.createdAt && <Field label="Miembro desde">{fmtDate(profile.createdAt, 'long')}</Field>}
-          </dl>
-        </Card>
-
-        <Card>
-          <CardHeader title="Empresa" icon={Building2} />
-          {company || companyName ? (
-            <dl className="m-0 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-              <Field label="Razón social">{company?.razonSocial || companyName || '—'}</Field>
-              {company?.nombreComercial && <Field label="Nombre comercial">{company.nombreComercial}</Field>}
-              <Field label="RUT">{company?.rut || profile?.company?.rut || '—'}</Field>
-              {company?.giroSii && <Field label="Giro">{company.giroSii}</Field>}
-              {company?.direccion && (
-                <Field label="Dirección" className="sm:col-span-2">
-                  {company.direccion}
-                </Field>
-              )}
-              {company?.phone && <Field label="Teléfono">{company.phone}</Field>}
-            </dl>
-          ) : (
-            <p className="m-0 text-sm text-gray-500">No pudimos cargar los datos de la empresa.</p>
-          )}
-        </Card>
-      </div>
+      <SectionIndex label="Secciones de tu perfil" sections={sections} />
     </div>
   );
 };

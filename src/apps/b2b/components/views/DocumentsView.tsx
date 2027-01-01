@@ -1,24 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertCircle, CheckCircle2, Download, FileText, Image as ImageIcon, Info, RefreshCw, Trash2, Upload, XCircle } from 'lucide-react';
+import { FaCheckCircle, FaDownload, FaExclamationCircle, FaTrashAlt } from 'react-icons/fa';
 import api from '../../../../shared/services/api';
 import { useConfirm } from '../../../../shared/components/ui';
-import {
-  Badge,
-  btn,
-  Card,
-  CardHeader,
-  cx,
-  EmptyState,
-  ErrorState,
-  fmtDate,
-  inputCls,
-  labelCls,
-  PageHeader,
-  Progress,
-  Skeleton,
-  type Tone,
-} from '../../ui';
+import { Badge, btn, Card, cx, ErrorState, fmtDate, inputCls, labelCls, Progress, Skeleton, type Tone } from '../../ui';
+import { DropZone, ErrorNote, fileSize } from '../viewKit';
 
 interface DocumentFile {
   id: string;
@@ -46,10 +32,10 @@ interface ValidationResult {
 
 const DOC_TYPES: Record<string, { label: string; description: string }> = {
   rut_empresa: { label: 'RUT de la empresa', description: 'Obligatorio para validar la cuenta.' },
-  escritura_constitucion: { label: 'Escritura de constitución', description: 'Opcional; agiliza la aprobación.' },
-  representante_legal: { label: 'Cédula del representante legal', description: 'Opcional; anverso y reverso.' },
-  poder_notarial: { label: 'Poder notarial', description: 'Opcional; si quien opera la cuenta no es el representante legal.' },
-  otro: { label: 'Otro documento', description: 'Documentación adicional.' },
+  escritura_constitucion: { label: 'Escritura de constitución', description: 'Opcional. Agiliza la aprobación.' },
+  representante_legal: { label: 'Cédula del representante legal', description: 'Opcional. Por ambos lados.' },
+  poder_notarial: { label: 'Poder notarial', description: 'Opcional. Si quien opera la cuenta no es el representante legal.' },
+  otro: { label: 'Otro documento', description: 'Cualquier otro respaldo.' },
 };
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
@@ -61,11 +47,8 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
 const ALLOWED = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
 const MAX_MB = 10;
 
-const fileSize = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toLocaleString('es-CL', { maximumFractionDigits: 1 })} MB`;
-
 const DocumentsView: React.FC = () => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const pickRef = useRef<HTMLButtonElement>(null);
   const { confirm, dialog } = useConfirm();
   const [documents, setDocuments] = useState<CompanyDocument[]>([]);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
@@ -75,7 +58,6 @@ const DocumentsView: React.FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [docType, setDocType] = useState('rut_empresa');
   const [description, setDescription] = useState('');
-  const [dragActive, setDragActive] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const loadData = async () => {
@@ -114,7 +96,6 @@ const DocumentsView: React.FC = () => {
       setUploadError(err?.response?.data?.message || 'No pudimos subir el documento. Inténtalo de nuevo.');
     } finally {
       setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -138,12 +119,7 @@ const DocumentsView: React.FC = () => {
     }
   };
 
-  /**
-   * Antes la descarga abría `…/download?token=<sesión>`: la sesión quedaba en
-   * el historial del navegador y en los registros del servidor. Ahora se pide
-   * el archivo con la cabecera de autorización y se abre localmente. Si el
-   * servidor solo acepta el token en la URL, se usa el método anterior.
-   */
+  // El archivo se pide con la cabecera de autorización; el enlace con token queda como respaldo.
   const handleDownload = async (doc: CompanyDocument) => {
     setBusyId(doc.id);
     try {
@@ -166,202 +142,136 @@ const DocumentsView: React.FC = () => {
     }
   };
 
-  const onDrag = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === 'dragenter' || e.type === 'dragover') setDragActive(true);
-    if (e.type === 'dragleave') setDragActive(false);
-  };
-
-  const onDrop = (e: React.DragEvent) => {
-    onDrag(e);
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleUpload(file);
+  const chooseType = (type: string) => {
+    setDocType(type);
+    setUploadError(null);
+    pickRef.current?.scrollIntoView({ block: 'center' });
+    pickRef.current?.focus({ preventScroll: true });
   };
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-16 w-1/2" />
-        <Skeleton className="h-28" />
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <p className="sr-only" role="status">Cargando tus documentos</p>
+        <Skeleton className="h-96" />
         <Skeleton className="h-64" />
       </div>
     );
   }
-
   if (failed) return <ErrorState title="No pudimos cargar tus documentos" onRetry={loadData} />;
 
-  const completion = validation?.completionPercentage ?? 0;
+  const has = (type: string) => documents.some((d) => d.docType === type);
+  const rejected = documents.find((d) => d.status === 'rejected');
+  const missingRut = !has('rut_empresa');
+  const complete = validation ? validation.isValid : !missingRut;
+  const title = missingRut
+    ? 'Falta el RUT de la empresa'
+    : rejected
+      ? `Hay que corregir: ${DOC_TYPES[rejected.docType]?.label ?? rejected.docType}`
+      : complete ? 'Tu documentación está completa' : 'Te falta completar la documentación';
+  const notes = [...(validation?.errors ?? []), ...(validation?.warnings ?? [])];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Documentos"
-        subtitle="La documentación legal que necesitamos para validar tu empresa."
-        actions={
-          <button type="button" onClick={() => { setLoading(true); loadData(); }} className={btn.icon} aria-label="Actualizar" title="Actualizar">
-            <RefreshCw className="w-4 h-4" aria-hidden="true" />
-          </button>
-        }
-      />
-
-      {validation && (
-        <Card>
-          <CardHeader
-            title={validation.isValid ? 'Documentación completa' : 'Validación de documentos'}
-            subtitle={validation.isValid ? 'Ya tenemos todo lo necesario.' : 'Te falta subir o corregir algunos documentos.'}
-            action={<span className={cx('text-2xl font-bold tabular-nums', validation.isValid ? 'text-brand-700' : 'text-amber-700')}>{completion} %</span>}
-          />
-          <Progress value={completion} label="Documentación completa" />
-          {(validation.errors.length > 0 || validation.warnings.length > 0) && (
-            <ul className="m-0 p-0 list-none mt-4 space-y-1.5">
-              {validation.errors.map((e, i) => (
-                <li key={`e${i}`} className="flex items-center gap-2 text-sm text-rose-700">
-                  <XCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-                  {e}
-                </li>
-              ))}
-              {validation.warnings.map((w, i) => (
-                <li key={`w${i}`} className="flex items-center gap-2 text-sm text-amber-800">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-                  {w}
+    <div className="flex flex-col gap-8">
+      <Card className="grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 p-5 sm:p-8">
+          <h2 className="m-0 max-w-[24ch] text-2xl font-semibold leading-tight text-gray-900 sm:text-3xl">{title}</h2>
+          <p className="m-0 mt-3 max-w-[56ch] text-base text-gray-600">
+            {missingRut ? 'Lo usamos para validar los datos de tu empresa. El resto es opcional.' : 'Puedes agregar otros respaldos cuando quieras.'}
+          </p>
+          {validation && !complete && (
+            <div className="mt-5 flex max-w-md items-center gap-3">
+              <Progress value={validation.completionPercentage ?? 0} label="Documentación completa" className="flex-1" />
+              <span className="text-sm text-gray-600 tabular-nums">{validation.completionPercentage ?? 0}&nbsp;% completo</span>
+            </div>
+          )}
+          {notes.length > 0 && (
+            <ul className="m-0 mt-5 flex list-none flex-col gap-2 p-0">
+              {notes.map((note) => (
+                <li key={note} className="flex items-start gap-2.5 text-sm text-gray-700">
+                  <FaExclamationCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" aria-hidden="true" />
+                  {note}
                 </li>
               ))}
             </ul>
           )}
-        </Card>
-      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <Card className="p-6 lg:col-span-2">
-          <CardHeader title="Subir un documento" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+          <div className="mt-6 grid gap-5 border-t border-gray-200 pt-6 sm:grid-cols-2">
             <div>
-              <label htmlFor="d-type" className={labelCls}>
-                Tipo de documento
-              </label>
+              <label htmlFor="d-type" className={labelCls}>Tipo de documento</label>
               <select id="d-type" value={docType} onChange={(e) => setDocType(e.target.value)} className={inputCls}>
-                {Object.entries(DOC_TYPES).map(([key, val]) => (
-                  <option key={key} value={key}>
-                    {val.label}
-                    {key === 'rut_empresa' ? ' (obligatorio)' : ''}
-                  </option>
-                ))}
+                {Object.entries(DOC_TYPES).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
               </select>
-              <p className="m-0 mt-1.5 text-xs text-gray-500">{DOC_TYPES[docType]?.description}</p>
             </div>
             <div>
-              <label htmlFor="d-desc" className={labelCls}>
-                Descripción (opcional)
-              </label>
-              <input
-                id="d-desc"
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Ej.: RUT actualizado 2026"
-                className={inputCls}
-              />
+              <label htmlFor="d-desc" className={labelCls}>Descripción (opcional)</label>
+              <input id="d-desc" type="text" value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} />
             </div>
           </div>
-
-          <div
-            role="button"
-            tabIndex={uploading ? -1 : 0}
-            aria-label="Elegir archivo para subir"
-            aria-disabled={uploading || undefined}
-            onDragEnter={onDrag}
-            onDragLeave={onDrag}
-            onDragOver={onDrag}
-            onDrop={onDrop}
-            onClick={() => !uploading && fileInputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (!uploading && (e.key === 'Enter' || e.key === ' ')) {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-            className={cx(
-              'rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
-              uploading && 'opacity-60 pointer-events-none',
-              dragActive ? 'border-brand-600 bg-brand-50' : 'border-gray-300 hover:border-brand-600 hover:bg-gray-50',
-            )}
-          >
-            <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} className="hidden" />
-            <Upload className={cx('mx-auto w-7 h-7 text-gray-400', uploading && 'animate-pulse')} aria-hidden="true" />
-            <p className="m-0 mt-2 text-sm font-medium text-gray-700">{uploading ? 'Subiendo documento…' : 'Arrastra el archivo aquí o haz clic para elegirlo'}</p>
-            <p className="m-0 mt-1 text-xs text-gray-500">PDF, JPG o PNG · máximo {MAX_MB} MB</p>
+          <div className="mt-5" aria-busy={uploading}>
+            <DropZone
+              accept=".pdf,.jpg,.jpeg,.png"
+              disabled={uploading}
+              pickRef={pickRef}
+              label={uploading ? 'Subiendo el documento' : `Elige el archivo de ${DOC_TYPES[docType].label} o arrástralo aquí`}
+              hint={`PDF, JPG o PNG, hasta ${MAX_MB} MB. Se sube al elegirlo.`}
+              onFile={handleUpload}
+            />
           </div>
-          {uploadError && (
-            <p role="alert" className="m-0 mt-3 text-sm text-rose-700">
-              {uploadError}
-            </p>
-          )}
-        </Card>
-
-        <Card>
-          <CardHeader title="Qué necesitamos" icon={Info} />
-          <ul className="m-0 p-0 list-none space-y-3 text-sm">
-            {Object.entries(DOC_TYPES)
-              .filter(([k]) => k !== 'otro')
-              .map(([key, val]) => {
-                const uploaded = documents.some((d) => d.docType === key);
-                return (
-                  <li key={key} className="flex items-start gap-2">
-                    {uploaded ? (
-                      <CheckCircle2 className="w-4 h-4 text-brand-700 flex-shrink-0 mt-0.5" aria-label="Subido" />
-                    ) : (
-                      <span className="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0 mt-0.5" aria-label="Pendiente" />
-                    )}
-                    <span>
-                      <span className="font-medium text-gray-900">{val.label}</span>
-                      <span className="block text-xs text-gray-500">{val.description}</span>
-                    </span>
-                  </li>
-                );
-              })}
-          </ul>
-        </Card>
-      </div>
-
-      <Card className="p-0">
-        <div className="px-6 pt-6">
-          <CardHeader title={`Documentos subidos (${documents.length})`} className="mb-2" />
+          {uploadError && <ErrorNote className="mt-4">{uploadError}</ErrorNote>}
         </div>
-        {documents.length === 0 ? (
-          <EmptyState icon={FileText} title="Aún no has subido documentos" text="Empieza por el RUT de la empresa." />
-        ) : (
-          <ul className="m-0 p-0 list-none pb-2">
-            {documents.map((doc) => {
-              const st = STATUS[doc.status] ?? STATUS.pending;
-              const isPdf = doc.file?.mimeType === 'application/pdf';
-              return (
-                <li key={doc.id} className="flex flex-wrap items-center gap-4 px-6 py-3.5 border-t border-gray-100 first:border-t-0">
-                  <span className="w-10 h-10 rounded-lg bg-gray-100 text-gray-500 flex items-center justify-center flex-shrink-0">
-                    {isPdf ? <FileText className="w-5 h-5" aria-hidden="true" /> : <ImageIcon className="w-5 h-5" aria-hidden="true" />}
-                  </span>
-                  <div className="flex-1 min-w-[10rem]">
-                    <p className="m-0 text-sm font-medium text-gray-900 truncate">{doc.file?.fileName}</p>
-                    <p className="m-0 mt-0.5 text-xs text-gray-500">
-                      {DOC_TYPES[doc.docType]?.label || doc.docType} · {fileSize(doc.file?.sizeBytes ?? 0)} · {fmtDate(doc.uploadedAt)}
-                    </p>
-                  </div>
-                  <Badge tone={st.tone}>{st.label}</Badge>
-                  <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => handleDownload(doc)} disabled={busyId === doc.id} className={btn.icon} aria-label={`Descargar ${doc.file?.fileName}`} title="Descargar">
-                      <Download className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                    <button type="button" onClick={() => handleDelete(doc)} disabled={busyId === doc.id} className={btn.icon} aria-label={`Eliminar ${doc.file?.fileName}`} title="Eliminar">
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <img src="/images/empresas/documentos.svg" alt="" width={464} height={400} loading="lazy" className="hidden h-full w-full border-l border-brand-900 object-cover lg:block" />
       </Card>
+
+      <section aria-labelledby="d-list">
+        <h2 id="d-list" className="m-0 mb-4 text-xl font-semibold leading-snug text-gray-900">Tus documentos</h2>
+        <ul className="m-0 list-none divide-y divide-gray-200 border-y border-gray-200 p-0">
+          {Object.entries(DOC_TYPES).filter(([key]) => key !== 'otro' || has(key)).map(([key, val]) => {
+            const files = documents.filter((d) => d.docType === key);
+            return (
+              <li key={key} className="py-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+                  <div className="flex min-w-0 flex-1 basis-60 gap-3">
+                    {files.length > 0 ? (
+                      <FaCheckCircle className="mt-1 h-4 w-4 flex-shrink-0 text-brand-700" role="img" aria-label="Subido" />
+                    ) : (
+                      <span className="mt-1 size-4 flex-shrink-0 rounded-full border-2 border-gray-500" role="img" aria-label="Sin subir" />
+                    )}
+                    <div>
+                      <h3 className="m-0 text-base font-semibold text-gray-900">{val.label}</h3>
+                      <p className="m-0 mt-0.5 text-sm text-gray-600">{val.description}</p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => chooseType(key)} className={cx(btn.secondary, 'ml-7 sm:ml-0')}>
+                    {files.length > 0 ? 'Subir otro' : 'Subir'}<span className="sr-only">: {val.label}</span>
+                  </button>
+                </div>
+                {files.map((doc) => {
+                  const st = STATUS[doc.status] ?? STATUS.pending;
+                  const name = doc.file?.fileName || 'Documento';
+                  return (
+                    <div key={doc.id} className="ml-7 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-white px-4 py-2">
+                      <div className="min-w-0 flex-1 basis-48">
+                        <p className="m-0 text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">{name}</p>
+                        <p className="m-0 mt-0.5 text-sm text-gray-600">{fileSize(doc.file?.sizeBytes ?? 0)}, subido el {fmtDate(doc.uploadedAt)}</p>
+                      </div>
+                      <Badge tone={st.tone}>{st.label}</Badge>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => handleDownload(doc)} disabled={busyId === doc.id} className={btn.icon} aria-label={`Descargar ${name}`} title="Descargar">
+                          <FaDownload className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button type="button" onClick={() => handleDelete(doc)} disabled={busyId === doc.id} className={btn.icon} aria-label={`Eliminar ${name}`} title="Eliminar">
+                          <FaTrashAlt className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       {dialog}
     </div>
   );
