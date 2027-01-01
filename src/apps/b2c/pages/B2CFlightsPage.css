@@ -1,0 +1,108 @@
+/* Mis viajes: el mapa de rutas primero, el historial por mes después. */
+.viajes-title {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--ctv-brand-deep);
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
+
+.viajes-rutas { display: grid; gap: 1.5rem; }
+.viajes-mapa { height: 20rem; border-radius: 0.75rem; }
+@media (min-width: 1024px) {
+  .viajes-rutas { grid-template-columns: minmax(0, 1fr) 19rem; gap: 2.5rem; align-items: start; }
+  .viajes-mapa { height: 27rem; }
+}
+.viajes-leyenda {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ctv-ink-soft);
+}
+.viajes-leyenda span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.viajes-leyenda span::before,
+.viajes-trazo {
+  content: '';
+  flex-shrink: 0;
+  width: 1.5rem;
+  border-top: 3px solid #046302;
+}
+.viajes-leyenda [data-tone='pending']::before,
+.viajes-trazo[data-tone='pending'] { border-top: 3px dashed #9a4a07; }
+
+.viajes-lista-rutas { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.viajes-lista-rutas li { border-bottom: 1px solid var(--ctv-rule); }
+.viajes-lista-rutas li > button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.65rem 0.25rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.viajes-lista-rutas li > button[aria-pressed]:hover { background: rgba(7, 61, 61, 0.05); }
+.viajes-lista-rutas li[data-open] .viajes-trazo { width: 2.25rem; border-top-width: 5px; }
+.viajes-enlace {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ctv-accent-contrast);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.viajes-mes { display: grid; gap: 0.75rem; margin-top: 2rem; }
+.viajes-mes h4 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ctv-ink-soft); }
+@media (min-width: 1024px) {
+  .viajes-mes { grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; margin-top: 2.5rem; }
+  .viajes-mes h4 { padding-top: 1.75rem; }
+}
+
+.viajes-lista { margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: 0.75rem; background: #ffffff; }
+.viajes-viaje {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icono datos huella' '. acciones acciones';
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 1.1rem 1.25rem;
+}
+.viajes-viaje + .viajes-viaje { border-top: 1px solid var(--ctv-rule); }
+.viajes-viaje[data-selected] { background: #eef7ea; }
+.viajes-icono {
+  grid-area: icono;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+.viajes-icono[data-tone='done'] { background: #e4f6e0; color: #046302; cursor: default; }
+.viajes-icono[data-tone='pending'] { background: #fbeedb; }
+.viajes-datos { grid-area: datos; min-width: 0; }
+.viajes-huella { grid-area: huella; text-align: right; }
+.viajes-acciones { grid-area: acciones; display: flex; gap: 0.5rem; }
+.viajes-acciones:empty { display: none; }
+@media (min-width: 768px) {
+  .viajes-viaje { grid-template-columns: auto minmax(0, 1fr) 8rem 11.5rem; grid-template-areas: 'icono datos huella acciones'; padding: 1.35rem 1.5rem; }
+  .viajes-acciones { justify-content: flex-end; }
+  .viajes-acciones:empty { display: flex; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viajes-trazo { transition: width var(--ctv-t-base) var(--ctv-ease-out); }
+  .viajes-viaje { transition: background-color var(--ctv-t-fast); }
+}
