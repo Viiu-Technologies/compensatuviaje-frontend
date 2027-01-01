@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaCertificate, FaDownload } from 'react-icons/fa';
+import { FaDownload } from 'react-icons/fa';
+import { useAuth } from '../../../auth/context/AuthContext';
 import { DemoModeNotice } from '../../../../shared/components/DemoModeBanner';
 import { getMyCertificates, type B2BCertificate } from '../../services/certificatesService';
-import { Badge, btn, Card, cx, EmptyState, ErrorState, fmtCLP, fmtDate, projectTypeLabel, Skeleton, type Tone } from '../../ui';
-import { plural, StickyTable, tab, tco2 } from '../viewKit';
+import { Badge, btn, ErrorState, fmtCLP, fmtDate, projectTypeLabel, Skeleton, type Tone } from '../../ui';
+import { EmptyScene, plural, StickyTable, tab, tco2 } from '../viewKit';
 
 const STATUS: Record<B2BCertificate['status'], { label: string; tone: Tone }> = {
   issued: { label: 'Emitido', tone: 'success' },
@@ -21,6 +22,7 @@ const projectName = (c: B2BCertificate) => {
 const noPdf = (c: B2BCertificate) => (c.status === 'revoked' ? 'Sin PDF' : 'Estamos generando el PDF');
 
 const CertificatesView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
+  const { user } = useAuth();
   const [certificates, setCertificates] = useState<B2BCertificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -52,15 +54,13 @@ const CertificatesView: React.FC<{ onNavigate?: (tab: string) => void }> = () =>
     return (
       <div className="flex flex-col gap-6">
         <DemoModeNotice />
-        <Card>
-          <EmptyState
-            icon={FaCertificate}
-            image="/images/realistic_eco_seedling.webp"
-            title="Todavía no tienes certificados"
-            text="Emitimos uno cuando aprobamos la transferencia de una orden de compensación."
-            action={<Link to={tab('proyectos')} className={btn.primary}>Ver proyectos</Link>}
-          />
-        </Card>
+        <EmptyScene
+          image="certificados"
+          title="Todavía no tienes certificados"
+          text="Emitimos uno cuando aprobamos la transferencia de una orden de compensación."
+        >
+          <Link to={tab('proyectos')} className={btn.primary}>Ver proyectos</Link>
+        </EmptyScene>
       </div>
     );
   }
@@ -72,7 +72,6 @@ const CertificatesView: React.FC<{ onNavigate?: (tab: string) => void }> = () =>
   const tons = valid.reduce((acc, c) => acc + (Number(c.tonsCompensated) || 0), 0);
   const invested = valid.reduce((acc, c) => acc + (Number(c.totalAmountClp) || 0), 0);
   const facts = [
-    ['Número', latest.number],
     ['Emitido', fmtDate(dateOf(latest), 'long')],
     ['Inversión', fmtCLP(latest.totalAmountClp)],
     // Los alcances internos (b2b_transfer) no le dicen nada a la empresa.
@@ -83,37 +82,39 @@ const CertificatesView: React.FC<{ onNavigate?: (tab: string) => void }> = () =>
     <div className="flex flex-col gap-6">
       <DemoModeNotice />
 
-      <section aria-labelledby="b2b-cert" className="grid overflow-hidden rounded-xl border border-gray-200 bg-white lg:grid-cols-[1.2fr_1fr]">
-        <div className="bg-brand-900 p-5 text-white sm:p-8">
-          <h2 id="b2b-cert" className="m-0 text-base font-medium text-white">
-            {latest.status === 'issued' ? 'Tu último certificado' : STATUS[latest.status]?.label ?? 'Certificado'}
-          </h2>
-          <p className="m-0 mt-3 font-display text-4xl font-semibold leading-tight text-white tabular-nums sm:text-5xl">{tco2(latest.tonsCompensated)}</p>
-          <p className="m-0 mt-2 text-base text-white">compensadas{latest.project?.name ? ` con ${projectName(latest)}` : ''}</p>
-          {place(latest) && <p className="m-0 mt-1 text-sm text-white">{place(latest)}</p>}
-          {latest.pdfUrl ? (
-            <a
-              href={latest.pdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cx(btn.primary, 'mt-6 w-full !border-white !bg-white !text-brand-900 hover:!bg-gray-100 focus-visible:!outline-white sm:w-auto')}
-            >
-              <FaDownload aria-hidden="true" />
-              Descargar PDF
-            </a>
-          ) : (
-            <p className="m-0 mt-6 text-sm text-white">{noPdf(latest)}</p>
-          )}
+      <article aria-labelledby="b2b-cert" className="certificado">
+        <div className="certificado-hoja">
+          <header>
+            <h2 id="b2b-cert">Certificado de compensación</h2>
+            <p>{latest.number}</p>
+          </header>
+          <div>
+            {user?.companyName && <p className="text-xl font-semibold text-gray-900">{user.companyName}</p>}
+            <p className="mt-1 text-base text-gray-700">{latest.status === 'revoked' ? 'Este certificado fue revocado. Registraba' : latest.status === 'draft' ? 'Certificado en preparación por' : 'compensó'}</p>
+            <p className="certificado-cifra">{tco2(latest.tonsCompensated)}</p>
+            {latest.project?.name && <p className="text-base text-gray-900">con {projectName(latest)}</p>}
+            {place(latest) && <p className="mt-1 text-base text-gray-700">{place(latest)}</p>}
+          </div>
+          <dl>
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <dl className="m-0 flex flex-col justify-center divide-y divide-gray-200 px-5 py-2 sm:px-8">
-          {facts.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-6 py-3.5 text-sm">
-              <dt className="text-gray-600">{label}</dt>
-              <dd className="m-0 text-right font-medium text-gray-900 tabular-nums [overflow-wrap:anywhere]">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      </article>
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        {latest.pdfUrl ? (
+          <a href={latest.pdfUrl} target="_blank" rel="noopener noreferrer" className={btn.primary}>
+            <FaDownload aria-hidden="true" />
+            Descargar PDF
+          </a>
+        ) : (
+          <p className="m-0 text-base text-gray-700">{noPdf(latest)}</p>
+        )}
+      </div>
 
       {rest.length > 0 && (
         <StickyTable

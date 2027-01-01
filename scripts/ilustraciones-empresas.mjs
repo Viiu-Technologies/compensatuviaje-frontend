@@ -156,6 +156,19 @@ const scenes = {
     compass(304, 274, 52),
   ].join(''),
 
+  // El certificado: la cumbre compensada y su sello.
+  certificados: () => [
+    sheet(SEA), grid(),
+    path('M44 62H420V338H44Z', { fill: PAPER, w: 2.5 }), path('M56 74H408V326H56Z', { w: 1.2 }),
+    relief([[232, 196, 100, 88, 52], [300, 226, 40, 60, 34]], 7, { from: 0.34, paint: (i) => (i >= 3 ? { fill: GREEN, stroke: PAPER, more: ' fill-opacity="0.9"' } : null) }),
+    waypoint(232, 190, { k: 1.2 }),
+    rule(160, 102, 144, true), rule(80, 290, 84), rule(80, 306, 60),
+    compass(370, 290, 40),
+  ].join(''),
+
+  // Fondo del certificado: relieve tenue que no compite con el texto.
+  'certificado-relieve': () => relief([[270, 190, 100, 105, 80], [350, 270, 62, 60, 62], [190, 275, 40, 62, 46]], 10),
+
   // Tres cumbres vistas de frente, cada una con su punto de altura.
   ranking: () => {
     const z = terrain([[232, 176, 118, 62, 70], [102, 190, 80, 54, 60], [366, 196, 62, 54, 60]], 0.62);

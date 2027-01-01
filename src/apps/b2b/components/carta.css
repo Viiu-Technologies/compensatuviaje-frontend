@@ -111,3 +111,29 @@
   .carta-resultado dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Certificado: una hoja con doble marco, para mostrarla tal cual en una reunión. */
+.certificado { width: 100%; max-width: 54rem; margin-inline: auto; padding: 0.625rem; border: 1px solid var(--ctv-brand-deep); background: #fffdf8; }
+.certificado-hoja {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  min-height: 30rem;
+  padding: 1.5rem 1.25rem;
+  border: 1px solid var(--ctv-brand-deep);
+}
+.certificado p { margin: 0; }
+.certificado header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; }
+.certificado h2 { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--ctv-brand-deep); }
+.certificado header p { font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ctv-ink); overflow-wrap: anywhere; }
+.certificado .certificado-cifra { margin-block: 0.25rem 0.5rem; font-family: var(--ctv-font-display); font-size: clamp(2.75rem, 1.5rem + 5vw, 5rem); font-weight: 600; line-height: 1.05; color: #1f6b2b; font-variant-numeric: tabular-nums; }
+.certificado dl { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0; padding-top: 1rem; border-top: 1px solid var(--ctv-brand-deep); }
+.certificado dt { font-size: 0.875rem; color: var(--ctv-ink-soft); }
+.certificado dd { margin: 0.1rem 0 0; font-weight: 600; color: var(--ctv-ink); font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) { .certificado-hoja { padding: 2.5rem; } }
+/* Con menos ancho el relieve quedaría detrás de la cifra. */
+@media (min-width: 768px) {
+  .certificado-hoja {
+    background: url('/images/empresas/certificado-relieve.svg') right 0.5rem top 1.5rem / auto min(78%, 24rem) no-repeat;
+  }
+}
