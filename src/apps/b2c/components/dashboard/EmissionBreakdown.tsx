@@ -18,7 +18,7 @@ export const EmissionBreakdown: React.FC<{ categories: EmissionCategoryItem[] }>
               </span>
             </div>
             <div className="mt-1.5 h-2 rounded-sm bg-gray-100 overflow-hidden" aria-hidden="true">
-              <div className="h-full bg-brand-900" style={{ width: `${Math.max(0, Math.min(100, cat.percentage || 0))}%` }} />
+              <div className="ctv-fill bg-brand-900" style={{ '--ctv-v': Math.max(0, Math.min(100, cat.percentage || 0)) } as React.CSSProperties} />
             </div>
           </li>
         ))}

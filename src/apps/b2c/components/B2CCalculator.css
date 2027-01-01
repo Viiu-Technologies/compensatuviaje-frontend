@@ -217,6 +217,30 @@
   color: #ffffff;
 }
 
+/* El fondo activo se desliza entre las dos opciones; sin :has() queda fijo en el botón. */
+@supports selector(:has(*)) {
+  .b2cc-toggle { position: relative; }
+  .b2cc-toggle::before {
+    content: '';
+    position: absolute;
+    inset: 2px auto 2px 2px;
+    width: calc(50% - 3px);
+    border-radius: 0.375rem;
+    background: var(--ctv-brand-deep);
+  }
+  .b2cc-toggle:has(.b2cc-toggle-btn--active:nth-child(2))::before { transform: translateX(calc(100% + 2px)); }
+  .b2cc-toggle-btn { position: relative; }
+  .b2cc-toggle-btn--active { background: transparent; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .b2cc-toggle::before { transition: transform var(--ctv-t-base) var(--ctv-ease-out); }
+  .b2cc-toggle-btn,
+  .b2cc-chip,
+  .b2cc-submit-btn,
+  .b2cc-btn-secondary { transition: background-color var(--ctv-t-fast), border-color var(--ctv-t-fast), color var(--ctv-t-fast); }
+}
+
 .b2cc-stepper {
   display: flex;
   align-items: center;
@@ -307,7 +331,6 @@
   color: var(--ctv-brand-deep);
   line-height: 1.1;
 }
-.b2cc-result-arrow { color: var(--ctv-ink-mute); }
 .b2cc-result-city { font-size: 0.82rem; color: var(--ctv-ink-soft); }
 .b2cc-result-meta { font-size: 0.875rem; color: var(--ctv-ink-soft); }
 

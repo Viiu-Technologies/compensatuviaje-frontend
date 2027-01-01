@@ -9,6 +9,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import * as b2cApi from '../services/b2cApi';
 import type { B2CCertificate } from '../services/b2cApi';
 import { claimNFTCertificate } from '../../../shared/services/blockchainApi';
@@ -126,7 +127,7 @@ const B2CNFTCertificatesPage: React.FC = () => {
                 action={!q ? <Link to="/b2c/certificates" className={btn.primary}>Ir a Certificados</Link> : undefined}
               />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <Reveal stagger className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filtered.map((cert) => {
                   const custodied = cert.nftCustodyStatus === 'custodied';
                   const claimed = cert.nftCustodyStatus === 'claimed';
@@ -191,7 +192,7 @@ const B2CNFTCertificatesPage: React.FC = () => {
                     </div>
                   );
                 })}
-              </div>
+              </Reveal>
             )}
           </div>
         </Card>

@@ -36,7 +36,7 @@ export const EmissionEvolutionChart: React.FC<{ data: MonthlyEvolutionItem[] }> 
         </p>
       ) : (
         <>
-          <div className="w-full h-52" aria-hidden="true">
+          <div className="ctv-bars w-full h-52" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 208 }}>
               <BarChart data={data} margin={{ top: 4, right: 0, left: -20, bottom: 0 }} barGap={2}>
                 <CartesianGrid vertical={false} stroke="#e0e9e9" />

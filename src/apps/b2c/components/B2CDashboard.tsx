@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import B2CLayout from './B2CLayout';
 import b2cApi, { type DashboardData, type DashboardPeriod } from '../services/b2cApi';
@@ -7,8 +7,10 @@ import EmissionBreakdown from './dashboard/EmissionBreakdown';
 import RecentTripsTable from './dashboard/RecentTripsTable';
 import NextAchievement from './dashboard/NextAchievement';
 import { NewsletterPrompt } from './NewsletterPreference';
+import FlightRoute from './FlightRoute';
+import Reveal from '../../../shared/components/panel/Reveal';
 import { useAuth } from '../context/AuthContext';
-import { BalanceBar, Card, ErrorState, Skeleton, btn, fmtNum, fmtPercent, fmtInt, firstName } from '../ui';
+import { Card, ErrorState, Skeleton, btn, cx, fmtNum, fmtPercent, fmtInt, firstName } from '../ui';
 
 const PERIOD_OPTIONS: { id: DashboardPeriod; label: string }[] = [
   { id: '30d', label: 'Últimos 30 días' },
@@ -30,6 +32,7 @@ export const B2CDashboard: React.FC = () => {
   const [error, setError] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<DashboardPeriod>('30d');
   const [reloadKey, setReloadKey] = useState(0);
+  const summaryRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -54,7 +57,7 @@ export const B2CDashboard: React.FC = () => {
       <B2CLayout>
         <div className="space-y-4" aria-busy="true">
           <p className="sr-only" role="status">Cargando tu resumen</p>
-          <Skeleton className="h-56" />
+          <Skeleton className="h-[26rem]" />
           <Skeleton className="h-64" />
         </div>
       </B2CLayout>
@@ -96,7 +99,19 @@ export const B2CDashboard: React.FC = () => {
   );
 
   return (
-    <B2CLayout title={displayName ? `Hola, ${displayName}` : 'Hola'} headerRightExtra={periodSelect}>
+    <B2CLayout
+      title={displayName ? `Hola, ${displayName}` : 'Hola'}
+      headerRightExtra={periodSelect}
+      condensed={
+        hasPending
+          ? {
+              summary: `${fmtNum(stats.totalPendingTons)} tCO₂e sin compensar`,
+              action: <Link to="/b2c/projects" className={cx(btn.primary, btn.sm)}>Compensar</Link>,
+              anchorRef: summaryRef,
+            }
+          : undefined
+      }
+    >
       <div className="space-y-8" aria-busy={loading}>
         {error && (
           <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">
@@ -107,8 +122,9 @@ export const B2CDashboard: React.FC = () => {
           </p>
         )}
 
+        <Reveal>
         <Card className="p-5 sm:p-8">
-          <h2 className="m-0 text-2xl sm:text-3xl font-semibold leading-tight text-gray-900 tabular-nums">
+          <h2 ref={summaryRef} className="m-0 text-2xl sm:text-3xl font-semibold leading-tight text-gray-900 tabular-nums">
             {hasPending
               ? `Te quedan ${fmtNum(stats.totalPendingTons)} tCO₂e sin compensar`
               : hasTrips
@@ -121,15 +137,23 @@ export const B2CDashboard: React.FC = () => {
               : 'Calcula tu próximo vuelo para saber cuánto emite.'}
           </p>
 
-          {hasTrips && (
-            <>
-              <BalanceBar className="mt-5" percent={stats.compensationRate} label="Parte de tu huella compensada" />
-              <p className="m-0 mt-2 text-sm text-gray-600 tabular-nums">
-                <span className="font-semibold text-brand-700">{fmtNum(stats.totalCompensatedTons)} tCO₂e compensadas</span>
-                {` (${fmtPercent(stats.compensationRate)})`}
-                {stats.totalCompensatedTons > 0 && `, lo que capturan cerca de ${fmtInt(planetEquivalent.treesCount)} árboles en un año`}
-              </p>
-            </>
+          {hasTrips ? (
+            <FlightRoute
+              className="mt-5"
+              tone="balance"
+              percent={stats.compensationRate}
+              label="Parte de tu huella compensada"
+              start={
+                <>
+                  <span className="font-semibold text-brand-700">{fmtNum(stats.totalCompensatedTons)} tCO₂e compensadas</span>
+                  {` (${fmtPercent(stats.compensationRate)})`}
+                  {stats.totalCompensatedTons > 0 && `, lo que capturan cerca de ${fmtInt(planetEquivalent.treesCount)} árboles en un año`}
+                </>
+              }
+              end="100 %"
+            />
+          ) : (
+            <FlightRoute className="mt-5" tone="balance" percent={0} />
           )}
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
@@ -148,22 +172,23 @@ export const B2CDashboard: React.FC = () => {
             )}
           </div>
         </Card>
+        </Reveal>
 
         {/* Pregunta única por el boletín: desaparece cuando responde. */}
         <NewsletterPrompt />
 
-        <RecentTripsTable trips={recentTrips} />
+        <Reveal><RecentTripsTable trips={recentTrips} /></Reveal>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <Reveal stagger className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <div className="lg:col-span-7 min-w-0">
             <EmissionEvolutionChart data={monthlyEvolution} />
           </div>
           <div className="lg:col-span-5 min-w-0">
             <EmissionBreakdown categories={emissionsByCategory} />
           </div>
-        </div>
+        </Reveal>
 
-        {nextAchievement && <NextAchievement achievement={nextAchievement} />}
+        {nextAchievement && <Reveal><NextAchievement achievement={nextAchievement} /></Reveal>}
       </div>
     </B2CLayout>
   );

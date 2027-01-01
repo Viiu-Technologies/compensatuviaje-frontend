@@ -118,7 +118,7 @@ const GroundTripCalculator: React.FC = () => {
     const belowMinimum = price < WEBPAY_MIN_CLP;
     const Icon = tripModeIcon(saved.mode);
     return layout(
-      <div className="b2cc-result">
+      <div className="b2cc-result ctv-step-next">
         <div className="b2cc-card">
           <div className="b2cc-result-route">
             <div className="b2cc-result-airports">

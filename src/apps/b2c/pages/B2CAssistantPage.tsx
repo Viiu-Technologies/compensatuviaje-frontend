@@ -181,14 +181,14 @@ const B2CAssistantPage: React.FC = () => {
 
           {conversation.map((turn, i) =>
             turn.role === 'user' ? (
-              <div key={i} className="flex justify-end">
+              <div key={i} className="ctv-pop flex justify-end">
                 <div className="max-w-[85%] rounded-xl bg-brand-900 text-white px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap">
                   <span className="sr-only">Tú: </span>
                   {turn.content}
                 </div>
               </div>
             ) : (
-              <div key={i} className="flex gap-3 items-start">
+              <div key={i} className="ctv-pop flex gap-3 items-start">
                 <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-gray-800">
                   <span className="sr-only">Asistente: </span>
                   <Formatted text={turn.content} />
@@ -198,7 +198,7 @@ const B2CAssistantPage: React.FC = () => {
           )}
 
           {waiting && (
-            <div className="flex items-center gap-3 text-sm text-gray-500">
+            <div className="ctv-pop flex items-center gap-3 text-sm text-gray-500">
               <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
               Consultando tus datos…
             </div>

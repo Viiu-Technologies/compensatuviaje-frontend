@@ -1,5 +1,6 @@
 import { FaCheckCircle } from 'react-icons/fa';
 import { Badge } from './Badge';
+import Reveal from '../../../../shared/components/panel/Reveal';
 import { SproutSvg, GlobeSvg, TreeSvg } from './BadgeSvgs';
 import { Card, CardHeader, Progress, fmtKgAuto } from '../../ui';
 import type { B2CBadgeItem } from '../../services/b2cApi';
@@ -21,7 +22,7 @@ export function TrophyRoomPanel({ totalCompensatedKg, badges }: TrophyRoomPanelP
   return (
     <Card>
       <CardHeader title="Insignias" subtitle="Se desbloquean según el CO₂e que compensas en total" />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <Reveal stagger className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         {BADGES.map((badge) => {
           const remote = byCode.get(badge.code);
           const isUnlocked = remote ? remote.unlocked : totalCompensatedKg >= badge.threshold;
@@ -49,7 +50,7 @@ export function TrophyRoomPanel({ totalCompensatedKg, badges }: TrophyRoomPanelP
             </div>
           );
         })}
-      </div>
+      </Reveal>
     </Card>
   );
 }

@@ -8,6 +8,8 @@ import {
 import B2CLayout from '../components/B2CLayout';
 import { SandboxHelp, useIsSandbox } from '../components/SandboxHelp';
 import ForestPassage from '../components/ForestPassage';
+import Reveal from '../../../shared/components/panel/Reveal';
+import { withPanelTransition } from '../../../shared/components/panel/viewTransition';
 import b2cApi, { createPaymentTransaction, type B2CProject } from '../services/b2cApi';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import {
@@ -24,10 +26,6 @@ const monthlySoldPct = (p: B2CProject) => {
 };
 
 const unitName = (p: B2CProject) => p.impact_unit || 'unidades';
-
-/** Sin sibling-index() en CSS, cada tarjeta recibe su posición en --sibling-index (ForestPassage.css). */
-const SUPPORTS_SIBLING_INDEX =
-  typeof CSS !== 'undefined' && CSS.supports('animation-delay: calc(sibling-index() * 0.1s)');
 
 /** Pago mínimo que acepta Webpay; el backend valida lo mismo (create-transaction). */
 const WEBPAY_MIN_CLP = 50;
@@ -60,6 +58,7 @@ const B2CProjectsPage: React.FC = () => {
   const emissionsKg = kgParam ? parseFloat(kgParam) : tonsParam ? parseFloat(tonsParam) * 1000 : null;
   const hasCalculation = Boolean(calculationIds.length > 0 && emissionsKg && emissionsKg > 0);
   const tripCount = calculationIds.length;
+  const footprint = emissionsKg ? (emissionsKg < 10 ? fmtNum(emissionsKg, 2) : fmtInt(emissionsKg)) : '';
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -151,6 +150,7 @@ const B2CProjectsPage: React.FC = () => {
   const layout = (content: React.ReactNode) => (
     <B2CLayout
       title="Proyectos"
+      condensed={hasCalculation && !loading && !loadError ? { summary: `${footprint} kg CO₂e por compensar` } : undefined}
     >
       {/* Mismo lugar en todos los estados: no se reinicia al terminar la carga. */}
       <ForestPassage ready={!loading} />
@@ -184,7 +184,7 @@ const B2CProjectsPage: React.FC = () => {
         <div>
           <h2 className="m-0 text-2xl font-semibold leading-tight text-gray-900 tabular-nums">
             {tripCount > 1 ? `Tus ${tripCount} viajes suman` : 'Tu huella es de'}{' '}
-            {emissionsKg! < 10 ? fmtNum(emissionsKg, 2) : fmtInt(emissionsKg)} kg CO₂e
+            {footprint} kg CO₂e
           </h2>
           <p className="m-0 mt-1.5 text-base text-gray-600">Elige un proyecto: el precio se calcula según tu huella.</p>
         </div>
@@ -209,7 +209,7 @@ const B2CProjectsPage: React.FC = () => {
               <button
                 key={f.id}
                 type="button"
-                onClick={() => setFilter(f.id)}
+                onClick={() => withPanelTransition(() => setFilter(f.id))}
                 aria-pressed={filter === f.id}
                 className={cx(
                   'min-h-11 sm:min-h-9 rounded-lg border px-3.5 text-sm font-medium cursor-pointer',
@@ -232,8 +232,8 @@ const B2CProjectsPage: React.FC = () => {
           />
         </Card>
       ) : (
-        <ul className="ctv-projects-grid list-none m-0 p-0 grid grid-cols-1 gap-3">
-          {filteredProjects.map((project, index) => {
+        <Reveal as="ul" stagger className="list-none m-0 p-0 grid grid-cols-1 gap-3">
+          {filteredProjects.map((project) => {
             const soldOut = project.isSoldOut;
             const photo = project.photos?.[0]?.thumbnailUrl || project.photos?.[0]?.url || null;
             const approved = project.monthlyStockApproved || 0;
@@ -241,11 +241,20 @@ const B2CProjectsPage: React.FC = () => {
             const total = hasCalculation ? getProjectTotalCLP(project) : null;
             return (
               <li
-                key={`${filter}-${project.id}`}
-                className="relative flex flex-col md:flex-row overflow-hidden rounded-xl border border-gray-200 bg-white hover:border-brand-900"
-                style={SUPPORTS_SIBLING_INDEX ? undefined : ({ '--sibling-index': index + 1 } as React.CSSProperties)}
+                key={project.id}
+                className="ctv-move group relative flex flex-col md:flex-row overflow-hidden rounded-xl border border-gray-200 bg-white transition-colors hover:border-brand-900"
+                style={{ '--ctv-name': `proyecto-${project.id}` } as React.CSSProperties}
               >
-                {photo && <img src={photo} alt="" className="h-36 w-full object-cover md:h-auto md:w-44" loading="lazy" />}
+                {photo && (
+                  <div className="relative h-36 flex-shrink-0 overflow-hidden md:h-auto md:w-52">
+                    <img
+                      src={photo}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-[450ms] motion-safe:ease-out motion-safe:group-hover:scale-105"
+                    />
+                  </div>
+                )}
 
                 <div className="flex-1 min-w-0 p-5">
                   <h3 className="m-0 text-base font-semibold leading-snug text-gray-900">{project.name}</h3>
@@ -296,7 +305,7 @@ const B2CProjectsPage: React.FC = () => {
               </li>
             );
           })}
-        </ul>
+        </Reveal>
       )}
 
       <Dialog

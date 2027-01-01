@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  FaCheckCircle, FaSpinner, FaInfoCircle, FaMinus, FaPlus, FaArrowRight,
+  FaCheckCircle, FaSpinner, FaInfoCircle, FaMinus, FaPlus,
 } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
 import B2CLayout from './B2CLayout';
+import FlightRoute from './FlightRoute';
 import CalculatorModeSwitch from './CalculatorModeSwitch';
 import { cx, fmtInt, fmtNum } from '../ui';
 import './B2CCalculator.css';
@@ -211,6 +212,8 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [currentStep, setCurrentStep] = useState<Step>('form');
+  /** Vacío en la primera visita: el formulario solo se desliza al volver del resultado. */
+  const [stepDirection, setStepDirection] = useState('');
   const [isCalculating, setIsCalculating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Si se llega con un vuelo en la URL (desde el landing o "Mis viajes") se
@@ -416,7 +419,7 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
       {!autoCalculating && currentStep === 'form' && <CalculatorModeSwitch active="flight" />}
 
       {!autoCalculating && currentStep === 'form' && (
-        <div className="b2cc-grid" key={formKey}>
+        <div className={cx('b2cc-grid', stepDirection)} key={formKey}>
           <div className="b2cc-card">
             <div className="b2cc-card-header">
               <h2 className="b2cc-card-title">Datos del vuelo</h2>
@@ -444,14 +447,19 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
                 />
               </div>
 
-              {distance > 0 && (
-                <div className="b2cc-distance">
-                  <span>Distancia aproximada</span>
-                  <strong>
+              {/* La ruta ocupa su lugar desde el inicio: al elegir aeropuertos nada se corre. */}
+              <FlightRoute
+                low
+                replayKey={distance > 0 ? `${formData.origin?.code}-${formData.destination?.code}` : undefined}
+                tone="route"
+                percent={distance > 0 ? 100 : 0}
+                start={distance > 0 ? 'Distancia aproximada' : 'Elige origen y destino para ver la distancia.'}
+                end={distance > 0 && (
+                  <strong className="font-semibold text-gray-900">
                     {fmtInt(distance)} km{formData.roundTrip && ` · ${fmtInt(distance * 2)} km ida y vuelta`}
                   </strong>
-                </div>
-              )}
+                )}
+              />
 
               <fieldset className="b2cc-fieldset">
                 <legend className="b2cc-field-label">Clase de cabina</legend>
@@ -546,6 +554,15 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
           </div>
 
           <div className="b2cc-card b2cc-card--side text-sm text-gray-600 leading-relaxed">
+            <img
+              src="/clips/calculadora.webp"
+              alt=""
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              className="mb-5 block aspect-[16/9] h-auto w-full rounded-lg object-cover"
+            />
             <h2 className="b2cc-card-title mb-2">Después de calcular</h2>
             <p className="m-0">
               Eliges un proyecto, pagas con Webpay y recibes un certificado con lo que tu compensación financió.
@@ -562,28 +579,29 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
       )}
 
       {!autoCalculating && currentStep === 'result' && result && (
-        <div className="b2cc-result">
+        <div className="b2cc-result ctv-step-next">
           <div className="b2cc-card">
-            <div className="b2cc-result-route">
-              <div className="b2cc-result-airports">
-                <div>
+            <FlightRoute
+              tone="route"
+              percent={100}
+              label={`Ruta de ${result.meta.route.origin.code} a ${result.meta.route.destination.code}`}
+              start={
+                <>
                   <div className="b2cc-result-code">{result.meta.route.origin.code}</div>
                   <div className="b2cc-result-city">{result.meta.route.origin.city}</div>
-                </div>
-                <FaArrowRight className="b2cc-result-arrow" aria-hidden="true" />
-                <div>
+                </>
+              }
+              end={
+                <>
                   <div className="b2cc-result-code">{result.meta.route.destination.code}</div>
                   <div className="b2cc-result-city">{result.meta.route.destination.city}</div>
-                </div>
-              </div>
-              <div className="b2cc-result-meta">
-                <div>{result.meta.tripType === 'round_trip' ? 'Ida y vuelta' : 'Solo ida'}</div>
-                <div>
-                  {fmtInt(result.meta.distanceKmTotal)} km · {fmtInt(result.emissions.passengers)}{' '}
-                  {result.emissions.passengers === 1 ? 'pasajero' : 'pasajeros'}
-                </div>
-              </div>
-            </div>
+                </>
+              }
+            />
+            <p className="b2cc-result-meta m-0 mt-3">
+              {result.meta.tripType === 'round_trip' ? 'Ida y vuelta' : 'Solo ida'} · {fmtInt(result.meta.distanceKmTotal)} km ·{' '}
+              {fmtInt(result.emissions.passengers)} {result.emissions.passengers === 1 ? 'pasajero' : 'pasajeros'}
+            </p>
 
             <div className="b2cc-impact-panel">
               <div className="b2cc-impact-caption">Huella de este vuelo</div>
@@ -598,7 +616,11 @@ const B2CCalculator: React.FC<B2CCalculatorProps> = () => {
             </p>
 
             <div className="b2cc-result-actions">
-              <button type="button" onClick={() => setCurrentStep('form')} className="b2cc-btn-secondary">
+              <button
+                type="button"
+                onClick={() => { setStepDirection('ctv-step-back'); setCurrentStep('form'); }}
+                className="b2cc-btn-secondary"
+              >
                 Modificar vuelo
               </button>
               <button type="button" onClick={handleViewProjects} disabled={!calculationId} className="b2cc-submit-btn">

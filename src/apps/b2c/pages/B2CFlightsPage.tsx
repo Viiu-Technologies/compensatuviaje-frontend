@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FaPlane, FaCheckCircle, FaClock, FaPlus, FaTrashAlt, FaCertificate, FaCar } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
+import { withPanelTransition } from '../../../shared/components/panel/viewTransition';
 import b2cApi, { type B2CCalculation } from '../services/b2cApi';
 import { getErrorMessage } from '../../../shared/utils/errorHandler';
 import {
@@ -40,8 +42,12 @@ const B2CFlightsPage: React.FC = () => {
   // CTV-61: el filtro va en la URL para poder volver a "Terrestres" desde el resultado del pago.
   const [searchParams, setSearchParams] = useSearchParams();
   const rawFilter = searchParams.get('type');
-  const filter: TripFilter = rawFilter === 'flight' || rawFilter === 'ground' ? rawFilter : 'all';
+  const urlFilter: TripFilter = rawFilter === 'flight' || rawFilter === 'ground' ? rawFilter : 'all';
+  // El router aplica la URL en diferido; el estado local cambia dentro de la transición.
+  const [filter, setFilterState] = useState<TripFilter>(urlFilter);
+  useEffect(() => setFilterState(urlFilter), [urlFilter]);
   const setFilter = (next: TripFilter) => {
+    setFilterState(next);
     const params = new URLSearchParams(searchParams);
     if (next === 'all') params.delete('type');
     else params.set('type', next);
@@ -181,27 +187,30 @@ const B2CFlightsPage: React.FC = () => {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Link to="/b2c/calculator" className={btn.primary}>
-          <FaPlus aria-hidden="true" /> Calcular un vuelo
-        </Link>
-        <Link to="/b2c/calculator?mode=ground" className={btn.secondary}>
-          <FaCar aria-hidden="true" /> Registrar trayecto
-        </Link>
-      </div>
+      {flights.length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link to="/b2c/calculator" className={btn.primary}>
+            <FaPlus aria-hidden="true" /> Calcular un vuelo
+          </Link>
+          <Link to="/b2c/calculator?mode=ground" className={btn.secondary}>
+            <FaCar aria-hidden="true" /> Registrar trayecto
+          </Link>
+        </div>
+      )}
 
+      <Reveal>
       <Card>
         <CardHeader
           title="Historial de viajes"
           subtitle={pendingCount > 1 ? 'Marca varios pendientes para compensarlos en un solo pago' : undefined}
-          action={
+          action={flights.length > 0 && (
             <div className="inline-flex rounded-lg border border-gray-300 p-0.5" role="group" aria-label="Filtrar por tipo de viaje">
               {FILTERS.map((f) => (
                 <button
                   key={f.value}
                   type="button"
                   aria-pressed={filter === f.value}
-                  onClick={() => setFilter(f.value)}
+                  onClick={() => withPanelTransition(() => setFilter(f.value))}
                   className={cx(
                     'min-h-11 sm:min-h-9 rounded-md border-0 px-3 text-sm font-medium cursor-pointer',
                     filter === f.value ? 'bg-brand-900 text-white' : 'bg-transparent text-gray-700 hover:bg-gray-100',
@@ -211,7 +220,7 @@ const B2CFlightsPage: React.FC = () => {
                 </button>
               ))}
             </div>
-          }
+          )}
         />
 
         {flights.length > 0 && visible.length === 0 ? (
@@ -228,9 +237,15 @@ const B2CFlightsPage: React.FC = () => {
         ) : flights.length === 0 ? (
           <EmptyState
             icon={FaPlane}
-            title="Aún no tienes vuelos registrados"
+            image="/clips/bienvenida.webp"
+            title="Aún no tienes viajes registrados"
             text="Calcula la huella de tu próximo viaje y compénsala con un proyecto verificado."
-            action={<Link to="/b2c/calculator" className={btn.primary}>Calcular mi primer vuelo</Link>}
+            action={
+              <div className="flex flex-wrap gap-3">
+                <Link to="/b2c/calculator" className={btn.primary}>Calcular mi primer vuelo</Link>
+                <Link to="/b2c/calculator?mode=ground" className={btn.secondary}>Registrar trayecto</Link>
+              </div>
+            }
           />
         ) : (
           <table className="ctv-table">
@@ -244,7 +259,7 @@ const B2CFlightsPage: React.FC = () => {
                 <th scope="col"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="ctv-rows">
               {visible.map((flight) => {
                 const ground = isGroundTrip(flight);
                 const Icon = tripModeIcon(flight.transportMode, ground);
@@ -256,7 +271,11 @@ const B2CFlightsPage: React.FC = () => {
                   ground ? 'terrestre' : null,
                 ].filter(Boolean).join(' · ');
                 return (
-                  <tr key={flight.id} className={selected.has(flight.id) ? 'bg-brand-50' : undefined}>
+                  <tr
+                    key={flight.id}
+                    className={cx('ctv-move transition-colors', selected.has(flight.id) && 'bg-brand-50')}
+                    style={{ '--ctv-name': `viaje-${flight.id}` } as React.CSSProperties}
+                  >
                     <td className="ctv-check">
                       {!flight.isCompensated && (
                         // Área táctil de 44 px alrededor de la casilla nativa.
@@ -274,7 +293,7 @@ const B2CFlightsPage: React.FC = () => {
                     </td>
                     <td data-label="Viaje" className="ctv-title">
                       <span>
-                        <span className="flex items-center justify-end sm:justify-start gap-2 font-semibold text-gray-900">
+                        <span className="flex items-center gap-2 font-semibold text-gray-900">
                           <Icon className="text-gray-400" aria-hidden="true" />
                           {tripTitle(flight)}
                         </span>
@@ -324,10 +343,11 @@ const B2CFlightsPage: React.FC = () => {
           </table>
         )}
       </Card>
+      </Reveal>
 
       {selectedTrips.length > 0 && (
         <div
-          className="sticky bottom-20 lg:bottom-4 z-10 rounded-xl border border-brand-900 bg-white px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3"
+          className="ctv-pop sticky bottom-20 lg:bottom-4 z-10 rounded-xl border border-brand-900 bg-white px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3"
           role="region"
           aria-label="Viajes seleccionados"
         >

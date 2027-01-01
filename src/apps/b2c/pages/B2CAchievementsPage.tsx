@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaShareAlt, FaLinkedin, FaCheck, FaWhatsapp } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import { TrophyRoomPanel, BADGES } from '../components/badges/TrophyRoomPanel';
 import b2cApi, { type B2CBadgeItem, type ShareCardData } from '../services/b2cApi';
 import { useAuth } from '../context/AuthContext';
@@ -148,7 +149,7 @@ const B2CAchievementsPage: React.FC = () => {
           <>
             <TrophyRoomPanel totalCompensatedKg={totalKg} badges={badges} />
             {user && totalKg > 0 ? (
-              <ShareCard userId={user.id} totalKg={totalKg} />
+              <Reveal><ShareCard userId={user.id} totalKg={totalKg} /></Reveal>
             ) : (
               <Card className="p-5 sm:p-6 flex items-center justify-between gap-4 flex-wrap">
                 <p className="text-sm text-gray-600 m-0">Compensa tu primer viaje para desbloquear la insignia Semilla Climática.</p>

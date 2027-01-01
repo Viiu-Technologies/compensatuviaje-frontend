@@ -25,17 +25,16 @@ export const RecentTripsTable: React.FC<{ trips: RecentTripItem[] }> = ({ trips 
       <table className="ctv-table">
         <thead>
           <tr>
-            <th scope="col">Fecha</th>
             <th scope="col">Ruta</th>
+            <th scope="col">Fecha</th>
             <th scope="col">Estado</th>
             <th scope="col" className="ctv-num">Huella</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="ctv-rows">
           {trips.slice(0, 4).map((trip) => (
             <tr key={trip.id}>
-              <td data-label="Fecha" className="text-gray-600 whitespace-nowrap">{fmtDate(trip.date)}</td>
-              <td data-label="Ruta">
+              <td data-label="Ruta" className="ctv-title">
                 <span>
                   <Link to="/b2c/flights" className="inline-flex min-h-11 items-center sm:min-h-0 font-semibold text-gray-900 underline decoration-gray-300 underline-offset-4 hover:decoration-brand-900">
                     {trip.type === 'ground' ? (
@@ -50,6 +49,7 @@ export const RecentTripsTable: React.FC<{ trips: RecentTripItem[] }> = ({ trips 
                   </span>
                 </span>
               </td>
+              <td data-label="Fecha" className="text-gray-600 whitespace-nowrap">{fmtDate(trip.date)}</td>
               <td data-label="Estado">
                 {trip.isCompensated ? (
                   <Badge tone="success" icon={FaCheckCircle}>Compensado</Badge>
