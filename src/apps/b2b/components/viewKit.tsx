@@ -29,13 +29,13 @@ export const EmptyScene: React.FC<{
   text: React.ReactNode;
   children?: React.ReactNode;
 }> = ({ image, title, text, children }) => (
-  <Card className="grid items-center gap-2 p-5 sm:grid-cols-[1fr_minmax(0,22rem)] sm:gap-8 sm:p-8">
-    <div className="min-w-0">
+  <Card className="grid overflow-hidden sm:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+    <div className="min-w-0 self-center p-5 sm:p-8">
       <h2 className="m-0 max-w-[20ch] text-2xl font-semibold leading-tight text-gray-900 sm:text-3xl">{title}</h2>
       <p className="m-0 mt-3 max-w-[46ch] text-base text-gray-600">{text}</p>
       {children && <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{children}</div>}
     </div>
-    <img src={`/images/empresas/${image}.svg`} alt="" width={464} height={400} className="order-first mx-auto h-auto w-56 sm:order-none sm:w-full" />
+    <img src={`/images/empresas/${image}.svg`} alt="" width={464} height={400} className="order-first h-52 w-full border-b border-brand-900 object-cover sm:order-none sm:h-full sm:border-b-0 sm:border-l" />
   </Card>
 );
 

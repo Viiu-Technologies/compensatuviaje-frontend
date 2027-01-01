@@ -173,8 +173,8 @@ const DocumentsView: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-8">
-      <Card className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-10">
-        <div className="min-w-0">
+      <Card className="grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 p-5 sm:p-8">
           <h2 className="m-0 max-w-[24ch] text-2xl font-semibold leading-tight text-gray-900 sm:text-3xl">{title}</h2>
           <p className="m-0 mt-3 max-w-[56ch] text-base text-gray-600">
             {missingRut ? 'Lo usamos para validar los datos de tu empresa. El resto es opcional.' : 'Puedes agregar otros respaldos cuando quieras.'}
@@ -220,7 +220,7 @@ const DocumentsView: React.FC = () => {
           </div>
           {uploadError && <ErrorNote className="mt-4">{uploadError}</ErrorNote>}
         </div>
-        <img src="/images/empresas/documentos.svg" alt="" width={464} height={400} loading="lazy" className="hidden h-auto w-full self-center lg:block" />
+        <img src="/images/empresas/documentos.svg" alt="" width={464} height={400} loading="lazy" className="hidden h-full w-full border-l border-brand-900 object-cover lg:block" />
       </Card>
 
       <section aria-labelledby="d-list">
