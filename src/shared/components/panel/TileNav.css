@@ -24,7 +24,6 @@ a.ctv-tile:hover { background: #f3ebd9; }
 a.ctv-tile:hover > svg { transform: translateY(-2px); }
 a.ctv-tile:active > svg { transform: scale(0.94); }
 a.ctv-tile[aria-current] { border-color: var(--ctv-brand-deep); background: var(--ficha, #f3ebd9); font-weight: 600; color: var(--ctv-brand-deep); }
-.ctv-tile:focus-visible, .ctv-tile-exit:focus-visible { outline: 2px solid var(--ctv-brand-deep); outline-offset: 2px; }
 .ctv-tile[data-locked] { color: var(--ctv-ink-soft); }
 .ctv-tile[data-locked] > svg { filter: grayscale(1); opacity: 0.45; }
 .ctv-tile-exit { display: flex; align-items: center; justify-content: center; min-height: 3rem; border: 0; border-top: 1px solid var(--ctv-rule); background: none; font-size: 0.875rem; color: var(--ctv-ink-soft); cursor: pointer; }
@@ -36,3 +35,5 @@ a.ctv-tile[aria-current] { border-color: var(--ctv-brand-deep); background: var(
 .ctv-panel-drawer .ctv-tile small { display: block; font-size: 0.875rem; }
 
 @media (prefers-reduced-motion: reduce) { .ctv-tile > svg { transition: none; transform: none !important; } }
+
+.ctv-panel .ctv-tiles :is(a, button):focus-visible { outline: 3px solid var(--ctv-brand-deep); outline-offset: -3px; }
