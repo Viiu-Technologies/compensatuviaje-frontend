@@ -171,23 +171,6 @@ export const Progress: React.FC<{ value: number; label?: string; className?: str
   );
 };
 
-/** Barra de balance: el total es lo emitido y el relleno verde, lo compensado. */
-export const BalanceBar: React.FC<{ percent: number; label: string; className?: string }> = ({ percent, label, className }) => {
-  const v = Math.max(0, Math.min(100, percent || 0));
-  return (
-    <div
-      className={cx('h-3 rounded-sm bg-gray-200 overflow-hidden', className)}
-      role="progressbar"
-      aria-valuenow={Math.round(v)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-label={label}
-    >
-      <div className="ctv-fill bg-brand-600" style={{ '--ctv-v': v } as React.CSSProperties} />
-    </div>
-  );
-};
-
 /**
  * Diálogo modal simple sobre <dialog> nativo: Escape y clic fuera cierran
  * (salvo con busy); el navegador atrapa el foco y lo devuelve al elemento que

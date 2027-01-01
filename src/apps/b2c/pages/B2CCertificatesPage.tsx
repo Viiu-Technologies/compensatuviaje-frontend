@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaCertificate, FaDownload, FaShare, FaCheckCircle, FaCubes, FaClock, FaPlane } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import b2cApi, { type B2CCertificate } from '../services/b2cApi';
 import { MintNFTModal } from '../../../shared/components/blockchain';
 import { downloadCertificatePDF } from '../utils/CertificatePDF';
@@ -116,6 +117,7 @@ const B2CCertificatesPage: React.FC = () => {
         <Card>
           <EmptyState
             icon={FaCertificate}
+            image="/clips/aliados.webp"
             title="Aún no tienes certificados"
             text="Cuando compenses un viaje, aquí aparecerá su certificado para descargar o compartir."
             action={<Link to="/b2c/calculator" className={btn.primary}>Compensar un viaje</Link>}
@@ -134,6 +136,7 @@ const B2CCertificatesPage: React.FC = () => {
             </p>
           </div>
 
+          <Reveal>
           <Card>
             <table className="ctv-table">
               <thead>
@@ -145,7 +148,7 @@ const B2CCertificatesPage: React.FC = () => {
                   <th scope="col"><span className="sr-only">Acciones</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="ctv-rows">
                 {certificates.map((cert) => {
                   const about = [cert.project, cert.flightRoute, unitsText(cert)].filter(Boolean).join(' · ');
                   return (
@@ -197,6 +200,7 @@ const B2CCertificatesPage: React.FC = () => {
               </tbody>
             </table>
           </Card>
+          </Reveal>
         </>
       )}
 

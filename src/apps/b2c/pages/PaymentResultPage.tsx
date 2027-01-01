@@ -6,6 +6,7 @@ import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
 import { btn, cx, fmtCLP, fmtKgAuto } from '../ui';
 import '../../../shared/components/panel/panel.css';
+import FlightRoute from '../components/FlightRoute';
 import { SandboxHelp, useIsSandbox } from '../components/SandboxHelp';
 
 /**
@@ -29,19 +30,21 @@ const TONE: Record<Tone, string> = {
   neutral: 'text-gray-600',
 };
 
-const ResultCard: React.FC<{ icon: IconType; tone: Tone; title: string; text: string; children?: React.ReactNode }> = ({
-  icon: Icon,
-  tone,
-  title,
-  text,
-  children,
-}) => (
+const ResultCard: React.FC<{
+  icon: IconType;
+  tone: Tone;
+  title: string;
+  text: string;
+  /** Escena sobre el título; con ella no se repite el ícono. */
+  scene?: React.ReactNode;
+  children?: React.ReactNode;
+}> = ({ icon: Icon, tone, title, text, scene, children }) => (
   <div className="ctv-panel font-sans min-h-screen flex items-center justify-center p-4">
-    <div className="w-full max-w-md bg-white rounded-xl border border-gray-200 p-6 sm:p-8">
+    <div className="ctv-pop w-full max-w-md bg-white rounded-xl border border-gray-200 p-6 sm:p-8">
       <Link to="/b2c/dashboard" className="block mb-6 w-fit">
         <img src="/images/brand/logo-horizontal-clean.svg" alt="CompensaTuViaje" className="h-7 w-auto" />
       </Link>
-      <Icon className={cx('text-3xl', TONE[tone])} aria-hidden="true" />
+      {scene ?? <Icon className={cx('text-3xl', TONE[tone])} aria-hidden="true" />}
       <h1 className="mt-4 text-2xl font-semibold text-gray-900 m-0">{title}</h1>
       <p className="mt-2 text-gray-600 m-0">{text}</p>
       {children}
@@ -90,7 +93,7 @@ const PaymentResultPage: React.FC = () => {
 
   if (status === 'success') {
     return (
-      <ResultCard icon={FaCheckCircle} tone="success" title="Pago confirmado" text="Tu compensación quedó registrada y tu certificado ya está disponible.">
+      <ResultCard icon={FaCheckCircle} tone="success" title="Pago confirmado" text="Tu compensación quedó registrada y tu certificado ya está disponible." scene={<FlightRoute tone="balance" percent={100} />}>
         <dl className="mt-6 rounded-xl border border-gray-200 divide-y divide-gray-100 m-0">
           {tons && (
             <div className="flex justify-between gap-4 px-4 py-3">

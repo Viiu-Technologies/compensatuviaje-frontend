@@ -170,26 +170,7 @@
   to { opacity: 0; }
 }
 
-/* ── Lista de proyectos: aparecen en orden al salir del claro ─────────── */
-.ctv-projects-grid > * {
-  --stagger-time: 70ms;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ctv-projects-grid > * {
-    animation: ctv-project-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--sibling-index, 1) * var(--stagger-time));
-  }
-
-  /* Literal en @supports: con var() la condición siempre es verdadera. */
-  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
-    .ctv-projects-grid > * {
-      animation-delay: calc(sibling-index() * var(--stagger-time));
-    }
-  }
-}
-
-@keyframes ctv-project-in {
-  from { opacity: 0; translate: 0 14px; }
-  to { opacity: 1; translate: 0 0; }
+/* La lista espera debajo del bosque y entra cuando se abre el claro. */
+.fp-root:not(.fp-root--clearing) ~ * [data-reveal='in'] > * {
+  animation-play-state: paused;
 }

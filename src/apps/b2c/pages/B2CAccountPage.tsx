@@ -11,6 +11,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaDownload, FaUserShield, FaTrashAlt } from 'react-icons/fa';
 import B2CLayout from '../components/B2CLayout';
+import Reveal from '../../../shared/components/panel/Reveal';
 import { NewsletterSetting } from '../components/NewsletterPreference';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
@@ -113,7 +114,7 @@ const B2CAccountPage: React.FC = () => {
 
   return (
     <B2CLayout title="Mi cuenta y privacidad">
-      <div className="space-y-6 max-w-3xl">
+      <Reveal stagger className="flex flex-col gap-6 max-w-3xl">
         <Card>
           <CardHeader
             icon={FaUserShield}
@@ -175,7 +176,7 @@ const B2CAccountPage: React.FC = () => {
           ¿Dudas sobre tus datos? Escríbenos a{' '}
           <a href={`mailto:${LEGAL.emails.privacy}`} className="text-brand-700 underline">{LEGAL.emails.privacy}</a>
         </p>
-      </div>
+      </Reveal>
 
       <Dialog
         open={dialogOpen}

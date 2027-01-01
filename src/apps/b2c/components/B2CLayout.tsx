@@ -10,18 +10,22 @@ import {
   FaCalculator,
   FaComments,
   FaUserShield,
+  FaMapMarkedAlt,
 } from 'react-icons/fa';
-import PanelShell, { type PanelNavGroup, type PanelNavItem } from '../../../shared/components/panel/PanelShell';
+import PanelShell, { type PanelCondensed, type PanelNavGroup, type PanelNavItem } from '../../../shared/components/panel/PanelShell';
 import { useAuth } from '../context/AuthContext';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
 import { firstName } from '../ui';
+import ForestScene from './ForestScene';
 
 interface B2CLayoutProps {
   children: React.ReactNode;
   title?: string;
   subtitle?: string;
   headerRightExtra?: React.ReactNode;
+  /** Cifra y acción que quedan en el encabezado al bajar. */
+  condensed?: PanelCondensed;
   /**
    * El contenido ocupa todo el alto bajo el encabezado, sin márgenes ni ancho
    * máximo (p. ej. el asistente IA, que maneja su propio scroll).
@@ -36,7 +40,7 @@ const NAV_GROUPS: PanelNavGroup[] = [
   {
     label: 'Tu huella',
     items: [
-      { id: 'flights', label: 'Mis viajes', shortLabel: 'Viajes', icon: FaPlane, to: '/b2c/flights' },
+      { id: 'flights', label: 'Mis viajes', shortLabel: 'Viajes', icon: FaMapMarkedAlt, to: '/b2c/flights' },
       { id: 'calculator', label: 'Calcular CO₂', shortLabel: 'Calcular', icon: FaCalculator, to: '/b2c/calculator' },
     ],
   },
@@ -63,7 +67,7 @@ const FOOTER_ITEMS: PanelNavItem[] = [
 
 const ALL_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...FOOTER_ITEMS];
 
-const B2CLayout: React.FC<B2CLayoutProps> = ({ children, title, subtitle, headerRightExtra, fullBleed = false }) => {
+const B2CLayout: React.FC<B2CLayoutProps> = ({ children, title, subtitle, headerRightExtra, condensed, fullBleed = false }) => {
   const { user, logout } = useAuth();
   // Sin estos dos, el reset global anula los rellenos y en modo oscuro las
   // cifras quedan en blanco sobre fondo blanco.
@@ -82,6 +86,9 @@ const B2CLayout: React.FC<B2CLayoutProps> = ({ children, title, subtitle, header
 
   return (
     <PanelShell
+      tone="paper"
+      traveler={<FaPlane />}
+      scenery={(collapsed) => <ForestScene collapsed={collapsed} userKey={user?.email ?? ''} />}
       groups={NAV_GROUPS}
       footerItems={FOOTER_ITEMS}
       activeId={active?.id}
@@ -92,6 +99,7 @@ const B2CLayout: React.FC<B2CLayoutProps> = ({ children, title, subtitle, header
       title={title || (name ? `Hola, ${name}` : 'Hola')}
       subtitle={subtitle}
       actions={headerRightExtra}
+      condensed={condensed}
       fullBleed={fullBleed}
     >
       {children}

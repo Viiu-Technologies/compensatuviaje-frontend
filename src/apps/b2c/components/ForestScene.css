@@ -1,0 +1,56 @@
+/* Toma una parte del alto que sobra; el resto es para las secciones. */
+.bosque {
+  --suelo: #0a302b;
+  position: relative;
+  flex-shrink: 0;
+  height: min(100dvh - 42rem, 8rem + max(0px, (100dvh - 49.5rem) * 0.3), 14rem);
+  overflow: hidden;
+}
+.bosque svg { position: absolute; right: 0; bottom: 0; left: 0; display: block; width: 100%; height: 130px; }
+.bosque p {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0.6rem 1.25rem 0.2rem;
+  background: var(--suelo);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: #b4cec8;
+}
+.bosque strong { font-weight: 600; color: #ffffff; }
+.bosque:has(p) svg { bottom: 2.9rem; height: max(130px, 100% - 2.9rem); }
+@media (max-height: 800px) {
+  .bosque p { display: none; }
+  .bosque:has(p) svg { bottom: 0; height: 130px; }
+}
+/* Sin alto de sobra quedan tres árboles en la esquina libre del pie. */
+@media (max-height: 740px) {
+  .bosque { position: absolute; inset: auto 0 0; z-index: 1; height: 5rem; pointer-events: none; }
+  .bosque svg { left: auto; width: 240px; }
+  .bosque[data-collapsed],
+  .bosque svg > :not(.bosque-frente),
+  .bosque-frente > :nth-child(n + 4) { display: none; }
+}
+.ctv-ground { background: #0a302b; }
+
+.bosque-sol { fill: #e9b86a; }
+.bosque-cordillera { fill: #0b3a37; }
+.bosque-nieve { fill: #8fb0aa; }
+.bosque-loma { fill: #0e463d; }
+.bosque-suelo { fill: var(--suelo); }
+.bosque-atras { fill: #17604a; }
+.bosque-frente { fill: #2f8a55; }
+.bosque path { transform-origin: 0 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bosque-brota { animation: bosque-brota 800ms var(--ctv-ease-out) calc(250ms + var(--i) * 110ms) backwards; }
+  /* Una ráfaga al cambiar de sección: pasa de izquierda a derecha y se calma. */
+  .bosque-mece { animation: bosque-mece 1700ms ease-out calc(var(--x) * 2ms); }
+  @keyframes bosque-brota { from { transform: scale(0); } }
+  @keyframes bosque-mece {
+    0%, 100% { transform: rotate(0); }
+    22% { transform: rotate(5deg); }
+    48% { transform: rotate(-3deg); }
+    72% { transform: rotate(1.5deg); }
+  }
+}

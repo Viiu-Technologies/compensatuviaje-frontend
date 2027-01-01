@@ -1,0 +1,11 @@
+.origen-barra { display: flex; gap: 3px; height: 3.25rem; margin-top: 1.25rem; overflow: hidden; border-radius: 8px; }
+.origen-barra span { flex-basis: 0; min-width: 6px; }
+.origen-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem 2rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.origen-lista li { display: grid; align-content: start; font-size: 1rem; line-height: 1.4; color: var(--ctv-ink-soft); font-variant-numeric: tabular-nums; }
+.origen-lista strong { display: flex; align-items: center; gap: 0.6rem; font-family: var(--ctv-font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.25; color: var(--ctv-brand-deep); }
+.origen-lista strong::before { content: ''; width: 0.9rem; height: 0.9rem; border-radius: 3px; background: var(--color); }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal='in'] .origen-barra { animation: origen-abre var(--ctv-t-draw) var(--ctv-ease-out) backwards; }
+  @keyframes origen-abre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+}
