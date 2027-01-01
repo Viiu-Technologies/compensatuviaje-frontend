@@ -5,7 +5,7 @@ import { Badge, btn, Card, cx, ErrorState, fmtDate, fmtInt, inputCls, labelCls, 
 import PlanillaMap from '../manifests/PlanillaMap';
 import UploadPanel from '../manifests/UploadPanel';
 import UploadResult, { RowErrors } from '../manifests/UploadResult';
-import { useViewHeader } from '../panelHeader';
+import { useViewHeader } from '../../../../shared/components/panel/viewHeader';
 import { useEmissionsReport } from '../summary/useEmissionsReport';
 import { EmptyScene, ErrorNote, FilterChips, plural, SectionTitle, StickyTable, tco2 } from '../viewKit';
 

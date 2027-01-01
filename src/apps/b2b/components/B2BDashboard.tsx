@@ -1,27 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
-import {
-  FaBuilding,
-  FaCalculator,
-  FaCertificate,
-  FaChartLine,
-  FaCog,
-  FaComments,
-  FaFolderOpen,
-  FaGlobeAmericas,
-  FaPlane,
-  FaReceipt,
-  FaTrophy,
-  FaUsers,
-} from 'react-icons/fa';
 import { useAuth } from '../../auth/context/AuthContext';
 import type { CompanyType } from '../../../types/auth.types';
 import PanelShell, { type PanelNavGroup, type PanelNavItem } from '../../../shared/components/panel/PanelShell';
 import Reveal from '../../../shared/components/panel/Reveal';
 import { useForceLightTheme } from '../../../shared/utils/useForceLightTheme';
 import { useTailwindSpacing } from '../../../shared/utils/useTailwindSpacing';
-import { ViewHeaderContext, type ViewHeader } from './panelHeader';
-import Cordillera from './Cordillera';
+import { ViewHeaderContext, type ViewHeader } from '../../../shared/components/panel/viewHeader';
+import { Brote, Calculadora, Certificado, Comprobante, Conversacion, Copa } from '../../../shared/components/panel/dibujos';
+import { Ajustes, Avion, Carpeta, Carta, Edificio, Equipo } from './dibujos';
 import './carta.css';
 import ViewBoundary from './ViewBoundary';
 
@@ -62,6 +49,11 @@ const GROUP_LABEL: Record<CompanyType, string> = {
   OTHER: 'Compensaciones',
 };
 
+const AGUA = '#dfece8';
+const CIELO = '#dbe9ef';
+const HOJA = '#e3edcf';
+const TRIGO = '#f6e6c3';
+
 const item = (id: string, label: string, icon: PanelNavItem['icon'], extra?: Partial<PanelNavItem>): PanelNavItem => ({
   id,
   label,
@@ -70,30 +62,29 @@ const item = (id: string, label: string, icon: PanelNavItem['icon'], extra?: Par
   ...extra,
 });
 
-const SETTINGS = item('cuenta', 'Configuración', FaCog);
-
 /** Primero lo que mueve la huella, en el orden en que se hace; después la empresa. */
 const groupsFor = (type: CompanyType): PanelNavGroup[] => [
-  { items: [item('panel', 'Resumen', FaChartLine)] },
   {
     label: GROUP_LABEL[type],
     items: [
+      item('panel', 'Resumen', Carta, { tint: AGUA }),
       // En aerolíneas y agencias el grupo ya se llama «Vuelos».
-      item('manifiestos', type === 'TRAVEL_AGENCY' ? 'Manifiestos' : 'Vuelos', FaPlane, { shortLabel: 'Vuelos' }),
-      item('calculadora', 'Calculadora', FaCalculator),
-      item('proyectos', 'Proyectos', FaGlobeAmericas),
-      item('ordenes', 'Órdenes', FaReceipt),
-      item('certificados', 'Certificados', FaCertificate),
+      item('manifiestos', type === 'TRAVEL_AGENCY' ? 'Manifiestos' : 'Vuelos', Avion, { shortLabel: 'Vuelos', tint: CIELO }),
+      item('calculadora', 'Calculadora', Calculadora, { tint: CIELO }),
+      item('proyectos', 'Proyectos', Brote, { tint: HOJA }),
+      item('ordenes', 'Órdenes', Comprobante, { tint: TRIGO }),
+      item('certificados', 'Certificados', Certificado, { tint: TRIGO }),
     ],
   },
   {
     label: 'Mi empresa',
     items: [
-      item('equipo', 'Equipo', FaUsers),
-      item('documentos', 'Documentos', FaFolderOpen),
-      item('dashboard', 'Perfil', FaBuilding),
-      item('ranking', 'Ranking', FaTrophy),
-      item('asistente', 'Asistente', FaComments, { tag: 'Pronto' }),
+      item('equipo', 'Equipo', Equipo, { tint: AGUA }),
+      item('documentos', 'Documentos', Carpeta, { tint: TRIGO }),
+      item('dashboard', 'Perfil', Edificio, { tint: CIELO }),
+      item('ranking', 'Ranking', Copa, { tint: TRIGO }),
+      item('asistente', 'Asistente', Conversacion, { tag: 'Pronto', tint: AGUA }),
+      item('cuenta', 'Configuración', Ajustes, { tint: AGUA }),
     ],
   },
 ];
@@ -111,7 +102,7 @@ const B2BDashboard: React.FC = () => {
   const companyType: CompanyType =
     user?.companyType && user.companyType in GROUP_LABEL ? (user.companyType as CompanyType) : 'OTHER';
   const groups = groupsFor(companyType);
-  const allItems = [...groups.flatMap((g) => g.items), SETTINGS];
+  const allItems = groups.flatMap((g) => g.items);
   const active = allItems.find((i) => i.id === params.get('tab')) ?? allItems[0];
   const activeTab = active.id;
 
@@ -151,11 +142,9 @@ const B2BDashboard: React.FC = () => {
     <ViewHeaderContext.Provider value={setHeader}>
       <PanelShell
         tone="paper"
-        traveler={<FaPlane />}
-        scenery={(collapsed) => <Cordillera collapsed={collapsed} userKey={user?.email ?? ''} section={activeTab} />}
+        tiles="pairs"
         wide={WIDE.includes(activeTab)}
         groups={groups}
-        footerItems={[SETTINGS]}
         activeId={activeTab}
         homeTo={HOME}
         onLogout={handleLogout}

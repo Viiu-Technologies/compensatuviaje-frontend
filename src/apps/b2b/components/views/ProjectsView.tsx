@@ -6,7 +6,7 @@ import { getProjects, type Project } from '../../services/projectsService';
 import { Badge, btn, Card, cx, EmptyState, ErrorState, fmtCLP, fmtInt, inputCls, labelCls, Progress, projectTypeLabel, Skeleton, unitFor } from '../../ui';
 import CheckoutDialog from '../CheckoutDialog';
 import { availableTonsOf, suggestedTons } from '../checkoutTons';
-import { useViewHeader } from '../panelHeader';
+import { useViewHeader } from '../../../../shared/components/panel/viewHeader';
 import { FilterChips, plural, tab, tco2 } from '../viewKit';
 
 const MIN_FOR_SEARCH = 4;

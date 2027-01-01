@@ -1,15 +1,5 @@
-// ============================================
-// CREATE/EDIT PROJECT PAGE
-// Formulario para crear o editar proyectos ESG
-//
-// ARQUITECTURA DOBLE CANDADO:
-// - Partner solo ingresa datos operativos (costos locales, capacidad)
-// - Admin define campos financieros (precio CLP, captura CO2) en aprobación
-// ============================================
-
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Info, RefreshCw } from 'lucide-react';
 import {
   CreateProjectRequest,
   EsgProject,
@@ -21,11 +11,10 @@ import { IMPACT_UNIT_TYPES } from '../../../types/evidence.types';
 import { createProject, getProjectById, updateProject } from '../services/partnerApi';
 import { uploadProjectFiles } from '../services/evidenceApi';
 import FileUploader from '../../../shared/components/FileUploader';
-import { btn, Card, CardHeader, cx, ErrorState, inputCls, labelCls, PageHeader, Skeleton } from '../ui';
-
-// ============================================
-// FORM FIELD
-// ============================================
+import { unitInfo } from '../ciclo';
+import Parcela from '../components/Parcela';
+import { firstInvalid, missingIn, SECCIONES } from '../formulario';
+import { Aviso, btn, cx, ErrorState, Estaca, inputCls, labelCls, PageHeader, Skeleton } from '../ui';
 
 const FormField: React.FC<{
   label: string;
@@ -40,27 +29,34 @@ const FormField: React.FC<{
     <label htmlFor={htmlFor} className={labelCls}>
       {label}
       {required && (
-        <span className="text-rose-600 ml-0.5" aria-hidden="true">
+        <span className="text-rose-700 ml-0.5" aria-hidden="true">
           *
         </span>
       )}
     </label>
     {children}
     {error ? (
-      <p id={htmlFor ? `${htmlFor}-error` : undefined} className="m-0 mt-1.5 text-xs text-rose-700">
+      <p id={htmlFor ? `${htmlFor}-error` : undefined} className="m-0 mt-1.5 text-sm text-rose-700">
         {error}
       </p>
     ) : (
-      help && <p className="m-0 mt-1.5 text-xs text-gray-500">{help}</p>
+      help && <p className="m-0 mt-1.5 text-sm text-gray-600">{help}</p>
     )}
   </div>
 );
 
 const fieldCls = (hasError?: boolean) => cx(inputCls, hasError && 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15');
 
-// ============================================
-// LISTAS
-// ============================================
+/** Un grupo del formulario. El índice enlaza a su id. */
+const Seccion: React.FC<{ index: number; text?: string; children: React.ReactNode }> = ({ index, text, children }) => (
+  <fieldset id={SECCIONES[index].id} className={cx('m-0 min-w-0 scroll-mt-24 border-0 p-0', index > 0 && 'mt-10 border-t border-solid border-gray-300 pt-8')}>
+    <legend className={cx('float-left w-full p-0 font-display text-xl font-semibold leading-snug text-gray-900', !text && 'mb-5')}>{SECCIONES[index].title}</legend>
+    <div className="clear-both">
+      {text && <p className="m-0 mb-5 pt-1 text-base text-gray-600">{text}</p>}
+      {children}
+    </div>
+  </fieldset>
+);
 
 const COUNTRIES = [
   'Chile', 'Argentina', 'Bolivia', 'Brasil', 'Colombia', 'Ecuador', 'Paraguay', 'Perú', 'Uruguay', 'Venezuela',
@@ -73,10 +69,6 @@ const CHILE_REGIONS = [
 ];
 
 const MIN_PHOTOS = 3;
-
-// ============================================
-// MAIN FORM COMPONENT
-// ============================================
 
 const ProjectForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -178,8 +170,10 @@ const ProjectForm: React.FC = () => {
     setErrors(found);
     if (Object.keys(found).length > 0) {
       // Lleva al primer campo con error
-      const first = Object.keys(found)[0];
-      document.getElementById(`f-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const box = document.getElementById(`f-${firstInvalid(found) ?? Object.keys(found)[0]}`);
+      const field = box?.matches('input, select, textarea') ? box : box?.querySelector<HTMLElement>('[role="button"]');
+      box?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
       return;
     }
 
@@ -264,8 +258,9 @@ const ProjectForm: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-3xl space-y-6">
-        <Skeleton className="h-16 w-1/2" />
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <p className="sr-only" role="status">Cargando el proyecto</p>
+        <Skeleton className="h-24 max-w-xl" />
         <Skeleton className="h-96" />
       </div>
     );
@@ -273,17 +268,21 @@ const ProjectForm: React.FC = () => {
 
   if (loadFailed) {
     return (
-      <div className="max-w-3xl">
+      <>
         <PageHeader back={back} title="Editar proyecto" />
         <ErrorState title="No pudimos cargar el proyecto" onRetry={loadProject} />
-      </div>
+      </>
     );
   }
 
-  const unitName = formData.impact_unit_type || 'unidad';
+  const unit = unitInfo({ impact_unit_type: formData.impact_unit_type });
+  const pending = validateForm();
+  const sections = SECCIONES.filter((s) => !isEditing || s.id !== 's-fotos');
+  const totalMissing = sections.reduce((n, s) => n + missingIn(pending, s), 0);
+  const capacity = formData.capacity_total ?? 0;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         back={back}
         title={isEditing ? 'Editar proyecto' : 'Nuevo proyecto'}
@@ -295,14 +294,34 @@ const ProjectForm: React.FC = () => {
       />
 
       {error && (
-        <div role="alert" className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
+        <Aviso alert marca="rechazo" title="No se guardó" className="mb-8">{error}</Aviso>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-6">
-        <Card>
-          <CardHeader title="Información básica" />
+      <div className="grid gap-10 lg:grid-cols-12">
+        <aside className="self-start lg:sticky lg:top-24 lg:order-2 lg:col-span-4">
+          <nav aria-label="Secciones del formulario">
+            <p className="m-0 text-base font-semibold text-gray-900" role="status">
+              {totalMissing === 0 ? (isEditing ? 'Listo para guardar' : 'Listo para crear') : totalMissing === 1 ? 'Falta 1 dato' : `Faltan ${totalMissing} datos`}
+            </p>
+            <ol className="m-0 mt-3 list-none divide-y divide-gray-200 border-y border-gray-200 p-0">
+              {sections.map((s) => {
+                const n = missingIn(pending, s);
+                return (
+                  <li key={s.id}>
+                    <a href={`#${s.id}`} className="flex min-h-12 items-center gap-3 text-base text-gray-900 no-underline hover:underline">
+                      <Estaca marca={n ? 'pendiente' : 'neutro'} className="h-6! w-2.5! flex-shrink-0" />
+                      <span className="flex-1">{s.title}</span>
+                      <span className="text-sm text-gray-600">{n ? (n === 1 ? 'Falta 1' : `Faltan ${n}`) : 'Completa'}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </aside>
+
+      <form onSubmit={handleSubmit} noValidate aria-label={isEditing ? 'Editar proyecto' : 'Nuevo proyecto'} className="min-w-0 lg:col-span-8">
+        <Seccion index={0}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FormField label="Nombre del proyecto" htmlFor="f-name" required error={errors.name}>
               <input
@@ -335,8 +354,8 @@ const ProjectForm: React.FC = () => {
                   {...aria('code')}
                 />
                 {!isEditing && (
-                  <button type="button" onClick={generateCode} className={cx(btn.icon, 'w-11 h-auto rounded-xl')} aria-label="Generar código" title="Generar código">
-                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                  <button type="button" onClick={generateCode} className={btn.secondary} aria-label="Generar código">
+                    Generar
                   </button>
                 )}
               </div>
@@ -408,10 +427,9 @@ const ProjectForm: React.FC = () => {
               />
             </FormField>
           </div>
-        </Card>
+        </Seccion>
 
-        <Card>
-          <CardHeader title="Unidad de impacto" subtitle="Qué entregas exactamente por cada unidad que se compensa." />
+        <Seccion index={1} text="La unidad que entregas por cada compensación.">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FormField label="Tipo de unidad" htmlFor="f-impact_unit_type" required={!isEditing} error={errors.impact_unit_type}>
               <select
@@ -451,17 +469,16 @@ const ProjectForm: React.FC = () => {
             </FormField>
           </div>
           {formData.impact_unit_type && formData.impact_unit_spec && (
-            <p className="m-0 mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">
+            <p className="m-0 mt-4 text-base text-gray-700">
               Cada unidad será: <strong>1 {formData.impact_unit_type.toLowerCase()}</strong> de <strong>{formData.impact_unit_spec}</strong>
             </p>
           )}
-        </Card>
+        </Seccion>
 
-        <Card>
-          <CardHeader title="Datos operativos" subtitle="Montos en pesos chilenos (CLP)." />
+        <Seccion index={2} text="Los montos van en pesos chilenos.">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FormField
-              label={`Costo por ${unitName.toLowerCase()}`}
+              label={`Costo por ${unit.one}`}
               htmlFor="f-provider_cost_unit_clp"
               required
               error={errors.provider_cost_unit_clp}
@@ -481,7 +498,7 @@ const ProjectForm: React.FC = () => {
             </FormField>
 
             <FormField
-              label="Stock disponible este mes"
+              label="Cupo para este mes"
               htmlFor="f-monthly_stock"
               required={!isEditing}
               error={errors.monthly_stock}
@@ -534,18 +551,19 @@ const ProjectForm: React.FC = () => {
             </FormField>
           </div>
 
-          <div className="mt-5 flex gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-            <Info className="w-4 h-4 text-gray-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="m-0 text-sm text-gray-600">
-              <strong className="text-gray-800">El precio por tonelada y la captura de CO₂</strong> los define nuestro equipo durante la revisión,
-              a partir del dossier técnico y los documentos del proyecto.
-            </p>
-          </div>
-        </Card>
+          {!isEditing && capacity > 0 && (
+            <div className="mt-8">
+              <Parcela data={{ capacity, sold: 0, verified: 0, soldThisMonth: 0, leftThisMonth: Math.min(capacity, Math.max(0, formData.monthly_stock || 0)), unit }} />
+            </div>
+          )}
+
+          <p className="m-0 mt-6 max-w-[65ch] text-base text-gray-600">
+            El precio por tonelada y la captura de CO₂ los define nuestro equipo durante la revisión, con los documentos del proyecto.
+          </p>
+        </Seccion>
 
         {!isEditing && (
-          <Card>
-            <CardHeader title="Evidencia inicial" subtitle="Fotos reales y documentos técnicos que demuestren que el proyecto existe." />
+          <Seccion index={3} text="Fotos reales y documentos que demuestren que el proyecto existe.">
             <div className="space-y-6">
               <div id="f-photos">
                 <FileUploader
@@ -561,7 +579,7 @@ const ProjectForm: React.FC = () => {
                     if (f.length >= MIN_PHOTOS) clearError('photos');
                   }}
                 />
-                {errors.photos && <p className="m-0 mt-1.5 text-xs text-rose-700">{errors.photos}</p>}
+                {errors.photos && <p role="alert" className="m-0 mt-1.5 text-sm text-rose-700">{errors.photos}</p>}
               </div>
               <div id="f-techDocs">
                 <FileUploader
@@ -577,7 +595,7 @@ const ProjectForm: React.FC = () => {
                     if (f.length > 0) clearError('techDocs');
                   }}
                 />
-                {errors.techDocs && <p className="m-0 mt-1.5 text-xs text-rose-700">{errors.techDocs}</p>}
+                {errors.techDocs && <p role="alert" className="m-0 mt-1.5 text-sm text-rose-700">{errors.techDocs}</p>}
               </div>
               <FileUploader
                 label="Documentación operativa (opcional)"
@@ -589,10 +607,10 @@ const ProjectForm: React.FC = () => {
                 onFilesChange={setOperationalDocFiles}
               />
             </div>
-          </Card>
+          </Seccion>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-gray-300 pt-6">
           <Link to={back.to} className={btn.secondary}>
             Cancelar
           </Link>
@@ -601,6 +619,7 @@ const ProjectForm: React.FC = () => {
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 };

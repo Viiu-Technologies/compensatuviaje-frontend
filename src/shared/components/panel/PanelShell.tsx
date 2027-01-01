@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useModalDialog } from '../ui/useModalDialog';
+import TileNav from './TileNav';
 import './panel.css';
 import './motion.css';
 
@@ -15,6 +16,10 @@ export interface PanelNavItem {
   to: string;
   /** Estado del destino, por ejemplo «Pronto». */
   tag?: string;
+  /** Solo en el menú de fichas: qué falta para poder entrar. Mientras esté, no es un enlace. */
+  locked?: string;
+  /** Solo en el menú de fichas: fondo de la ficha activa. */
+  tint?: string;
 }
 
 export interface PanelNavGroup {
@@ -48,6 +53,8 @@ export interface PanelShellProps {
   condensed?: PanelCondensed;
   /** Fondo de página: papel cálido en vez del blanco verdoso. */
   tone?: 'paper';
+  /** Menú de fichas con dibujo; `'pairs'` pone dos por fila. No se pliega. */
+  tiles?: boolean | 'pairs';
   /** Dibuja el menú como una ruta con paradas; es lo que viaja hasta la sección actual. */
   traveler?: React.ReactNode;
   /** Paisaje sobre el pie del menú. */
@@ -228,8 +235,9 @@ const SideNav: React.FC<{
 
 /** Marco de los paneles: lateral plegable, encabezado y, en celular, menú y barra inferior. */
 const PanelShell: React.FC<PanelShellProps> = (props) => {
-  const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, wide = false, children, activeId, tone, traveler } = props;
-  const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
+  const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, wide = false, children, activeId, tone, traveler, tiles = false } = props;
+  const [collapsed, setCollapsed] = useState(() => !tiles && readCollapsed(storageKey));
+  const pairs = tiles === 'pairs';
   const [menuOpen, setMenuOpen] = useState(false);
   const modal = useModalDialog({ open: menuOpen, onClose: () => setMenuOpen(false) });
   const sentinelRef = useRef<HTMLSpanElement>(null);
@@ -258,12 +266,12 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
     <Link
       to={homeTo}
       aria-label="Ir al resumen"
-      className={`flex h-16 flex-shrink-0 items-center border-b border-white/10 ${folded ? 'justify-center' : 'px-5'}`}
+      className={`flex h-16 flex-shrink-0 items-center border-b ${tiles ? 'border-[var(--ctv-rule)]' : 'border-white/10'} ${folded ? 'justify-center' : tiles ? 'px-3' : 'px-5'}`}
     >
       <img
-        src={folded ? '/images/brand/logo-icon.svg' : '/images/brand/logo-horizontal-white.svg'}
+        src={folded ? '/images/brand/logo-icon.svg' : tiles ? '/images/brand/logo-horizontal-clean.svg' : '/images/brand/logo-horizontal-white.svg'}
         alt="CompensaTuViaje"
-        className={folded ? 'h-7 w-auto' : 'h-8 w-auto'}
+        className={folded ? 'h-7 w-auto' : tiles ? 'h-auto w-32' : 'h-8 w-auto'}
       />
     </Link>
   );
@@ -275,26 +283,33 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
 
   return (
     <div className="ctv-panel min-h-screen w-full font-sans" data-tone={tone}>
-      <aside
-        className={`ctv-panel-side hidden lg:flex fixed inset-y-0 left-0 z-50 flex-col bg-[#012120] ${collapsed ? 'w-[72px]' : 'w-60'}`}
-      >
-        {logo(collapsed)}
-        <SideNav props={props} collapsed={collapsed} place="side" />
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expandir menú' : 'Plegar menú'}
-          className={`flex min-h-11 flex-shrink-0 items-center gap-3 border-0 border-t border-white/10 text-sm text-[#8FB0AA] hover:text-white cursor-pointer ${props.scenery ? 'ctv-ground' : 'bg-transparent'} ${
-            collapsed ? 'justify-center' : 'px-6'
-          }`}
+      {tiles ? (
+        <aside className={`ctv-panel-side ctv-tiles fixed inset-y-0 left-0 z-50 hidden flex-col lg:flex ${pairs ? 'w-56' : 'w-[9.5rem]'}`}>
+          {logo(false)}
+          <TileNav groups={props.groups} pairs={pairs} activeId={activeId} onLogout={props.onLogout} />
+        </aside>
+      ) : (
+        <aside
+          className={`ctv-panel-side hidden lg:flex fixed inset-y-0 left-0 z-50 flex-col bg-[#012120] ${collapsed ? 'w-[72px]' : 'w-60'}`}
         >
-          <Glyph d={collapsed ? ICONS.unfold : ICONS.fold} />
-          {!collapsed && <span>Plegar menú</span>}
-        </button>
-      </aside>
+          {logo(collapsed)}
+          <SideNav props={props} collapsed={collapsed} place="side" />
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expandir menú' : 'Plegar menú'}
+            className={`flex min-h-11 flex-shrink-0 items-center gap-3 border-0 border-t border-white/10 text-sm text-[#8FB0AA] hover:text-white cursor-pointer ${props.scenery ? 'ctv-ground' : 'bg-transparent'} ${
+              collapsed ? 'justify-center' : 'px-6'
+            }`}
+          >
+            <Glyph d={collapsed ? ICONS.unfold : ICONS.fold} />
+            {!collapsed && <span>Plegar menú</span>}
+          </button>
+        </aside>
+      )}
 
-      <dialog {...modal} aria-label="Menú" className="ctv-panel-drawer ctv-panel-side bg-[#012120] lg:hidden">
+      <dialog {...modal} aria-label="Menú" className={`ctv-panel-drawer ctv-panel-side lg:hidden ${tiles ? 'ctv-tiles' : 'bg-[#012120]'}`}>
         {menuOpen && (
           <div className="flex h-full flex-col">
             <div className="relative">
@@ -303,18 +318,22 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label="Cerrar menú"
-                className="absolute right-2 top-2.5 flex h-11 w-11 items-center justify-center rounded-lg border-0 bg-transparent text-[#B4CEC8] hover:bg-white/10 cursor-pointer"
+                className={`absolute right-2 top-2.5 flex h-11 w-11 items-center justify-center rounded-lg border-0 bg-transparent cursor-pointer ${tiles ? 'text-gray-700 hover:bg-gray-100' : 'text-[#B4CEC8] hover:bg-white/10'}`}
               >
                 <Glyph d={ICONS.close} />
               </button>
             </div>
-            <SideNav props={props} collapsed={false} place="drawer" onNavigate={() => setMenuOpen(false)} />
+            {tiles ? (
+              <TileNav groups={props.groups} pairs={pairs} activeId={activeId} onLogout={props.onLogout} onNavigate={() => setMenuOpen(false)} />
+            ) : (
+              <SideNav props={props} collapsed={false} place="drawer" onNavigate={() => setMenuOpen(false)} />
+            )}
           </div>
         )}
       </dialog>
 
       <main
-        className={`relative min-w-0 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
+        className={`relative min-w-0 ${pairs ? 'lg:pl-56' : tiles ? 'lg:pl-[9.5rem]' : collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
           fullBleed
             ? `flex h-dvh flex-col ${bottomItems.length ? 'pb-14 lg:pb-0' : ''}`
             : `min-h-screen ${bottomItems.length ? 'pb-20 lg:pb-0' : ''}`
@@ -376,7 +395,7 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
             const Icon = item.icon;
             return (
               <Link key={item.id} to={item.to} aria-current={active ? 'page' : undefined} className={tabCls(active)}>
-                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                <Icon className={tiles ? 'h-7 w-7' : 'h-[18px] w-[18px]'} aria-hidden="true" />
                 <span>{item.shortLabel ?? item.label}</span>
               </Link>
             );
