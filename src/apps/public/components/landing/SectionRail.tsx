@@ -52,7 +52,10 @@ const SectionRail = () => {
         const box = piece.getBoundingClientRect();
         const y = box.top + box.height / 2;
         const under = rects.findIndex((rect) => rect && rect.top <= y && rect.bottom > y);
-        const tone = under >= 0 && STOPS[under].dark ? 'dark' : 'light';
+        // Empresas es clara, pero lleva dentro una escena oscura.
+        const escena = nav.current?.ownerDocument.querySelector('.es-escena')?.getBoundingClientRect();
+        const sobreEscena = !!escena && escena.top <= y && escena.bottom > y;
+        const tone = sobreEscena || (under >= 0 && STOPS[under].dark) ? 'dark' : 'light';
         if (piece.dataset.tone !== tone) piece.dataset.tone = tone;
       });
       // El avance va directo al estilo: cambia en cada cuadro y no debe renderizar.
