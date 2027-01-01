@@ -1,6 +1,8 @@
-/* Menú de fichas: pocas opciones, cada una con su dibujo y su nombre completo. */
+/* Menú de fichas: cada opción con su dibujo y su nombre completo. */
 .ctv-tiles { border-right: 1px solid var(--ctv-rule); background: var(--ctv-page); }
-.ctv-tiles-list { display: flex; flex: 1; flex-direction: column; gap: clamp(0.125rem, 1dvh, 0.75rem); min-height: 0; overflow-y: auto; margin: 0; padding: 0.75rem 0.625rem; list-style: none; }
+.ctv-tiles-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.ctv-tiles-list { display: flex; flex-direction: column; gap: clamp(0.125rem, 1dvh, 0.75rem); margin: 0; padding: 0.75rem 0.625rem; list-style: none; }
+.ctv-tiles-list + .ctv-tiles-list { border-top: 1px solid var(--ctv-rule); }
 .ctv-tile {
   display: flex;
   flex-direction: column;
@@ -37,3 +39,10 @@ a.ctv-tile[aria-current] { border-color: var(--ctv-brand-deep); background: var(
 @media (prefers-reduced-motion: reduce) { .ctv-tile > svg { transition: none; transform: none !important; } }
 
 .ctv-panel .ctv-tiles :is(a, button):focus-visible { outline: 3px solid var(--ctv-brand-deep); outline-offset: -3px; }
+
+/* De a dos por fila: si la primera lista queda impar, su primera ficha ocupa la fila. */
+[data-pairs] .ctv-tiles-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.125rem, 0.6dvh, 0.5rem) 0.25rem; padding: clamp(0.25rem, 1dvh, 0.75rem) 0.5rem; }
+[data-pairs] .ctv-tiles-list > li:first-child:nth-last-child(odd) { grid-column: span 2; }
+.ctv-panel [data-pairs] .ctv-tile { flex-direction: column; justify-content: center; gap: 0.25rem; height: 100%; min-height: clamp(4.5rem, 10.5dvh, 6.5rem); padding: 0.25rem 0.125rem; font-size: 0.875rem; text-align: center; }
+.ctv-panel [data-pairs] .ctv-tile > svg { width: clamp(2rem, 5dvh, 2.75rem); }
+.ctv-panel [data-pairs] .ctv-tile small { font-size: 0.75rem; }

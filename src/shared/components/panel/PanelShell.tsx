@@ -53,8 +53,8 @@ export interface PanelShellProps {
   condensed?: PanelCondensed;
   /** Fondo de página: papel cálido en vez del blanco verdoso. */
   tone?: 'paper';
-  /** Menú angosto de fichas con dibujo, para paneles de pocas opciones. No se pliega. */
-  tiles?: boolean;
+  /** Menú de fichas con dibujo; `'pairs'` pone dos por fila. No se pliega. */
+  tiles?: boolean | 'pairs';
   /** Dibuja el menú como una ruta con paradas; es lo que viaja hasta la sección actual. */
   traveler?: React.ReactNode;
   /** Paisaje sobre el pie del menú. */
@@ -237,6 +237,7 @@ const SideNav: React.FC<{
 const PanelShell: React.FC<PanelShellProps> = (props) => {
   const { homeTo, storageKey, bottomIds, title, subtitle, actions, condensed, fullBleed = false, wide = false, children, activeId, tone, traveler, tiles = false } = props;
   const [collapsed, setCollapsed] = useState(() => !tiles && readCollapsed(storageKey));
+  const pairs = tiles === 'pairs';
   const [menuOpen, setMenuOpen] = useState(false);
   const modal = useModalDialog({ open: menuOpen, onClose: () => setMenuOpen(false) });
   const sentinelRef = useRef<HTMLSpanElement>(null);
@@ -283,9 +284,9 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
   return (
     <div className="ctv-panel min-h-screen w-full font-sans" data-tone={tone}>
       {tiles ? (
-        <aside className="ctv-panel-side ctv-tiles fixed inset-y-0 left-0 z-50 hidden w-[9.5rem] flex-col lg:flex">
+        <aside className={`ctv-panel-side ctv-tiles fixed inset-y-0 left-0 z-50 hidden flex-col lg:flex ${pairs ? 'w-56' : 'w-[9.5rem]'}`}>
           {logo(false)}
-          <TileNav items={allItems} activeId={activeId} onLogout={props.onLogout} />
+          <TileNav groups={props.groups} pairs={pairs} activeId={activeId} onLogout={props.onLogout} />
         </aside>
       ) : (
         <aside
@@ -323,7 +324,7 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
               </button>
             </div>
             {tiles ? (
-              <TileNav items={allItems} activeId={activeId} onLogout={props.onLogout} onNavigate={() => setMenuOpen(false)} />
+              <TileNav groups={props.groups} pairs={pairs} activeId={activeId} onLogout={props.onLogout} onNavigate={() => setMenuOpen(false)} />
             ) : (
               <SideNav props={props} collapsed={false} place="drawer" onNavigate={() => setMenuOpen(false)} />
             )}
@@ -332,7 +333,7 @@ const PanelShell: React.FC<PanelShellProps> = (props) => {
       </dialog>
 
       <main
-        className={`relative min-w-0 ${tiles ? 'lg:pl-[9.5rem]' : collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
+        className={`relative min-w-0 ${pairs ? 'lg:pl-56' : tiles ? 'lg:pl-[9.5rem]' : collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'} ${
           fullBleed
             ? `flex h-dvh flex-col ${bottomItems.length ? 'pb-14 lg:pb-0' : ''}`
             : `min-h-screen ${bottomItems.length ? 'pb-20 lg:pb-0' : ''}`
