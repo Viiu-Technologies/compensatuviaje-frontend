@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
-import { HiPlus, HiMinus, HiArrowRight } from 'react-icons/hi';
-import { useGsapReveal, reveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { HiPlus, HiMinus } from 'react-icons/hi';
+import { useGsapReveal, sectionTimeline } from '../hooks/useGsapReveal';
+import { tituloVivo } from '../hooks/vida';
 import './FAQ.css';
 
 const FAQS_B2C = [
@@ -17,21 +18,6 @@ const FAQS_B2C = [
     a: 'Es invertir en proyectos verificados que reducen o capturan emisiones (reforestación, energías renovables, conservación) para equilibrar tu propio impacto.',
   },
   {
-    id: 3,
-    q: '¿Por qué importa compensar?',
-    a: 'Porque reducir y compensar es la combinación más efectiva contra el cambio climático. Protege biodiversidad, mejora aire y agua, y financia transición energética.',
-  },
-  {
-    id: 4,
-    q: '¿Qué proyectos apoyan?',
-    a: 'Reforestación nativa, energía solar y eólica, conservación de bosques y economía circular. Cada proyecto pasa por Veritas AI, nuestra certificación agéntica, y por una revisión humana antes de publicarse.',
-  },
-  {
-    id: 5,
-    q: '¿Mis datos están seguros?',
-    a: 'Sí. Tus datos viajan cifrados (HTTPS) y los tratamos según la ley chilena de protección de datos personales. Solo los compartimos con quienes necesitamos para operar, como el procesador de pagos. El detalle está en nuestra Política de Privacidad.',
-  },
-  {
     id: 6,
     q: '¿Cuánto cuesta compensar un viaje?',
     a: 'Depende de tu vuelo y del proyecto que elijas: cada proyecto tiene su propio precio por tonelada. La calculadora te muestra el monto exacto antes de pagar.',
@@ -41,13 +27,18 @@ const FAQS_B2C = [
     q: '¿Recibo un certificado?',
     a: 'Sí, recibes un certificado digital con código único y sello de integridad SHA-256 verificable públicamente al instante. De forma opcional, también puedes registrarlo como NFT en Polygon bajo custodia de CompensaTuViaje y reclamarlo cuando quieras a tu propia wallet. Las empresas reciben certificados corporativos con el detalle del impacto.',
   },
+  {
+    id: 5,
+    q: '¿Qué hacen con mis datos?',
+    a: 'Tus datos viajan cifrados (HTTPS) y los tratamos según la ley chilena de protección de datos personales. Solo los compartimos con quienes necesitamos para operar, como el procesador de pagos. El detalle está en nuestra Política de Privacidad.',
+  },
 ];
 
 const FAQS_B2B = [
   {
     id: 101,
     q: '¿Cómo calculo la huella corporativa?',
-    a: 'Nuestra plataforma B2B permite cargar datos masivos de vuelos de sus colaboradores para obtener un cálculo agregado según el GHG Protocol.',
+    a: 'Sube a la plataforma los vuelos de tu equipo y obtienes el cálculo agregado según el GHG Protocol.',
   },
   {
     id: 102,
@@ -85,24 +76,35 @@ const FAQS_PARTNER = [
   {
     id: 204,
     q: '¿Qué costo tiene para el desarrollador del proyecto?',
-    a: 'No cobramos costos de incorporación ni cuotas anuales. Trabajamos bajo un modelo de comisión por volumen transado en la plataforma, alineando incentivos en beneficio de la restauración ecológica.',
+    a: 'No cobramos costos de incorporación ni cuotas anuales. Cobramos una comisión según el volumen transado en la plataforma.',
   },
 ];
 
+const PESTANAS = [
+  { id: 'b2c', nombre: 'Viajeros' },
+  { id: 'b2b', nombre: 'Empresas' },
+  { id: 'partner', nombre: 'Partners' },
+] as const;
+
 const FAQ = () => {
-  const [activeTab, setActiveTab] = useState<'b2c' | 'b2b' | 'partner'>('b2c');
+  const [activeTab, setActiveTab] = useState<(typeof PESTANAS)[number]['id']>('b2c');
   const [openId, setOpenId] = useState<number | null>(1);
   const panelsRef = useRef<Map<number, HTMLDivElement>>(new Map());
 
   const scopeRef = useGsapReveal<HTMLElement>((root) => {
     const tl = sectionTimeline(root);
 
-    tl.add(reveal(root, '.faq-title'), 0.05);
-    tl.from('.faq-tabs', { y: 12, autoAlpha: 0 }, 0.12);
-    // Las preguntas suben en una cascada corta
-    tl.from('.faq-item', { y: 16, autoAlpha: 0, stagger: 0.04, clearProps: 'transform,opacity' }, 0.18);
-    tl.from('.faq-cta', { y: 12, autoAlpha: 0 }, 0.3);
+    tl.add(tituloVivo(root, '.faq-title'), 0.05);
+    tl.from('.faq-tabs', { x: -120, opacity: 0, duration: 0.7 }, 0.2);
+    // Las preguntas llegan por turnos desde un lado y del otro.
+    tl.from('.faq-item', {
+      x: (i: number) => (i % 2 ? 1 : -1) * Math.min(420, window.innerWidth * 0.6),
+      skewX: (i: number) => (i % 2 ? -10 : 10),
+      opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, clearProps: 'transform,opacity',
+    }, 0.25);
+    tl.from('.faq-cta', { y: 60, opacity: 0, duration: 0.7, ease: 'back.out(1.6)' }, 0.7);
   }, []);
+  const pestanaPrevia = useRef(activeTab);
 
   const currentFaqs = activeTab === 'b2c' ? FAQS_B2C : activeTab === 'b2b' ? FAQS_B2B : FAQS_PARTNER;
 
@@ -111,8 +113,10 @@ const FAQ = () => {
       setOpenId(currentFaqs[0].id);
     }
 
-    // Animación fluida de entrada al alternar entre pestañas
-    if (scopeRef.current) {
+    // Solo al cambiar de pestaña: al montar ya corre la entrada de la sección.
+    const cambio = pestanaPrevia.current !== activeTab;
+    pestanaPrevia.current = activeTab;
+    if (cambio && scopeRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const items = scopeRef.current.querySelectorAll('.faq-item');
       if (items.length > 0) {
         gsap.fromTo(
@@ -146,46 +150,53 @@ const FAQ = () => {
 
   const toggle = (id: number) => setOpenId((curr) => (curr === id ? null : id));
 
+  const moverPestana = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const actual = PESTANAS.findIndex((p) => p.id === activeTab);
+    const destino = { ArrowRight: actual + 1, ArrowLeft: actual - 1, Home: 0, End: PESTANAS.length - 1 }[e.key];
+    if (destino === undefined) return;
+    e.preventDefault();
+    const { id } = PESTANAS[(destino + PESTANAS.length) % PESTANAS.length];
+    setActiveTab(id);
+    e.currentTarget.querySelector<HTMLElement>(`#faq-tab-${id}`)?.focus();
+  };
+
   return (
     <section ref={scopeRef} className="faq-section" id="faq">
       <div className="faq-container">
         <header className="faq-header">
-          <h2 className="faq-title">
-            <span className="hero-line"><span className="hero-line__inner">Lo que más preguntan,</span></span>
-            <span className="hero-line"><span className="hero-line__inner">respondido.</span></span>
-          </h2>
+          <h2 className="faq-title">Preguntas frecuentes</h2>
         </header>
 
-        <div className="faq-tabs ctv-reveal">
-          <button
-            className={`faq-tab ${activeTab === 'b2c' ? 'faq-tab--active' : ''}`}
-            onClick={() => setActiveTab('b2c')}
-          >
-            Viajeros
-          </button>
-          <button
-            className={`faq-tab ${activeTab === 'b2b' ? 'faq-tab--active' : ''}`}
-            onClick={() => setActiveTab('b2b')}
-          >
-            Empresas
-          </button>
-          <button
-            className={`faq-tab ${activeTab === 'partner' ? 'faq-tab--active' : ''}`}
-            onClick={() => setActiveTab('partner')}
-          >
-            Partners
-          </button>
+        <div className="faq-tabs ctv-reveal" role="tablist" aria-label="Preguntas según quién eres" onKeyDown={moverPestana}>
+          {PESTANAS.map(({ id, nombre }) => (
+            <button
+              key={id}
+              id={`faq-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              aria-controls="faq-panel"
+              tabIndex={activeTab === id ? 0 : -1}
+              className={`faq-tab ${activeTab === id ? 'faq-tab--active' : ''}`}
+              onClick={() => setActiveTab(id)}
+            >
+              {nombre}
+            </button>
+          ))}
         </div>
 
+        <div id="faq-panel" role="tabpanel" aria-labelledby={`faq-tab-${activeTab}`}>
         <ul className="faq-list">
           {currentFaqs.map((f) => {
             const isOpen = openId === f.id;
             return (
               <li key={f.id} className={`faq-item ${isOpen ? 'faq-item--open' : ''}`}>
                 <button
+                  type="button"
                   className="faq-item__head"
                   onClick={() => toggle(f.id)}
                   aria-expanded={isOpen}
+                  aria-controls={`faq-respuesta-${f.id}`}
                 >
                   <span className="faq-item__q">{f.q}</span>
                   <span className="faq-item__icon" aria-hidden="true">
@@ -194,6 +205,7 @@ const FAQ = () => {
                 </button>
 
                 <div
+                  id={`faq-respuesta-${f.id}`}
                   className="faq-item__panel"
                   ref={(el) => {
                     if (el) panelsRef.current.set(f.id, el);
@@ -207,12 +219,12 @@ const FAQ = () => {
             );
           })}
         </ul>
+        </div>
 
         <div className="faq-cta">
-          <p className="faq-cta__text">¿Te queda otra duda? Estamos a un mensaje.</p>
+          <p className="faq-cta__text">¿Te queda otra duda?</p>
           <Link to="/contacto" className="faq-cta__link" data-magnetic>
-            Contáctanos
-            <HiArrowRight aria-hidden="true" />
+            Escríbenos
           </Link>
         </div>
       </div>

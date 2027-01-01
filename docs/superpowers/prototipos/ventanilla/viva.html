@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba 2: página viva</title>
+<link rel="preload" as="image" href="frames/LIM/001.webp" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@100..900&family=Shrikhand&family=Limelight&family=Abril+Fatface&family=Big+Shoulders+Display:wght@800&display=swap">
+<style>
+:root{--petroleo:#073D3D;--suave:#40605C;--muro:#E9EFEC;--linea:rgba(7,61,61,.16);--display:'Outfit',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--muro);color:var(--petroleo);font:400 1rem/1.5 'Inter',system-ui,sans-serif}
+.pista{height:480vh;position:relative}
+.escena{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.marca{position:absolute;z-index:3;top:28px;left:clamp(20px,6vw,96px);font:600 1.05rem var(--display)}
+.entrada{position:absolute;z-index:2;left:clamp(20px,6vw,96px);top:50%;translate:0 -50%;width:min(480px,44vw)}
+h1{font:600 clamp(2.5rem,4.6vw,4.25rem)/1.02 var(--display);letter-spacing:-.025em;margin:0 0 28px;text-wrap:balance}
+.tarjeta{background:#fff;border-radius:20px;padding:22px}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend{padding:0;font-weight:500;font-size:.9rem;color:var(--suave);margin-bottom:8px}
+.opciones{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.opciones label{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--linea);border-radius:12px;font-weight:500;cursor:pointer;transition:background-color .2s,color .2s}
+.opciones label:hover{border-color:var(--petroleo)}
+.opciones input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.opciones label:has(:checked){background:var(--petroleo);color:#fff;border-color:var(--petroleo)}
+.opciones label:has(:focus-visible),button:focus-visible{outline:3px solid #08AE06;outline-offset:2px}
+.resultado{display:flex;align-items:baseline;gap:8px;margin:0;font:600 2.6rem/1 var(--display);font-variant-numeric:tabular-nums}
+.resultado small{font:500 1rem 'Inter',sans-serif}
+sub{font-size:.7em;line-height:0}.detalle{margin:6px 0 18px;color:var(--suave);font-size:.9rem}
+button{font:600 1rem 'Inter',sans-serif;cursor:pointer}
+.volar{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--petroleo);color:#fff}
+.volar:hover{background:#0B5350}
+.pausa{position:absolute;z-index:3;right:20px;bottom:20px;min-height:44px;padding:0 16px;border:1px solid var(--linea);border-radius:12px;background:#fff;color:var(--petroleo);font-size:.875rem}
+.lectura{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;color:#fff;background:linear-gradient(to top,rgba(0,40,40,.82),rgba(0,40,40,.28) 62%,rgba(0,40,40,.1))}
+.lectura .cifra{position:absolute;left:clamp(20px,6vw,96px);bottom:clamp(40px,9vh,96px);right:20px}
+.lectura p{margin:0}
+.ruta{font:500 clamp(1.1rem,1.8vw,1.5rem) var(--display)}
+.kg{font:600 clamp(4.2rem,14vw,13rem)/.95 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.kg small{font-size:.2em;letter-spacing:0;margin-left:.15em}
+.arboles{font-size:clamp(1rem,1.5vw,1.25rem);max-width:34ch}
+svg{position:absolute;left:8vw;right:8vw;top:14vh;width:84vw;height:34vh;overflow:visible}
+.niebla{position:absolute;inset:0;z-index:4;background:var(--muro);opacity:0;pointer-events:none}
+.fin{min-height:70vh;padding:12vh clamp(20px,6vw,96px)}
+.fin h2{font:600 clamp(2rem,4vw,3.4rem)/1.08 var(--display);letter-spacing:-.02em;margin:0 0 16px;max-width:18ch}
+.fin p{max-width:56ch;color:var(--suave);margin:0}
+@media (max-width:800px){
+  .marca{top:18px}
+  .entrada{top:auto;bottom:16px;translate:none;left:16px;right:16px;width:auto}
+  h1{font-size:2rem;position:absolute;bottom:100%;left:34px;margin:0;color:#fff;padding-bottom:26px;max-width:11ch;text-shadow:0 1px 18px rgba(0,40,40,.75)}
+  .tarjeta{padding:16px}
+  fieldset{margin-bottom:12px}
+  .destinos{grid-template-columns:repeat(4,1fr);gap:6px}
+  .destinos label{font-size:.8rem;line-height:1.15;text-align:center}
+  .pausa{top:12px;bottom:auto;right:16px}
+  svg{top:20vh;height:26vh}
+}
+@media (prefers-reduced-motion:reduce){
+  .pista{height:auto}
+  .escena{position:relative;overflow:visible}
+  .lectura{position:absolute;top:100%;bottom:auto;height:70svh;opacity:1;background:var(--petroleo)}
+  .pista{padding-bottom:70svh}
+  .pausa,.niebla{display:none}
+}
+</style>
+<link rel="stylesheet" href="viva.css">
+</head>
+<body>
+<main>
+<section class="pista" id="pista">
+  <div class="escena">
+    <canvas id="lienzo" aria-hidden="true"></canvas>
+    <span class="marca" id="marca">compensatuviaje</span>
+    <div class="entrada" id="entrada">
+      <h1><span class="p" style="--i:0;--x:-60vw;--y:0;--r:-12deg">¿Cuánto</span> <span class="p" style="--i:2;--x:0;--y:-60vh;--r:18deg"><span class="pesa">pesa</span></span> <span class="p" style="--i:3;--x:50vw;--y:-20vh;--r:20deg">tu</span> <span class="p" style="--i:4;--x:-40vw;--y:50vh;--r:-16deg">próximo</span> <span class="p" style="--i:5;--x:50vw;--y:40vh;--r:12deg">vuelo?</span></h1>
+      <form class="tarjeta" id="form">
+        <fieldset><legend>Desde Santiago hacia</legend>
+          <div class="opciones destinos">
+            <label><input type="radio" name="destino" value="LIM" checked>Lima</label>
+            <label><input type="radio" name="destino" value="MIA">Miami</label>
+            <label><input type="radio" name="destino" value="MAD">Madrid</label>
+            <label><input type="radio" name="destino" value="PUQ">Punta Arenas</label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Trayecto en clase económica</legend>
+          <div class="opciones">
+            <label><input type="radio" name="tramo" value="ow" checked>Solo ida</label>
+            <label><input type="radio" name="tramo" value="rt">Ida y vuelta</label>
+          </div>
+        </fieldset>
+        <div aria-live="polite">
+          <p class="resultado"><span id="kgTarjeta"></span><small>kg CO<sub>2</sub>e</small></p>
+          <p class="detalle" id="detalle"></p>
+        </div>
+        <button class="volar" type="submit">Volar esta ruta</button>
+      </form>
+    </div>
+    <button class="pausa" id="pausa" type="button">Pausar video</button>
+    <div class="ciudad" id="ciudad" aria-hidden="true"></div>
+    <div class="lectura" id="lectura" aria-hidden="true">
+      <svg viewBox="0 0 1000 300" preserveAspectRatio="none">
+        <path id="arco" d="M0 280 Q500 -120 1000 200" pathLength="1" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="1" stroke-dashoffset="1" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="cifra">
+        <p class="ruta" id="ruta"></p>
+        <p class="kg"><span id="kgGrande">0</span><small>kg CO<sub>2</sub>e</small></p>
+        <p class="arboles" id="arboles"></p>
+      </div>
+    </div>
+    <div class="niebla" id="niebla"></div>
+  </div>
+</section>
+<section class="tramo" id="boleto"><div class="fija">
+  <h2><span>De la ruta</span> <span>a los kilos</span></h2>
+  <div class="piezas">
+    <div class="pieza"><p>Tu ruta</p><strong id="bRuta"></strong></div>
+    <div class="pieza"><p>Distancia</p><strong id="bKm"></strong></div>
+    <div class="pieza"><p>kg CO<sub>2</sub>e por km, DEFRA 2025</p><strong id="bFactor"></strong></div>
+    <div class="pieza total"><p>Huella de tu vuelo</p><strong><span id="bKg"></span><small>kg CO<sub>2</sub>e</small></strong></div>
+  </div>
+</div></section>
+<section class="tramo" id="arboleda"><div class="fija">
+  <canvas id="bosque" aria-hidden="true"></canvas>
+  <p class="frase"><span>En un año, eso absorben unos</span><span class="der" id="fArboles"></span></p>
+</div></section>
+<section class="fin">
+  <h2>Hasta aquí llega la prueba.</h2>
+  <p>En la versión final, estas nubes se abren sobre un bosque nativo. Ese clip todavía no existe.</p>
+</section>
+</main>
+<script src="datos.js"></script>
+<script>
+const N=96, $=id=>document.getElementById(id), lienzo=$('lienzo'), c=lienzo.getContext('2d');
+const quieto=matchMedia('(prefers-reduced-motion:reduce)');
+const nombres={LIM:'Lima',MIA:'Miami',MAD:'Madrid',PUQ:'Punta Arenas'};
+const foco={LIM:.52,MIA:.55,MAD:.55,PUQ:.55};
+const cuadros={}, fmt=(n,d=0)=>n.toLocaleString('es-CL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), tramo=(p,a,b)=>lim((p-a)/(b-a)), suave=t=>t*t*(3-2*t), mezcla=(a,b,t)=>a+(b-a)*t;
+let visto='LIM', pedido='LIM', tipo='ow', p=0, fase=0, pausado=false, persiana=0, cambio=null, antes=0, W,H,D;
+
+function cargar(d){
+  if(cuadros[d]) return cuadros[d].listo;
+  const s=cuadros[d]={img:Array(N)};
+  const uno=i=>new Promise(ok=>{const im=new Image();im.onload=()=>{s.img[i]=im;ok()};im.onerror=ok;im.src=`frames/${d}/${String(i+1).padStart(3,'0')}.webp`});
+  s.listo=uno(0);
+  // Primero uno de cada ocho, para que el scroll responda pronto; después el resto.
+  s.listo.then(async()=>{
+    const orden=[8,4,2,1].flatMap(k=>Array.from({length:N},(_,i)=>i).filter(i=>i%k===0&&(k===8||i%(k*2))));
+    const cola=orden.filter(Boolean);
+    await Promise.all(Array.from({length:6},async()=>{while(cola.length) await uno(cola.shift())}));
+  });
+  return s.listo;
+}
+function cuadro(d,i){const s=cuadros[d]?.img; if(!s) return; for(let k=0;k<N;k++){if(s[i-k])return s[i-k]; if(s[i+k])return s[i+k]}}
+
+function medir(){D=Math.min(devicePixelRatio||1,2);W=lienzo.clientWidth;H=lienzo.clientHeight;lienzo.width=W*D;lienzo.height=H*D}
+function ventana(){
+  if(W<=800){const e=$('entrada').getBoundingClientRect();return{x:28,y:72,w:W-56,h:Math.max(220,H-e.height-72+40)}}
+  const h=Math.min(H*.78,720), w=h*.68; return{x:W-w-Math.max(W*.09,60),y:(H-h)/2,w,h};
+}
+function caja(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,Math.min(r,w/2,h/2))}
+
+function dibujar(){
+  c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
+  const v=ventana(), z=suave(tramo(p,.05,.42));
+  const x=mezcla(v.x,0,z),y=mezcla(v.y,0,z),w=mezcla(v.w,W,z),h=mezcla(v.h,H,z),r=mezcla(v.w*.44,0,z);
+  if(z<1){ // marco de cabina
+    const m=mezcla(W<=800?14:26,90,z);
+    c.save();c.shadowColor='rgba(7,61,61,.22)';c.shadowBlur=40;c.shadowOffsetY=14;c.fillStyle='#F8FAF9';caja(x-m,y-m,w+m*2,h+m*2,r+m);c.fill();c.restore();
+    c.fillStyle='#CBD6D1';caja(x-6,y-6,w+12,h+12,r+6);c.fill();
+  }
+  c.save();caja(x,y,w,h,r);c.clip();
+  const t=(fase+p*1.25*N)%(2*N), i=Math.floor(t<N?t:2*N-1-t), im=cuadro(visto,lim(i,0,N-1));
+  if(im){
+    const e=Math.max(w/im.width,h/im.height)*mezcla(1.02,1.1,z), a=im.width*e, b=im.height*e;
+    c.imageSmoothingQuality='high';
+    c.drawImage(im,x+(w-a)/2,y+(h-b)*mezcla(.5,foco[visto],z),a,b);
+  } else {c.fillStyle='#B9CBC5';c.fillRect(x,y,w,h)}
+  if(persiana>0){const q=h*persiana;c.fillStyle='#EEF2F0';c.fillRect(x,y,w,q);c.fillStyle='#CBD6D1';c.fillRect(x,y+q-10,w,10)}
+  c.restore();
+}
+
+function textos(){
+  const d=DATOS[pedido+'-'+tipo], n=nombres[pedido];
+  $('kgTarjeta').textContent=fmt(d.kg,2);
+  $('detalle').textContent=`${fmt(d.km)} km, factores ${d.m}`;
+  $('ruta').textContent=`Santiago a ${n}, ${tipo==='rt'?'ida y vuelta':'solo ida'}`;
+  $('arboles').textContent=`Lo que absorben unos ${d.trees} árboles urbanos en un año.`;
+  if(quieto.matches) $('kgGrande').textContent=fmt(d.kg);
+}
+async function elegir(){
+  textos();
+  const d=pedido, lista=cargar(d);
+  if(quieto.matches){await lista;if(d===pedido){visto=d;dibujar()}return}
+  if(d!==visto) cambio={inicio:performance.now(),lista:false}, lista.then(()=>{if(cambio)cambio.lista=true});
+}
+$('form').addEventListener('change',e=>{
+  if(e.target.name==='destino') pedido=e.target.value; else tipo=e.target.value;
+  elegir();
+});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const y=$('pista').offsetTop+($('pista').offsetHeight-innerHeight)*.81;
+  if(quieto.matches) return $('lectura').scrollIntoView();
+  const y0=scrollY,t0=performance.now();let cortar=false;
+  const alto=()=>cortar=true;['wheel','touchstart','keydown'].forEach(k=>addEventListener(k,alto,{once:true,passive:true}));
+  (function ir(t){const q=lim((t-t0)/6500);if(cortar)return;scrollTo(0,mezcla(y0,y,suave(q)));if(q<1)requestAnimationFrame(ir)})(t0);
+});
+$('pausa').addEventListener('click',()=>{pausado=!pausado;$('pausa').textContent=pausado?'Reproducir video':'Pausar video'});
+
+function ciclo(t){
+  const dt=Math.min(250,t-antes);antes=t;
+  const meta=lim((scrollY-$('pista').offsetTop)/($('pista').offsetHeight-innerHeight));
+  p+=(meta-p)*(1-Math.exp(-dt/110)); if(Math.abs(meta-p)<.0002)p=meta;
+  if(!pausado&&p<.04) fase=(fase+dt*.009)%(2*N);
+  if(cambio){ // la persiana baja, cambia el destino y vuelve a subir
+    const q=t-cambio.inicio;
+    if(!cambio.sube){persiana=suave(lim(q/380));if(persiana===1&&cambio.lista){visto=pedido;cambio.sube=t}}
+    else{persiana=1-suave(lim((t-cambio.sube)/520));if(persiana===0)cambio=null}
+  }
+  const sale=tramo(p,.04,.17), entra=tramo(p,.55,.63);
+  $('entrada').style.opacity=$('marca').style.opacity=$('pausa').style.opacity=1-sale;
+  $('entrada').style.transform=`translateY(${-60*sale}px)`;
+  $('entrada').inert=$('pausa').inert=sale>.9;
+  $('lectura').style.opacity=entra;
+  $('kgGrande').textContent=fmt(DATOS[pedido+'-'+tipo].kg*suave(tramo(p,.58,.75)));
+  $('arco').style.strokeDashoffset=1-tramo(p,.58,.8);
+  $('niebla').style.opacity=suave(tramo(p,.88,.99));
+  dibujar();requestAnimationFrame(ciclo);
+}
+medir();textos();
+addEventListener('resize',()=>{medir();dibujar()});
+cargar('LIM').then(()=>{dibujar();if(!quieto.matches)requestAnimationFrame(t=>{antes=t;ciclo(t)})});
+</script>
+<script src="viva.js"></script>
+</body>
+</html>

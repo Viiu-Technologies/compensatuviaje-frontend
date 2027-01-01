@@ -1,6 +1,4 @@
-/* ── Tarjeta de aeropuerto con buscador (AirportPicker) ──
-   La tarjeta conserva los estilos qfc-airport-card de la calculadora; aquí
-   solo va el botón que la abre y el panel de búsqueda. */
+/* La tarjeta usa los estilos qfc-airport-card de la calculadora. */
 
 /* Mientras el panel está abierto, la ruta queda sobre la fila de cabina y
    pasajeros (que viene después en el DOM con el mismo z-index). */
@@ -68,7 +66,7 @@
 .ap-input {
   width: 100%;
   padding: 0.7rem 0.9rem 0.7rem 2.4rem;
-  border: 1.5px solid rgba(7, 61, 61, 0.15);
+  border: 1px solid #7C9A97;
   border-radius: var(--ctv-radius-md);
   font: inherit;
   font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
@@ -77,10 +75,9 @@
 }
 
 .ap-input:focus {
-  outline: none;
-  border-color: var(--ctv-brand);
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 0;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(8, 174, 6, 0.15);
 }
 
 .ap-hint {
@@ -88,8 +85,6 @@
   padding: 0.6rem 1rem 0.2rem;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ctv-ink-mute);
 }
 

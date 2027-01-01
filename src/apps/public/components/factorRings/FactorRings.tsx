@@ -467,10 +467,10 @@ const FactorRings: React.FC = () => {
           {free
             ? 'Modo libre: vuela a donde quieras y compara cabinas.'
             : justDone && progress[justDone] && (!current || justDone !== current.id)
-              ? <><strong>¡Misión cumplida!</strong> {MISSIONS.find((m) => m.id === justDone)!.rule}{current ? <> Siguiente: {current.task}</> : null}</>
+              ? <><strong>Misión cumplida.</strong> {MISSIONS.find((m) => m.id === justDone)!.rule}{current ? <> Siguiente: {current.task}</> : null}</>
               : current
                 ? <><strong>Misión {MISSIONS.indexOf(current) + 1}:</strong> {current.task}</>
-                : <><strong>¡Las tres misiones listas!</strong> Ya conoces las tres reglas del factor.</>}
+                : <><strong>Completaste las tres misiones.</strong> Ya conoces las tres reglas del factor.</>}
         </p>
         <div className="fr__mission-actions">
           <button type="button" className="fr__link" onClick={() => setFree((f) => !f)}>
@@ -561,7 +561,7 @@ const FactorRings: React.FC = () => {
                   {s.name}
                 </text>
                 <text className="fr-stop__code" x={x} y={LINE_Y + 31} textAnchor="middle">
-                  {s.own ? `tu vuelo · ${s.code}` : s.code}
+                  {s.own ? `tu vuelo, ${s.code}` : s.code}
                 </text>
               </g>
             );
@@ -583,7 +583,7 @@ const FactorRings: React.FC = () => {
         </svg>
       </div>
       <p id={hintId} className="fr__hint">
-        ← → volar · ↑ ↓ cabina · Enter aterrizar
+        Con el teclado: ← → para volar, ↑ ↓ para cambiar de cabina y Enter para aterrizar.
       </p>
 
       {/* Controles en pantalla (táctil y mouse) */}
@@ -648,8 +648,8 @@ const FactorRings: React.FC = () => {
         </span>
         <span className="fr__per">
           {landed
-            ? `Santiago → ${landed.name} · ${cabinName(cabin).toLowerCase()} · por pasajero, solo ida · ${METHODOLOGY}`
-            : `tramo ${HAUL_LABEL[haul]} · ${cabinName(cabin).toLowerCase()} · por pasajero, solo ida · ${METHODOLOGY}`}
+            ? `Santiago → ${landed.name} en ${cabinName(cabin).toLowerCase()}, por pasajero y solo ida (${METHODOLOGY})`
+            : `Tramo ${HAUL_LABEL[haul]} en ${cabinName(cabin).toLowerCase()}, por pasajero y solo ida (${METHODOLOGY})`}
         </span>
         <span className="fr__note">{BAND_NOTE[haul]}</span>
         <span className="sr-only" aria-live="polite">

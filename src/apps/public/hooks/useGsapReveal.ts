@@ -20,6 +20,11 @@ type Cleanup = () => void;
 // Limpiezas de lo que crea sectionTimeline fuera de GSAP, mientras corre un setup.
 let cleanups: Cleanup[] | null = null;
 
+/** Dentro de un setup de useGsapReveal: qué deshacer al desmontar, además de lo de GSAP. */
+export const onRevealCleanup = (fn: Cleanup) => {
+  cleanups?.push(fn);
+};
+
 /**
  * Entrada de los elementos que coinciden con `selector` dentro de `root`, para
  * ponerla en la línea de tiempo de la sección:
@@ -93,9 +98,8 @@ export function useGsapReveal<T extends HTMLElement = HTMLDivElement>(
  * cargan). Con ScrollTrigger, saltar por encima de secciones aún sin montar
  * dejaba posiciones viejas y la entrada llegaba tarde.
  *
- * Si al montarse la sección ya pasó ese punto (se montó en pantalla, se llegó
- * por un ancla o se bajó rápido), la timeline se completa al instante: nunca
- * se esconde algo que el usuario ya está viendo.
+ * Si la sección se monta ya en pantalla (se bajó rápido o se llegó por un ancla),
+ * hace su entrada en ese momento. Solo se completa al instante si quedó arriba.
  *
  * Pasar `scrollTrigger: undefined` en `vars` la convierte en una entrada al
  * cargar (para el hero de una página).
@@ -120,7 +124,9 @@ export function sectionTimeline(root: HTMLElement, vars: gsap.TimelineVars = {})
 
   // Después de que el componente agregue sus tweens (mismo tick, antes de pintar).
   queueMicrotask(() => {
-    if (root.getBoundingClientRect().top < window.innerHeight * REVEAL_AT) tl.progress(1);
+    const { top, bottom } = root.getBoundingClientRect();
+    if (bottom <= 0) tl.progress(1);
+    else if (top < window.innerHeight * REVEAL_AT) tl.play();
     else observer.observe(root);
   });
   return tl;
