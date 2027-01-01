@@ -57,7 +57,7 @@ const PASOS = [
 const PREGUNTAS = [
   {
     q: '¿Cuánto demora la verificación de mi organización?',
-    a: 'La evaluación automática suele terminar en algunas horas. Después una persona revisa el resultado, normalmente en 1 a 2 días hábiles.',
+    a: 'La evaluación automática suele terminar en algunas horas. Después una persona revisa el resultado, en un máximo de 2 días hábiles.',
   },
   {
     q: '¿Qué pasa si rechazan mi documentación?',
@@ -178,7 +178,7 @@ const PartnersGuidePage = () => {
             <div className="pg-postular__accion">
               <p>
                 Escríbenos con el tipo de proyecto, dónde está y en qué etapa va. Si cumple los requisitos,
-                te enviamos la invitación. Solemos responder en 2 a 3 días hábiles.
+                te enviamos la invitación. Respondemos en un máximo de 2 días hábiles.
               </p>
               <a href={POSTULACION} className="ctv-boton ctv-boton--claro">Escribir la postulación</a>
               <p className="pg-postular__correo">
