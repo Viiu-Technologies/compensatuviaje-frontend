@@ -175,7 +175,7 @@ backend mientras la evaluación de la IA está pendiente.
 ### Certificación
 - `POST /partner/projects/:id/certification` - Subir documento técnico
 - `GET /partner/projects/:id/certification/status` - Estado y última evaluación
-- `GET /partner/projects/:id/certification/:evalId` - Detalle de una evaluación
+- `GET /partner/certification/:evalId` - Detalle de una evaluación
 - `GET /partner/projects/:id/certification/history` - Historial
 
 ### Archivos y evidencia

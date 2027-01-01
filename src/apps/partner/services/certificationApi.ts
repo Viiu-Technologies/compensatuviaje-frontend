@@ -88,20 +88,16 @@ export const getCertificationStatus = async (projectId: string): Promise<CertSta
 /**
  * Obtener detalle completo de una evaluación de certificación
  * 
- * @param projectId - ID del proyecto
  * @param evalId - ID de la evaluación
  * @returns Todos los detalles incluyendo report_markdown
  * 
  * CONCEPTO: El report_markdown es un string con formato Markdown
  * que debe renderizarse como HTML en el frontend.
  */
-export const getCertificationDetail = async (
-  projectId: string, 
-  evalId: string
-): Promise<CertDetailResponse> => {
+export const getCertificationDetail = async (evalId: string): Promise<CertDetailResponse> => {
   try {
     const response = await api.get(
-      `/partner/projects/${projectId}/certification/${evalId}`
+      `/partner/certification/${evalId}`
     ) as any;
     
     if (response.success && response.data) {

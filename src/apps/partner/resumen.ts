@@ -17,14 +17,13 @@ export const nextStepOf = ({ project, cycle }: ProjectInCycle): NextStep => {
   const unit = unitInfo(project);
   const sold = `${fmtInt(soldThisMonth)} ${soldThisMonth === 1 ? unit.one : unit.many}`;
   const ends = project.stock_period_end ? ` El cupo del mes termina el ${fmtDate(project.stock_period_end)}.` : '';
+  const paused = project.status === 'paused';
   const see = { action: 'Ver proyecto', to: url };
   switch (cycle.stage) {
     case 'corregir':
-      return { title: `Corrige la evidencia de ${name}`, text: `La rechazamos${last?.reviewedAt ? ` el ${fmtDate(last.reviewedAt)}` : ''}.${quote(last?.adminNotes)}`, action: 'Subir evidencia corregida', to: `${url}/restock` };
+      return { title: `Corrige la evidencia de ${name}`, text: `La rechazamos${last?.reviewedAt ? ` el ${fmtDate(last.reviewedAt)}` : ''}.${paused ? ' El proyecto no se vende hasta que aprobemos la corrección.' : ''}${quote(last?.adminNotes)}`, action: 'Subir evidencia corregida', to: `${url}/restock` };
     case 'subir':
       return { title: `Sube la evidencia de ${name}`, text: `Del cupo vigente se vendieron ${sold}.${project.monthly_stock_remaining ? ends : ' No queda cupo: se renueva cuando aprobemos la evidencia.'}`, action: 'Subir evidencia', to: `${url}/restock` };
-    case 'bloqueado':
-      return { title: `${name} está en pausa`, text: `Rechazamos su última evidencia y no se vende por ahora.${quote(last?.adminNotes)}`, ...see };
     case 'sin_cupo':
       return { title: `${name} está en pausa`, text: 'No tiene cupo para vender este mes.', ...see };
     case 'revision':
@@ -51,9 +50,10 @@ export const monthSteps = ({ project, cycle }: ProjectInCycle): Paso[] | null =>
   const current = { venta: 0, corregir: 1, subir: 1, revision: 2 }[cycle.stage as string];
   if (current === undefined) return null;
   const unit = unitInfo(project);
+  const unsold = project.status === 'paused' ? 'En pausa por ahora' : 'Sin ventas del cupo vigente';
   const state = (i: number): Paso['state'] => (i < current ? 'listo' : i === current ? 'aqui' : 'luego');
   return [
-    { title: 'Se vende', text: cycle.soldThisMonth > 0 ? `${fmtInt(cycle.soldThisMonth)} ${cycle.soldThisMonth === 1 ? unit.one : unit.many} del cupo` : 'Sin ventas del cupo vigente', state: state(0), waiting: true },
+    { title: 'Se vende', text: cycle.soldThisMonth > 0 ? `${fmtInt(cycle.soldThisMonth)} ${cycle.soldThisMonth === 1 ? unit.one : unit.many} del cupo` : unsold, state: state(0), waiting: true },
     { title: 'Entregas y subes evidencia', text: { corregir: 'Te toca: corregir las fotos', subir: 'Te toca: subir las fotos' }[cycle.stage as string] ?? 'Con fotos de lo entregado', state: state(1) },
     { title: 'La revisamos', text: cycle.stage === 'revision' ? 'Nuestro equipo la tiene' : 'Lo hace nuestro equipo', state: state(2), waiting: true },
     { title: 'Nuevo cupo', text: 'Por 30 días desde que aprobamos', state: state(3) },

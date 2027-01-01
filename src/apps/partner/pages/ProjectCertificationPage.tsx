@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { CertHistoryResponse, CertificationEvaluation, CertScoreDetails, CertStatusResponse } from '../../../types/certification.types';
-import { CERT_LEVEL_LABELS, SCORE_LABELS } from '../../../types/certification.types';
+import { certLevelLabel, SCORE_LABELS } from '../../../types/certification.types';
 import { usePolling } from '../hooks/usePolling';
 import certificationApi from '../services/certificationApi';
 import { Aviso, btn, ErrorState, fmtDate, H2, HistorialEvaluaciones, PageHeader, Plegable, ScoreRow, Skeleton } from '../ui';
@@ -9,6 +9,8 @@ import { Aviso, btn, ErrorState, fmtDate, H2, HistorialEvaluaciones, PageHeader,
 type PageState = 'none' | 'processing' | 'ai_completed' | 'certified' | 'rejected' | 'error' | 'loading';
 
 const STANDARD_LABELS: Record<string, string> = { iso14001: 'ISO 14001', ghg_protocol: 'GHG Protocol' };
+
+const documentType = (type: string) => (type === 'technical_assessment' ? 'Documento técnico' : type);
 
 /**
  * Markdown mínimo (títulos, negrita, cursiva). Se escapa el HTML antes de
@@ -30,14 +32,14 @@ const confidence = (v: number | null | undefined) => (v == null ? null : Math.ro
 
 const Resultado: React.FC<{ evaluation: CertificationEvaluation; showAi?: boolean }> = ({ evaluation, showAi }) => {
   const scores = evaluation.details as CertScoreDetails | null;
-  const standards = Object.entries(evaluation.compliance ?? {}).filter(([, v]) => v).map(([k]) => STANDARD_LABELS[k] || k);
+  const standards = Object.keys(STANDARD_LABELS).filter((k) => evaluation.compliance?.[k] === true).map((k) => STANDARD_LABELS[k]);
   const sure = confidence(evaluation.confidence_score);
   const facts = [
     { label: 'Puntaje final', value: `${evaluation.final_score ?? 0} de 100` },
-    { label: showAi ? 'Nivel propuesto' : 'Nivel', value: evaluation.level ? CERT_LEVEL_LABELS[evaluation.level] : 'Sin nivel' },
+    { label: showAi ? 'Nivel propuesto' : 'Nivel', value: certLevelLabel(evaluation.level) },
     ...(sure != null ? [{ label: 'Confianza de la evaluación automática', value: `${sure} %` }] : []),
     ...(evaluation.project_type_detected ? [{ label: 'Tipo de proyecto detectado', value: evaluation.project_type_detected }] : []),
-    ...(evaluation.certification_type ? [{ label: 'Tipo de documento', value: evaluation.certification_type }] : []),
+    ...(evaluation.certification_type ? [{ label: 'Tipo de documento', value: documentType(evaluation.certification_type) }] : []),
     ...(standards.length ? [{ label: 'Estándares que cumple', value: standards.join(', ') }] : []),
   ];
   return (
@@ -126,6 +128,18 @@ const ProjectCertificationPage: React.FC = () => {
     }
   }, [pageState, projectId]);
 
+  // El estado no trae los puntajes ni el informe.
+  const detailId = pageState === 'certified' || pageState === 'ai_completed' ? evaluation?.id : undefined;
+  useEffect(() => {
+    if (!detailId) return;
+    let current = true;
+    certificationApi.getDetail(detailId).then(
+      (detail) => current && setEvaluation((e) => (e?.id === detail.id ? { ...e, ...detail } : e)),
+      () => current && setError('No pudimos cargar los puntajes ni el informe. Vuelve a cargar la página.'),
+    );
+    return () => { current = false; };
+  }, [detailId]);
+
   const back = { to: projectId ? `/partner/projects/${projectId}` : '/partner/projects', label: 'Volver al proyecto' };
 
   if (!projectId) {
@@ -177,9 +191,9 @@ const ProjectCertificationPage: React.FC = () => {
             items={pastEvaluations.map((ev) => ({
               id: ev.id,
               date: ev.created_at,
-              text: [ev.document_name, ev.certification_type].filter(Boolean).join(', '),
+              text: [ev.document_name, ev.certification_type && documentType(ev.certification_type)].filter(Boolean).join(', '),
               marca: ev.admin_decision === 'approved' ? 'listo' : ev.admin_decision === 'rejected' ? 'rechazo' : 'neutro',
-              status: ev.admin_decision === 'approved' ? (ev.level ? CERT_LEVEL_LABELS[ev.level] : 'Aprobada') : ev.admin_decision === 'rejected' ? 'Rechazada' : 'Sin decisión',
+              status: ev.admin_decision === 'approved' ? (ev.level ? certLevelLabel(ev.level) : 'Aprobada') : ev.admin_decision === 'rejected' ? 'Rechazada' : 'Sin decisión',
               score: ev.final_score,
             }))}
           />

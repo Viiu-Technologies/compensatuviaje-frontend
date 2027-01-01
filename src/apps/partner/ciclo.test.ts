@@ -34,8 +34,10 @@ describe('cycleOf', () => {
     ['la inicial pendiente no lo pone en revisión', {}, [evidence({ evidenceType: 'initial', status: 'pending_approval' })], 'subir'],
     ['última rechazada', {}, [evidence(), rejected], 'corregir'],
     ['rechazada y luego aprobada', unsold, [rejected, evidence({ createdAt: '2026-12-28T12:00:00Z' })], 'venta'],
-    ['en pausa por rechazo no puede reenviar', { status: 'paused' }, [rejected], 'bloqueado'],
+    ['en pausa por rechazo toca corregir', { status: 'paused' }, [rejected, evidence()], 'corregir'],
     ['en pausa sin rechazo', { status: 'paused' }, [], 'sin_cupo'],
+    ['en pausa con la última aprobada', { status: 'paused' }, [evidence({ status: 'rejected', createdAt: '2026-11-01T12:00:00Z' }), evidence()], 'sin_cupo'],
+    ['en pausa con la corrección enviada', { status: 'paused' }, [rejected, evidence({ status: 'pending_approval', createdAt: '2026-12-28T12:00:00Z' })], 'revision'],
     ['aprobado sin ventas', { status: 'approved', ...unsold }, [], 'por_activar'],
     ['falló la consulta', {}, null, 'desconocido'],
     ['borrador', { status: 'draft' }, [], 'borrador'],
@@ -83,12 +85,13 @@ describe('plotOf', () => {
 });
 
 describe('textos del resumen', () => {
-  it('un proyecto en pausa por rechazo no promete reenviar', () => {
+  it('un proyecto en pausa por rechazo lleva a corregir y dice el motivo', () => {
     const p = project({ status: 'paused' });
     const list = [evidence({ status: 'rejected', adminNotes: 'Fotos borrosas' })];
     const step = nextStepOf({ project: p, evidences: list, cycle: cycleOf(p, list) });
-    expect(step.to).toBe('/partner/projects/p1');
+    expect(step.to).toBe('/partner/projects/p1/restock');
     expect(step.text).toContain('Fotos borrosas');
+    expect(step.text).toContain('no se vende');
   });
   it('marca el paso del mes', () => {
     const p = project();
