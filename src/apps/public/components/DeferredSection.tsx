@@ -4,14 +4,8 @@ import { getSectionScroller, getSmoothScroller, scrollToY } from '../hooks/smoot
 import './DeferredSection.css';
 
 /**
- * Monta una sección del landing solo cuando se acerca a la pantalla.
- *
- * Antes todas las secciones (cómo funciona, bosque, proyectos, empresas,
- * verificar, FAQ, pie) se montaban al cargar, y calcular el estilo y el diseño
- * de la página entera era la mayor parte del bloqueo inicial en móviles. Hasta
- * que se monta, un espacio reservado ocupa un alto parecido al real (medido por
- * ancho de pantalla) y lleva el mismo id del ancla, para que los enlaces
- * #proyectos, #faq… sigan teniendo destino.
+ * Monta la sección al acercarse a la pantalla: montarlas todas bloquea la carga en
+ * móviles. El espacio reservado lleva el mismo id para que los enlaces con ancla lleguen.
  */
 
 const REVEAL_EVENT = 'ctv:reveal-sections';
@@ -41,6 +35,22 @@ export function scrollToSection(id: string, behavior: ScrollBehavior = 'smooth')
   };
   requestAnimationFrame(() => requestAnimationFrame(() => go(behavior)));
   window.setTimeout(() => go(behavior), 700);
+
+  // Con red lenta, lo de arriba termina de crecer después del salto. Se corrige
+  // mientras la persona no haya empezado a moverse por su cuenta.
+  const intents = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  const timers = [1800, 3000, 4500].map((ms) =>
+    window.setTimeout(() => {
+      const top = document.getElementById(id)?.getBoundingClientRect().top;
+      if (top !== undefined && !getSectionScroller(id) && (top < -8 || top > 160)) go('auto');
+      if (ms === 4500) stop();
+    }, ms),
+  );
+  const stop = () => {
+    timers.forEach(clearTimeout);
+    intents.forEach((name) => window.removeEventListener(name, stop));
+  };
+  intents.forEach((name) => window.addEventListener(name, stop, { passive: true }));
 }
 
 let refreshTimer = 0;

@@ -1,158 +1,90 @@
-// ==========================================================================
-// Header.tsx — Barra superior clara, plana y de ancho completo.
-// Se oculta al bajar y reaparece al subir o al acercar el mouse al borde
-// superior. Sobre secciones oscuras (escena final del hero) pasa a texto claro.
-// ==========================================================================
+// Se oculta al bajar y reaparece al subir o al acercar el mouse al borde superior.
+// Sobre secciones oscuras pasa a texto claro.
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence, MotionConfig, type Transition } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import { HiChevronDown } from 'react-icons/hi';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useAuth as useB2CAuth } from '../../b2c/context/AuthContext';
-import { 
-  FaUser, 
-  FaChartBar, 
-  FaTree, 
-  FaCube, 
-  FaShieldAlt, 
-  FaNewspaper, 
-  FaHandshake 
-} from 'react-icons/fa';
-import { 
-  HiMenu, 
-  HiX, 
-  HiArrowRight, 
-  HiChevronDown, 
-  HiCalculator, 
-  HiOfficeBuilding, 
-  HiCreditCard, 
-  HiSupport
-} from 'react-icons/hi';
 import { prefetchRoute, PrefetchKey } from '../../../shared/utils/routePrefetch';
 import { scrollToSection } from './DeferredSection';
+import { boletoDe, useFlight } from './howItWorks/flight';
 import { useHeaderTheme } from '../hooks/useHeaderTheme';
+import ClipVivo, { type Clip } from './ClipVivo';
+import { fetchNews, type NewsArticle } from '../services/newsService';
+import './landing/boton.css';
 import './Header.css';
 
-interface DropdownItem {
+interface NavItem {
   label: string;
   href: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
+  description?: string;
+  /** Video que muestra el panel al señalar esta entrada. */
+  clip?: Clip;
   prefetchKey?: PrefetchKey;
 }
 
 interface NavGroup {
   id: string;
   label: string;
-  items: DropdownItem[];
+  items: NavItem[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    id: 'soluciones',
-    label: 'Soluciones',
+    id: 'viajeros',
+    label: 'Viajeros',
     items: [
-      {
-        label: 'Calculadora de Vuelos',
-        href: '/calculadora',
-        description: 'Calcula tu huella de vuelo y contribuye a compensarla.',
-        icon: HiCalculator,
-        prefetchKey: 'calculator',
-      },
-      {
-        label: 'Proyectos de Impacto',
-        href: '/#proyectos',
-        description: 'Conservación en Patagonia y Amazonía.',
-        icon: FaTree,
-      },
-      {
-        label: 'Empresas & B2B',
-        href: '/#empresas',
-        description: 'Gestión Scope 3 y API corporativa.',
-        icon: HiOfficeBuilding,
-      },
+      { label: 'Calculadora de vuelos', href: '/calculadora', clip: 'calculadora', description: 'El CO₂ de tu vuelo y cuánto cuesta compensarlo.', prefetchKey: 'calculator' },
+      { label: 'Proyectos', href: '/#proyectos', clip: 'proyectos', description: 'A dónde va tu compensación.' },
+      { label: 'Verificar un certificado', href: '/#verificar', clip: 'metodologia', description: 'Búscalo por su número.' },
+      { label: 'La app', href: '/#app', clip: 'contacto', description: 'Gratis para Android y iPhone.' },
     ],
   },
   {
-    id: 'transparencia',
-    label: 'Transparencia',
+    id: 'organizaciones',
+    label: 'Organizaciones',
     items: [
-      {
-        label: 'Verificación Blockchain',
-        href: '/#verificar',
-        description: 'Certificados NFT trazables en Polygon.',
-        icon: FaCube,
-      },
-      {
-        label: 'Metodología & Estándares',
-        href: '/metodologia',
-        description: 'Fórmula, distancia Haversine y factores DEFRA 2025.',
-        icon: FaShieldAlt,
-        prefetchKey: 'methodology',
-      },
-      {
-        label: 'Métodos de Pago',
-        href: '/pagos',
-        description: 'Webpay Plus, Visa y Mastercard seguros.',
-        icon: HiCreditCard,
-        prefetchKey: 'payments',
-      },
+      { label: 'Empresas', href: '/#empresas', clip: 'empresas', description: 'La huella de los viajes de tu equipo.' },
+      { label: 'Aliados', href: '/aliados', clip: 'aliados', description: 'Publica tu proyecto ambiental.', prefetchKey: 'partners' },
     ],
   },
   {
     id: 'recursos',
     label: 'Recursos',
     items: [
-      {
-        label: 'Blog de Impacto',
-        href: '/blog',
-        description: 'Guías de ecología y viajes conscientes.',
-        icon: FaNewspaper,
-        prefetchKey: 'blog',
-      },
-      {
-        label: 'Aliados & Partners',
-        href: '/aliados',
-        description: 'Programa para agencias, aerolíneas y hoteles.',
-        icon: FaHandshake,
-        prefetchKey: 'partners',
-      },
-      {
-        label: 'Atención y Soporte',
-        href: '/contacto',
-        description: 'Centro oficial de ayuda y consultas.',
-        icon: HiSupport,
-        prefetchKey: 'contact',
-      },
+      { label: 'Metodología', href: '/metodologia', clip: 'metodologia', description: 'Los factores DEFRA 2025 y la cuenta completa.', prefetchKey: 'methodology' },
+      { label: 'Blog', href: '/blog', clip: 'blog', description: 'Regulación, emisiones y logística.', prefetchKey: 'blog' },
+      { label: 'Contacto', href: '/contacto', clip: 'contacto', description: 'Escríbenos y te respondemos por correo.', prefetchKey: 'contact' },
+      { label: 'Métodos de pago', href: '/pagos', clip: 'pagos', description: 'Webpay Plus, Visa y Mastercard.', prefetchKey: 'payments' },
     ],
   },
 ];
 
-// En escritorio: dos menús desplegables y dos enlaces directos. "Recursos" va
-// como fila secundaria al pie de cada menú; en móvil el cajón tiene los tres.
-const DESKTOP_GROUPS = NAV_GROUPS.filter((g) => g.id !== 'recursos');
-const RESOURCE_ITEMS = NAV_GROUPS.find((g) => g.id === 'recursos')?.items ?? [];
-const DIRECT_LINKS = [
+const MOBILE_MAIN: NavItem[] = [
   { label: 'Proyectos', href: '/#proyectos' },
   { label: 'Empresas', href: '/#empresas' },
+  { label: 'Verificar un certificado', href: '/#verificar' },
+  { label: 'Metodología', href: '/metodologia' },
+  { label: 'Blog', href: '/blog' },
+];
+const MOBILE_MORE: NavItem[] = [
+  { label: 'Aliados', href: '/aliados' },
+  { label: 'Contacto', href: '/contacto' },
+  { label: 'Soporte', href: '/soporte' },
+  { label: 'Métodos de pago', href: '/pagos' },
 ];
 
-// Física de resorte orgánica, rápida y precisa
-const LIQUID_SPRING: Transition = {
-  type: 'spring',
-  stiffness: 380,
-  damping: 34,
-  mass: 0.75,
-};
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-// Auto-ocultado: por debajo de HIDE_AFTER_PX el header siempre se muestra;
-// SCROLL_DELTA_PX filtra el jitter del trackpad para no parpadear.
+// Por debajo de HIDE_AFTER_PX el header siempre se muestra; SCROLL_DELTA_PX
+// filtra el temblor del trackpad.
 const HIDE_AFTER_PX = 120;
 const SCROLL_DELTA_PX = 8;
 
-// Con el header oculto, acercar el mouse a menos de REVEAL_ZONE_PX del borde
-// superior lo muestra; sigue visible mientras el mouse no baje de KEEP_ZONE_PX
-// (el alto del header más un margen para alcanzar los menús).
+// Con el header oculto, el mouse a menos de REVEAL_ZONE_PX del borde lo muestra;
+// sigue visible hasta que baje de KEEP_ZONE_PX.
 const REVEAL_ZONE_PX = 56;
 const KEEP_ZONE_PX = 110;
 
@@ -163,8 +95,7 @@ const prefetchGroup = (groupId: string) => {
 };
 
 interface HeaderProps {
-  /** Sin fondo mientras la página está arriba del todo (la landing, cuyo hero
-   *  ya es claro). En el resto de páginas el header siempre tiene fondo. */
+  /** Sin fondo mientras la página está arriba del todo (la landing). */
   transparentAtTop?: boolean;
 }
 
@@ -175,9 +106,13 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
   const [peek, setPeek] = useState(false);
   const theme = useHeaderTheme();
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
-  const [mobileExpandedGroup, setMobileExpandedGroup] = useState<string | null>('soluciones');
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pointedHref, setPointedHref] = useState<string | null>(null);
+  const [news, setNews] = useState<NewsArticle | null>(null);
+  const vuelo = useFlight();
 
   const headerRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const leaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Grupo abierto por hover: el primer click sobre su trigger lo confirma en
   // vez de cerrarlo (antes hover abría y el click inmediato lo cerraba).
@@ -207,7 +142,17 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
           : user?.userType === 'b2b' ? '/b2b/dashboard'
             : '/dashboard';
 
-  /* ── Scroll effect: estado "scrolled" + ocultar al bajar / mostrar al subir ── */
+  // La última noticia se pide la primera vez que se abre "Recursos".
+  useEffect(() => {
+    if (activeGroup !== 'recursos' || news) return;
+    let alive = true;
+    fetchNews({ limit: 1 }).then(({ articles }) => alive && articles[0] && setNews(articles[0]));
+    return () => {
+      alive = false;
+    };
+  }, [activeGroup, news]);
+
+  /* Estado "scrolled" y ocultar al bajar / mostrar al subir. */
   useEffect(() => {
     let lastY = window.scrollY;
     let ticking = false;
@@ -283,13 +228,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
     return () => clearTimeout(timer);
   }, [location.pathname, location.hash, location.key]);
 
-  /* ── Cerrar el panel ante un scroll deliberado del usuario ──
-     Antes esto vivía en el mismo efecto que setScrolled, con `activeGroup`
-     como dependencia: al abrir un grupo (setActiveGroup) el efecto se
-     re-suscribía y ejecutaba onScroll() de inmediato en el mismo tick, así
-     que si la página ya estaba scrolleada (> 120px) el panel se cerraba
-     apenas se abría. Aquí solo reacciona a scroll real (evento 'scroll'),
-     nunca al montar/re-suscribirse. */
+  // Cierra el panel ante un scroll real, no al abrirlo con la página ya bajada.
   useEffect(() => {
     if (activeGroup === null) return;
     const startY = window.scrollY;
@@ -302,7 +241,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
     return () => window.removeEventListener('scroll', onScrollWhileOpen);
   }, [activeGroup]);
 
-  /* ── Click outside & Escape key listeners para cierre fluido ── */
+  // Click outside & Escape key listeners para cierre fluido
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
@@ -312,6 +251,10 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // El foco que estaba en el panel vuelve al botón que lo abrió.
+        if (panelRef.current?.contains(document.activeElement)) {
+          headerRef.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+        }
         setActiveGroup(null);
         setIsMenuOpen(false);
       }
@@ -325,7 +268,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
     };
   }, []);
 
-  /* ── Lock body scroll when mobile menu is open ── */
+  // Lock body scroll when mobile menu is open
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
@@ -377,7 +320,7 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
     setActiveGroup(null);
   }, []);
 
-  /* ── Cerrar todo al cambiar de ruta (incluye atrás/adelante del navegador) ── */
+  // Cerrar todo al cambiar de ruta (incluye atrás/adelante del navegador)
   useEffect(() => {
     closeMenu();
   }, [location.pathname, closeMenu]);
@@ -389,7 +332,10 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
     closeMenu();
   };
 
-  /* ── Manejo de Apertura / Cambio / Cierre de categorías ── */
+  // Manejo de Apertura / Cambio / Cierre de categorías
+  const focusPanel = () =>
+    requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>('a')?.focus());
+
   const toggleGroup = (groupId: string) => {
     if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current);
     if (activeGroup === groupId) {
@@ -436,397 +382,248 @@ const Header: React.FC<HeaderProps> = ({ transparentAtTop = false }) => {
   };
 
   const surfaceClass = [
-    'ctv-liquid-surface',
-    scrolled && 'ctv-liquid-surface--scrolled',
-    isExpanded && 'ctv-liquid-surface--expanded',
-    isHidden && 'ctv-liquid-surface--hidden',
-    isTransparent && 'ctv-liquid-surface--transparent',
-    theme === 'dark' && !isExpanded && 'ctv-liquid-surface--dark',
+    'hd',
+    scrolled && 'hd--scrolled',
+    isExpanded && 'hd--expanded',
+    isHidden && 'hd--hidden',
+    isTransparent && 'hd--transparent',
+    theme === 'dark' && !isExpanded && 'hd--dark',
   ]
     .filter(Boolean)
     .join(' ');
 
-  // reducedMotion="user": las animaciones de Motion (panel, chevrons, cards)
-  // respetan "reducir movimiento" del sistema, como ya lo hacía el CSS.
+  const isCurrent = (href: string) => (location.pathname === href ? 'page' as const : undefined);
+  const marked = activeGroup ?? hovered;
+  const groupIndex = NAV_GROUPS.findIndex((g) => g.id === activeGroup);
+  const previousIndex = useRef(groupIndex);
+  const direction = groupIndex >= previousIndex.current ? 1 : -1;
+  useEffect(() => {
+    previousIndex.current = groupIndex;
+  }, [groupIndex]);
+  const preview = currentGroupData?.items.find((item) => item.href === pointedHref) ?? currentGroupData?.items[0];
+  const calculatorHref = onLanding ? '/#calculadora' : '/calculadora';
+  const boleto = boletoDe(vuelo);
+
   return (
     <MotionConfig reducedMotion="user">
-      {/* ── Contenedor Único Liquid Glass ── */}
-      {/* border-radius y box-shadow ya no se animan aqui via Framer Motion -- ambas
-          propiedades fuerzan layout/paint en el hilo principal en cada frame del
-          spring, y Motion las recalculaba con su propio bucle de JS por encima de
-          eso. Ahora son una transicion CSS declarativa (ver .ctv-liquid-surface,
-          --scrolled y --expanded en Header.css) que el navegador interpola por su
-          cuenta; el spring de Motion se conserva solo para lo que si vale la pena
-          animar con fisica (el panel desplegable, mas abajo). */}
+      <div className={`hd-velo${isExpanded ? ' hd-velo--visible' : ''}`} aria-hidden="true" />
       <header
         ref={headerRef}
         className={surfaceClass}
         onMouseLeave={handleMouseLeaveHeader}
         onFocus={() => setHidden(false)}
       >
-        {/* Capa de refracción óptica decorativa */}
-        <div className="ctv-liquid-refraction" aria-hidden="true" />
-
-        {/* ── Barra Superior (Siempre visible y anclada al cuerpo del cristal) ── */}
-        <div className="ctv-liquid-bar">
-          {/* Logo */}
-          {/* El logo blanco se usa como máscara y toma el color del texto: el
-              mismo archivo (56 KB) sirve sobre fondo claro y oscuro. La versión
-              oscura pesa 181 KB. */}
-          <Link to="/" onClick={closeMenu} className="ctv-liquid-logo" aria-label="Compensatuviaje - Inicio">
-            <span className="ctv-liquid-logo__mark" aria-hidden="true" />
+        <div className="hd-bar">
+          <Link to="/" onClick={closeMenu} className="hd-logo" aria-label="Compensatuviaje, ir al inicio">
+            <span className="hd-logo__mark" aria-hidden="true" />
           </Link>
 
-          {/* Navegación Desktop: Disparadores con sombra sutil y sin bordes pesados */}
-          <nav className="ctv-liquid-nav" aria-label="Navegación principal">
-            {DESKTOP_GROUPS.map((group) => {
-              const isCurrentActive = activeGroup === group.id;
-              const hasActiveChild = group.items.some(
-                (item) => !item.href.startsWith('/#') && location.pathname === item.href
+          <nav className="hd-nav" aria-label="Navegación principal" onMouseLeave={() => setHovered(null)}>
+            {NAV_GROUPS.map((entry) => {
+              const id = entry.id;
+              const mark = marked === id && (
+                <motion.span layoutId="hd-marca" className="hd-nav__marca" transition={{ duration: 0.32, ease: EASE }} />
               );
-
+              const open = activeGroup === id;
+              const here = entry.items.some((item) => location.pathname === item.href);
               return (
-                <div key={group.id} className="ctv-liquid-trigger-wrap">
-                  <button
-                    type="button"
-                    className={`ctv-liquid-nav__trigger${isCurrentActive ? ' ctv-liquid-nav__trigger--expanded' : ''}${hasActiveChild ? ' ctv-liquid-nav__trigger--active' : ''}`}
-                    onClick={() => toggleGroup(group.id)}
-                    onPointerEnter={(e) => handlePointerEnterGroup(e, group.id)}
-                    aria-expanded={isCurrentActive}
-                    aria-controls={isCurrentActive ? 'liquid-panel' : undefined}
-                  >
-                    <span>{group.label}</span>
-                    <motion.span
-                      animate={{ rotate: isCurrentActive ? 180 : 0 }}
-                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                      className="ctv-liquid-nav__chevron-wrap"
-                    >
-                      <HiChevronDown className="ctv-liquid-nav__chevron" />
-                    </motion.span>
-                  </button>
-                </div>
+                <button
+                  key={id}
+                  type="button"
+                  className={`hd-nav__item${here ? ' hd-nav__item--aqui' : ''}`}
+                  onPointerEnter={(e) => {
+                    setHovered(id);
+                    handlePointerEnterGroup(e, id);
+                  }}
+                  onClick={(e) => {
+                    toggleGroup(id);
+                    // detail 0: se activó con el teclado.
+                    if (e.detail === 0 && !open) focusPanel();
+                  }}
+                  aria-expanded={open}
+                  aria-controls={open ? 'hd-panel' : undefined}
+                >
+                  {mark}
+                  <span>{entry.label}</span>
+                  <HiChevronDown className="hd-nav__flecha" aria-hidden="true" />
+                </button>
               );
             })}
-
-            {DIRECT_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                to={link.href}
-                className="ctv-liquid-nav__trigger ctv-liquid-nav__trigger--link"
-                onClick={() => setActiveGroup(null)}
-              >
-                <span>{link.label}</span>
-              </Link>
-            ))}
           </nav>
 
-          {/* Botones de Acción (Paleta Oficial de Marca) */}
-          <div className="ctv-liquid-actions">
+          <div className="hd-acciones">
             {isAuthenticated ? (
               <>
-                <Link to={dashboardPath} className="ctv-btn-liquid ctv-btn-liquid--ghost ctv-liquid-actions__desk">
-                  <FaChartBar />
-                  <span>Dashboard</span>
+                <Link to={dashboardPath} className="hd-cuenta hd-solo-escritorio">
+                  <span className="hd-cuenta__inicial" aria-hidden="true">{(userName ?? '?').charAt(0).toUpperCase()}</span>
+                  Mi panel
                 </Link>
-
-                <div className="ctv-liquid-user ctv-liquid-actions__desk">
-                  <div className="ctv-liquid-user__avatar">
-                    <FaUser />
-                  </div>
-                  <span className="ctv-liquid-user__name">
-                    {userName}
-                  </span>
-                </div>
-
-                <button onClick={handleLogout} className="ctv-btn-liquid ctv-btn-liquid--ghost ctv-liquid-actions__desk">
-                  Salir
-                </button>
+                <button type="button" onClick={handleLogout} className="hd-nav__item hd-solo-escritorio">Salir</button>
               </>
             ) : (
               <Link
                 to="/login"
-                className="ctv-btn-liquid ctv-btn-liquid--ghost ctv-liquid-actions__desk"
+                className="hd-nav__item hd-solo-escritorio"
                 onMouseEnter={() => prefetchRoute('login')}
                 onClick={() => setActiveGroup(null)}
               >
                 Entrar
               </Link>
             )}
-            {/* Visible desde el primer cuadro, también en móvil. */}
             <Link
-              to={onLanding ? '/#calculadora' : '/calculadora'}
-              className="ctv-btn-liquid ctv-btn-liquid--cta"
+              to={calculatorHref}
+              className="hd-cta"
               onMouseEnter={() => !onLanding && prefetchRoute('calculator')}
               onClick={handleCalculatorCta}
             >
               Calcula tu huella
             </Link>
+            <button
+              ref={hamburgerRef}
+              type="button"
+              className="hd-menu"
+              onClick={() => setIsMenuOpen(true)}
+              aria-expanded={isMenuOpen}
+              aria-haspopup="dialog"
+            >
+              Menú
+            </button>
           </div>
-
-          {/* Botón Móvil */}
-          <button
-            ref={hamburgerRef}
-            className="ctv-liquid-hamburger"
-            onClick={() => setIsMenuOpen((v) => !v)}
-            aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={isMenuOpen}
-          >
-            {isMenuOpen ? <HiX /> : <HiMenu />}
-          </button>
         </div>
 
-        {/* ── Extensión Líquida del Contenedor (Estilo Wren Compacto) ── */}
-        {/* El contenedor queda montado mientras haya un grupo activo; al cambiar
-            de grupo solo se hace crossfade del contenido, sin colapsar la altura. */}
         <AnimatePresence>
-          {isExpanded && currentGroupData && (
+          {currentGroupData && (
             <motion.div
-              key="liquid-panel"
-              id="liquid-panel"
-              className="ctv-liquid-body"
-              initial={{ opacity: 0, height: 0, y: -4, filter: 'blur(4px)' }}
-              animate={{ opacity: 1, height: 'auto', y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, height: 0, y: -4, filter: 'blur(3px)' }}
-              transition={{
-                height: LIQUID_SPRING,
-                opacity: { duration: 0.18, ease: 'easeOut' },
-                filter: { duration: 0.18 },
-              }}
+              key="panel"
+              id="hd-panel"
+              ref={panelRef}
+              className="hd-panel"
+              initial={{ height: 0 }}
+              animate={{ height: 'auto' }}
+              exit={{ height: 0 }}
+              transition={{ duration: 0.38, ease: EASE }}
             >
-              <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={currentGroupData.id}
-                role="region"
-                aria-label={currentGroupData.label}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.1 }}
-              >
-              {/* Título de sección sutil estilo Wren */}
-              <div className="ctv-liquid-section-title">{currentGroupData.label}</div>
+              <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+                <motion.div
+                  key={currentGroupData.id}
+                  role="region"
+                  aria-label={currentGroupData.label}
+                  className="hd-panel__grid"
+                  initial={{ opacity: 0, x: direction * 90 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: direction * -90 }}
+                  transition={{ duration: 0.32, ease: EASE }}
+                >
+                  <ul className="hd-panel__lista">
+                    {currentGroupData.items.map((item) => (
+                      <li key={item.href}>
+                        <Link
+                          to={item.href}
+                          className="hd-panel__link"
+                          aria-current={isCurrent(item.href)}
+                          onClick={closeMenu}
+                          onFocus={() => setPointedHref(item.href)}
+                          onMouseEnter={() => {
+                            setPointedHref(item.href);
+                            if (item.prefetchKey) prefetchRoute(item.prefetchKey);
+                          }}
+                        >
+                          <strong>{item.label}</strong>
+                          <span>{item.description}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
 
-              {/* Grid horizontal compacto de 3 columnas */}
-              <div className="ctv-liquid-grid">
-                {currentGroupData.items.map((item, idx) => {
-                  const Icon = item.icon;
-
-                  const cardInner = (
-                    <motion.div
-                      className="ctv-liquid-card"
-                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{
-                        delay: 0.03 * idx,
-                        duration: 0.22,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      onMouseEnter={() => item.prefetchKey && prefetchRoute(item.prefetchKey)}
-                    >
-                      <div className="ctv-liquid-card__icon-wrap">
-                        <Icon className="ctv-liquid-card__icon" />
-                      </div>
-
-                      <div className="ctv-liquid-card__text">
-                        <span className="ctv-liquid-card__title">{item.label}</span>
-                        <p className="ctv-liquid-card__desc">{item.description}</p>
-                      </div>
-                    </motion.div>
-                  );
-
-                  return (
-                    <Link
-                      key={item.href}
-                      to={item.href}
-                      className="ctv-liquid-card__link"
-                      onClick={closeMenu}
-                    >
-                      {cardInner}
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {/* Recursos: fila secundaria al pie de cada menú */}
-              <div className="ctv-liquid-more">
-                <span className="ctv-liquid-more__label">Recursos</span>
-                {RESOURCE_ITEMS.map((item) => (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    className="ctv-liquid-more__link"
-                    onClick={closeMenu}
-                    onMouseEnter={() => item.prefetchKey && prefetchRoute(item.prefetchKey)}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-              </motion.div>
+                  {preview?.clip && (
+                    <div className="hd-vista">
+                      <AnimatePresence initial={false}>
+                        <motion.div
+                          key={preview.href}
+                          className="hd-vista__capa"
+                          initial={{ clipPath: 'inset(0 0 0 100%)' }}
+                          animate={{ clipPath: 'inset(0 0 0 0%)' }}
+                          exit={{ opacity: 0.99 }}
+                          transition={{ duration: 0.5, ease: EASE }}
+                        >
+                          <ClipVivo nombre={preview.clip} unaVez />
+                          {preview.href === '/calculadora' && (
+                            <p className="hd-vista__texto">
+                              {vuelo.example ? 'Un ejemplo' : 'Tu último cálculo'}: {vuelo.cityFrom} a {vuelo.cityTo}
+                              <strong>{boleto.total} kg CO₂e</strong>
+                            </p>
+                          )}
+                          {preview.href === '/blog' && news && (
+                            <p className="hd-vista__texto">
+                              La última noticia
+                              <strong>{news.title}</strong>
+                            </p>
+                          )}
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+                  )}
+                </motion.div>
               </AnimatePresence>
             </motion.div>
           )}
         </AnimatePresence>
       </header>
 
-      {/* ── Mobile Drawer (Panel lateral táctil para vista responsive) ── */}
       <div
-        className={`ctv-liquid-drawer${isMenuOpen ? ' ctv-liquid-drawer--open' : ''}`}
+        ref={drawerPanelRef}
+        className={`hd-hoja${isMenuOpen ? ' hd-hoja--abierta' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menú"
         aria-hidden={!isMenuOpen}
       >
-        <div className="ctv-liquid-drawer__overlay" onClick={closeMenu} />
+        <div className="hd-hoja__top">
+          <Link to="/" onClick={closeMenu} className="hd-logo" aria-label="Compensatuviaje, ir al inicio">
+            <span className="hd-logo__mark" aria-hidden="true" />
+          </Link>
+          <button ref={drawerCloseRef} type="button" className="hd-menu" onClick={closeMenu}>Cerrar</button>
+        </div>
 
-        <div
-          ref={drawerPanelRef}
-          className="ctv-liquid-drawer__panel"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menú principal"
-        >
-          <div className="ctv-liquid-drawer__top">
-            <Link to="/" onClick={closeMenu} className="ctv-liquid-drawer__logo">
-              <img
-                src="/images/brand/logo-horizontal-white.svg"
-                alt="Compensatuviaje"
-                width="150"
-                height="32"
-              />
-            </Link>
-            <button 
-              ref={drawerCloseRef}
-              className="ctv-liquid-drawer__close" 
-              onClick={closeMenu} 
-              aria-label="Cerrar menú"
-            >
-              <HiX />
-            </button>
-          </div>
+        <nav className="hd-hoja__nav" aria-label="Menú">
+          <ul className="hd-hoja__principal">
+            {MOBILE_MAIN.map((item, i) => (
+              <li key={item.href} style={{ '--i': i } as React.CSSProperties}>
+                <Link to={item.href} onClick={closeMenu} aria-current={isCurrent(item.href)}>{item.label}</Link>
+              </li>
+            ))}
+          </ul>
+          <ul className="hd-hoja__mas">
+            {MOBILE_MORE.map((item) => (
+              <li key={item.href}>
+                <Link to={item.href} onClick={closeMenu} aria-current={isCurrent(item.href)}>{item.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          <nav className="ctv-liquid-drawer__nav">
-            {NAV_GROUPS.map((group) => {
-              const isExpandedMob = mobileExpandedGroup === group.id;
-
-              return (
-                <div key={group.id} className="ctv-liquid-drawer__accordion">
-                  <button
-                    className="ctv-liquid-drawer__accordion-header"
-                    onClick={() => setMobileExpandedGroup(isExpandedMob ? null : group.id)}
-                  >
-                    <span>{group.label}</span>
-                    <HiChevronDown 
-                      className={`ctv-liquid-drawer__accordion-chevron${isExpandedMob ? ' ctv-liquid-drawer__accordion-chevron--rotated' : ''}`} 
-                    />
-                  </button>
-
-                  {isExpandedMob && (
-                    <div className="ctv-liquid-drawer__accordion-body">
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
-
-                        const inner = (
-                          <>
-                            <div className="ctv-liquid-drawer__item-icon">
-                              <Icon />
-                            </div>
-                            <div className="ctv-liquid-drawer__item-text">
-                              <strong>{item.label}</strong>
-                              <small>{item.description}</small>
-                            </div>
-                          </>
-                        );
-
-                        return (
-                          <Link
-                            key={item.href}
-                            to={item.href}
-                            className="ctv-liquid-drawer__item"
-                            onClick={closeMenu}
-                          >
-                            {inner}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Acceso Directo Móvil */}
-            <Link
-              to="/calculadora"
-              onClick={closeMenu}
-              className="ctv-liquid-drawer__direct-cta"
-            >
-              <HiCalculator />
-              <span>Calculadora de Vuelos</span>
-              <HiArrowRight />
-            </Link>
-          </nav>
-
-          <div className="ctv-liquid-drawer__footer">
-            {isAuthenticated ? (
-              <>
-                <div className="ctv-liquid-drawer__user">
-                  <div className="ctv-liquid-user__avatar ctv-liquid-user__avatar--lg">
-                    <FaUser />
-                  </div>
-                  <div>
-                    <p className="ctv-liquid-drawer__user-name">
-                      {userName}
-                    </p>
-                    <p className="ctv-liquid-drawer__user-role">
-                      Usuario
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  to={dashboardPath}
-                  onClick={closeMenu}
-                  className="ctv-btn-liquid ctv-btn-liquid--glow ctv-btn-liquid--full"
-                >
-                  <FaChartBar />
-                  <span>Mi Dashboard</span>
-                </Link>
-                <button 
-                  onClick={handleLogout} 
-                  className="ctv-btn-liquid ctv-btn-liquid--ghost ctv-btn-liquid--full"
-                >
-                  Cerrar Sesión
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to={onLanding ? '/#calculadora' : '/calculadora'}
-                  onClick={(e) => {
-                    closeMenu();
-                    handleCalculatorCta(e);
-                  }}
-                  className="ctv-btn-liquid ctv-btn-liquid--glow ctv-btn-liquid--full"
-                >
-                  <span>Calcula tu huella</span>
-                  <HiArrowRight />
-                </Link>
-                <div className="ctv-liquid-drawer__auth-row">
-                  <Link
-                    to="/login"
-                    onClick={closeMenu}
-                    className="ctv-btn-liquid ctv-btn-liquid--outline ctv-btn-liquid--half"
-                  >
-                    Iniciar Sesión
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={closeMenu}
-                    className="ctv-btn-liquid ctv-btn-liquid--primary ctv-btn-liquid--half"
-                  >
-                    Registrarse
-                  </Link>
-                </div>
-              </>
-            )}
-          </div>
+        <div className="hd-hoja__pie">
+          <Link
+            to={calculatorHref}
+            onClick={(e) => {
+              closeMenu();
+              handleCalculatorCta(e);
+            }}
+            className="ctv-boton"
+          >
+            Calcula tu huella
+          </Link>
+          {isAuthenticated ? (
+            <div className="hd-hoja__cuenta">
+              <Link to={dashboardPath} onClick={closeMenu} className="ctv-boton ctv-boton--linea">Mi panel</Link>
+              <button type="button" onClick={handleLogout} className="ctv-boton ctv-boton--linea">Cerrar sesión</button>
+            </div>
+          ) : (
+            <div className="hd-hoja__cuenta">
+              <Link to="/login" onClick={closeMenu} className="ctv-boton ctv-boton--linea">Iniciar sesión</Link>
+              <Link to="/register" onClick={closeMenu} className="ctv-boton ctv-boton--linea">Crear cuenta</Link>
+            </div>
+          )}
         </div>
       </div>
     </MotionConfig>

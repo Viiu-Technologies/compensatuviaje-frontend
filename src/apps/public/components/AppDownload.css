@@ -1,10 +1,8 @@
-/* ==========================================================================
-   AppDownload.css — descarga de las apps (franja de la landing y pie)
-   ========================================================================== */
 @import './landing/tokens.css';
 
-/* ── Franja ── */
 .ad-section {
+  /* Las piezas del QR llegan desde fuera de la tarjeta. */
+  overflow: clip;
   background: var(--ctv-canvas);
   font-family: var(--ctv-font-body);
   padding: calc(var(--ctv-section-y) * 0.6) 0;
@@ -33,15 +31,6 @@
 .ad-copy {
   flex: 1 1 22rem;
   min-width: 0;
-}
-
-.ad-eyebrow {
-  margin: 0 0 var(--ctv-space-2);
-  font-size: var(--ctv-text-caption);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ctv-brand);
 }
 
 .ad-title {
@@ -81,9 +70,13 @@
   transform: translateY(-2px);
 }
 
+.ad-badge:active {
+  transform: scale(0.97);
+}
+
 .ad-badge:focus-visible {
-  outline: none;
-  box-shadow: var(--ctv-focus-ring);
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 2px;
 }
 
 /* Mismo alto visual para las dos (las guías de Apple y Google lo piden). */
@@ -94,7 +87,9 @@
 }
 
 .ad-other {
-  margin-top: var(--ctv-space-3);
+  display: block;
+  min-height: 44px;
+  margin-top: var(--ctv-space-1);
   padding: 0;
   border: 0;
   background: none;
@@ -111,13 +106,13 @@
 }
 
 .ad-other:focus-visible {
-  outline: none;
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 2px;
   border-radius: 4px;
-  box-shadow: var(--ctv-focus-ring);
 }
 
-/* ── QR ── */
 .ad-qr {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -182,4 +177,8 @@
 
 .ad-compact .ad-other:hover {
   color: #ffffff;
+}
+
+.ad-compact :is(.ad-badge, .ad-other):focus-visible {
+  outline-color: var(--ctv-brand-bright);
 }

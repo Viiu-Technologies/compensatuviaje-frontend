@@ -1,0 +1,156 @@
+@import '../components/landing/tokens.css';
+
+/* Base de Pagos, Soporte y Eliminar cuenta. */
+.pi-page {
+  background: var(--ctv-canvas);
+  color: var(--ctv-ink);
+  font-family: var(--ctv-font-body);
+  overflow-x: clip;
+}
+
+.pi-container {
+  max-width: var(--ctv-page-max);
+  margin: 0 auto;
+  padding: 0 var(--ctv-gutter);
+}
+
+.pi-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: min(640px, 82vh);
+  padding: 8rem 0 clamp(3rem, 6vw, 5rem);
+  background: var(--ctv-teal-950);
+}
+
+.pi-hero > .pi-container { width: 100%; }
+
+.pi-hero .clip--fondo::after {
+  content: '';
+  /* La franja de arriba sostiene el menú sobre ventanas claras. */
+  background:
+    linear-gradient(180deg, rgba(1, 33, 32, 0.82) 0, rgba(1, 33, 32, 0.66) 68px, rgba(1, 33, 32, 0) 170px),
+    linear-gradient(90deg, rgba(1, 33, 32, 0.88) 34%, rgba(1, 33, 32, 0.08) 84%);
+}
+
+.pi-title {
+  max-width: 13ch;
+  margin: 0 0 var(--ctv-space-5);
+  font-family: var(--ctv-font-display);
+  font-size: clamp(2.4rem, 6vw, 4.75rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.pi-lead {
+  max-width: 48ch;
+  margin: 0 0 var(--ctv-space-6);
+  font-size: var(--ctv-text-body-lg);
+  line-height: 1.6;
+  color: #DCE9E5;
+}
+
+.pi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ctv-space-3);
+}
+
+.pi-section { padding: clamp(3.5rem, 7vw, 6rem) 0; }
+.pi-section--tinted { background: var(--ctv-canvas-2); }
+
+.pi-h2 {
+  margin: 0;
+  font-family: var(--ctv-font-display);
+  font-size: var(--ctv-text-h1);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--ctv-brand-deep);
+  text-wrap: balance;
+}
+
+.pi-texto {
+  max-width: 62ch;
+  margin: var(--ctv-space-4) 0 0;
+  line-height: 1.7;
+  color: var(--ctv-ink-soft);
+}
+
+.pi-dos { display: grid; gap: var(--ctv-space-8); }
+
+@media (min-width: 900px) {
+  .pi-dos {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(3rem, 7vw, 6rem);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .pi-hero { min-height: 0; padding-bottom: 5.5rem; }
+  .pi-hero .clip--fondo::after { background: rgba(1, 33, 32, 0.68); }
+}
+
+@media (max-width: 480px) {
+  .pi-actions .ctv-boton { flex: 1 1 100%; }
+}
+
+/* Preguntas que se abren. */
+.pi-pregunta { border-top: 1px solid var(--ctv-rule-strong); }
+.pi-pregunta:last-child { border-bottom: 1px solid var(--ctv-rule-strong); }
+
+.pi-pregunta summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ctv-space-4);
+  min-height: 72px;
+  padding: var(--ctv-space-4) 0;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ctv-brand-deep);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pi-pregunta summary::-webkit-details-marker { display: none; }
+
+.pi-pregunta summary::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform 0.25s var(--ctv-ease-out);
+}
+
+.pi-pregunta[open] summary::after { transform: translateY(3px) rotate(225deg); }
+.pi-pregunta summary:hover { color: var(--ctv-accent-contrast); }
+
+.pi-pregunta summary:focus-visible {
+  outline: 3px solid var(--ctv-accent-contrast);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.pi-pregunta__cuerpo { padding: 0 0 var(--ctv-space-6); }
+
+.pi-pregunta__cuerpo p {
+  max-width: 62ch;
+  margin: 0 0 var(--ctv-space-3);
+  line-height: 1.7;
+  color: var(--ctv-ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pi-pregunta summary::after { transition: none; }
+}

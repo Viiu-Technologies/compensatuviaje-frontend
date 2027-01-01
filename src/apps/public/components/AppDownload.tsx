@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from '../../../shared/config/apps';
+import { onRevealCleanup, sectionTimeline, useGsapReveal } from '../hooks/useGsapReveal';
+import { armarPorPiezas, tituloVivo } from '../hooks/vida';
 import './AppDownload.css';
 
 type Platform = 'android' | 'ios' | null;
@@ -72,6 +74,21 @@ const AppDownload: React.FC<{ variant?: 'section' | 'compact' }> = ({ variant = 
     </button>
   );
 
+  // El QR se arma con piezas que llegan de todos lados. En la variante compacta
+  // la referencia no se asigna y no corre nada.
+  const scopeRef = useGsapReveal<HTMLElement>((root) => {
+    const tl = sectionTimeline(root)
+      .add(tituloVivo(root, '.ad-title'), 0)
+      .from('.ad-lead', { x: -90, autoAlpha: 0, duration: 0.7 }, 0.25)
+      // La imagen y no el enlace: la transición CSS del enlace lo dejaría torcido.
+      .from('.ad-badge img', { y: 80, rotation: (i: number) => (i ? 14 : -14), autoAlpha: 0, duration: 0.8, ease: 'back.out(2)', stagger: 0.12 }, 0.4);
+    const qr = root.querySelector<HTMLImageElement>('.ad-qr img');
+    if (!qr) return;
+    const { giro, terminar } = armarPorPiezas(qr);
+    onRevealCleanup(terminar);
+    tl.add(giro, 0.2);
+  }, []);
+
   if (variant === 'compact') {
     return (
       <div className="ad-compact">
@@ -83,13 +100,12 @@ const AppDownload: React.FC<{ variant?: 'section' | 'compact' }> = ({ variant = 
   }
 
   return (
-    <section className="ad-section" aria-labelledby="ad-title">
+    <section ref={scopeRef} className="ad-section" id="app" aria-labelledby="ad-title">
       <div className="ad-container">
         <div className="ad-card">
           <div className="ad-copy">
-            <p className="ad-eyebrow">App para personas</p>
             <h2 id="ad-title" className="ad-title">CompensaTuViaje también en tu teléfono</h2>
-            <p className="ad-lead">Descarga la app gratis en Android o iPhone.</p>
+            <p className="ad-lead">La app para personas es gratis en Android y iPhone.</p>
             {badges}
             {otherStore}
           </div>

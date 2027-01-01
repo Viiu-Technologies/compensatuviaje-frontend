@@ -1,0 +1,73 @@
+@import '../landing/tokens.css';
+
+.arb {
+  position: relative;
+  background: var(--ctv-brand-deep);
+  font-family: var(--ctv-font-body);
+  color: #ffffff;
+}
+
+.arb-fija {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 480px;
+  overflow: hidden;
+}
+
+.arb-lienzo {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.arb-frase {
+  position: relative;
+  margin: 0;
+  padding: clamp(80px, 11vh, 120px) clamp(16px, 5vw, 80px) 0;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(1.9rem, 4.6vw, 4.4rem);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: inherit;
+}
+
+.arb-frase span {
+  display: block;
+}
+
+.arb-cifra {
+  text-align: right;
+  font-weight: 800;
+}
+
+.arb-frase .arb-n {
+  font-size: clamp(5.5rem, min(19vw, 24vh), 15rem);
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.arb-fuente {
+  position: relative;
+  margin: 12px 0 0;
+  padding: 0 clamp(16px, 5vw, 80px);
+  text-align: right;
+  font-size: 0.95rem;
+  color: #CFE0DA;
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 540px) {
+  .arb {
+    height: 300vh;
+  }
+
+  .arb-fija {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100lvh;
+  }
+}

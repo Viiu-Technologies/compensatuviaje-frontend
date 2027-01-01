@@ -29,10 +29,11 @@ const API_URL =
 interface ListResult {
   articles: NewsArticle[];
   pagination: NewsPagination | null;
+  /** La API no respondió bien: no es lo mismo que "no hay noticias". */
+  failed?: boolean;
 }
 
-const EMPTY: ListResult = { articles: [], pagination: null };
-
+const FAILED: ListResult = { articles: [], pagination: null, failed: true };
 export interface FetchNewsParams {
   category?: string;
   country?: string;
@@ -43,9 +44,7 @@ export interface FetchNewsParams {
 /**
  * Listado de noticias publicadas.
  *
- * Si la API falla devuelve lista vacía: la sección se degrada a un estado vacío
- * honesto. La versión anterior tenía artículos de relleno hardcodeados, y eso es
- * peor que no mostrar nada — el lector no distingue lo real de lo inventado.
+ * Si la API falla devuelve lista vacía con `failed`, nunca artículos de relleno.
  */
 export const fetchNews = async (params: FetchNewsParams = {}): Promise<ListResult> => {
   try {
@@ -56,17 +55,17 @@ export const fetchNews = async (params: FetchNewsParams = {}): Promise<ListResul
     query.set('limit', String(params.limit ?? 12));
 
     const res = await fetch(`${API_URL}/news?${query.toString()}`);
-    if (!res.ok) return EMPTY;
+    if (!res.ok) return FAILED;
 
     const json = await res.json();
-    if (!json?.success) return EMPTY;
+    if (!json?.success) return FAILED;
 
     return {
       articles: Array.isArray(json.data) ? json.data : [],
       pagination: json.pagination ?? null,
     };
   } catch {
-    return EMPTY;
+    return FAILED;
   }
 };
 
@@ -149,4 +148,34 @@ export const formatNewsDate = (iso: string | null): string => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+// Fotos propias para las notas que llegan sin imagen.
+const FALLBACK_IMAGES = [
+  '/images/blog/regulation.webp',
+  '/images/blog/logistics.webp',
+  '/images/blog/maritime.webp',
+  '/images/blog/forest.webp',
+];
+
+const CATEGORY_FALLBACK_IMAGE: Record<string, string> = {
+  regulacion: '/images/blog/regulation.webp',
+  'esg-reporting': '/images/blog/regulation.webp',
+  financiamiento: '/images/blog/regulation.webp',
+  'transporte-sostenible': '/images/blog/logistics.webp',
+  electromovilidad: '/images/blog/logistics.webp',
+  tecnologia: '/images/blog/logistics.webp',
+  combustibles: '/images/blog/maritime.webp',
+  industria: '/images/blog/maritime.webp',
+  emisiones: '/images/blog/maritime.webp',
+  'mercados-carbono': '/images/blog/forest.webp',
+  'huella-carbono': '/images/blog/forest.webp',
+  descarbonizacion: '/images/blog/forest.webp',
+};
+
+export const getArticleImageUrl = (article: NewsArticle, index: number): string => {
+  if (article.image?.url) return article.image.url;
+  const matched = article.categories.find((slug) => CATEGORY_FALLBACK_IMAGE[slug]);
+  if (matched) return CATEGORY_FALLBACK_IMAGE[matched];
+  return FALLBACK_IMAGES[index % FALLBACK_IMAGES.length];
 };

@@ -1,205 +1,180 @@
-import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  HiArrowLeft,
-  HiMail,
-  HiOutlineClock,
-  HiShieldCheck,
-  HiOutlineChatAlt2,
-  HiOutlineQuestionMarkCircle,
-} from 'react-icons/hi';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import ClipVivo from '../components/ClipVivo';
 import ContactSection from '../components/ContactSection';
+import { sectionTimeline, useGsapReveal } from '../hooks/useGsapReveal';
+import { enterFrom } from '../hooks/motion';
+import { tituloVivo } from '../hooks/vida';
+import { useDarkHeaderOver } from '../hooks/useHeaderTheme';
 import { LEGAL, LEGAL_ROUTES } from '../../../shared/config/legal';
 import { PUBLIC_SEO } from '../../../shared/config/publicSeo';
 import { useSeo } from '../../../shared/utils/useSeo';
-import './ContactPage.css';
+import '../components/landing/boton.css';
+import './PaginaInterior.css';
 import './SupportPage.css';
 
-interface SupportTopic {
-  id?: string;
-  title: string;
-  body: React.ReactNode;
-  link?: { to: string; label: string };
-  highlight?: boolean;
-}
-
-const SUPPORT_TOPICS: SupportTopic[] = [
+const TEMAS = [
   {
-    title: 'Inicio de sesión y acceso (Google, Apple ID o correo)',
-    body: (
+    id: 'acceso',
+    corto: 'Entrar a mi cuenta',
+    titulo: 'No puedo entrar a mi cuenta',
+    cuerpo: (
       <>
-        Funciona en <strong>Android, iOS y web</strong>. Si usaste <strong>Google Sign-In</strong> o{' '}
-        <strong>Sign in with Apple</strong> (incluso con correo privado reenviado), vuelve a ingresar con
-        la misma cuenta para conservar tus trayectos y certificados. Si tienes problemas de acceso,
-        escríbenos indicando tu correo.
+        <p>
+          Entra con la misma cuenta que usaste la primera vez, sea Google, Apple o correo. Si elegiste ocultar tu correo
+          con Apple, vuelve a entrar con Apple. Así conservas tus trayectos y certificados.
+        </p>
+        <p>Si aun así no puedes, escríbenos desde el correo de tu cuenta.</p>
+        <Link to="/forgot-password" className="ctv-enlace">Recuperar la contraseña de una cuenta con correo</Link>
       </>
     ),
   },
   {
-    title: 'Trayectos terrestres, distancia y permisos GPS (Android e iOS)',
-    body: (
+    id: 'trayectos',
+    corto: 'Trayectos y GPS',
+    titulo: 'La app no mide mi trayecto o lo deja abierto',
+    cuerpo: (
       <>
-        Para medir la distancia y el modo de transporte de tus desplazamientos terrestres, la app móvil en{' '}
-        <strong>Android e iOS</strong> necesita permisos de ubicación (GPS) y movimiento/actividad mientras
-        registras un recorrido. Si el trayecto no calcula distancia o queda abierto, revisa los permisos de
-        ubicación en los ajustes del teléfono y verifica tu conexión para sincronizar.
+        <p>
+          Para medir la distancia y el modo de transporte, la app necesita permiso de ubicación y de movimiento mientras
+          registras el recorrido. Revísalos en los ajustes de tu teléfono Android o iPhone.
+        </p>
+        <p>Después comprueba tu conexión: el trayecto tiene que sincronizarse.</p>
+        <Link to={`${LEGAL_ROUTES.privacy}#ubicacion`} className="ctv-enlace">Cómo usamos tu ubicación</Link>
       </>
     ),
-    link: { to: `${LEGAL_ROUTES.privacy}#ubicacion`, label: 'Ver uso de ubicación y permisos' },
   },
   {
-    title: 'Vuelos, certificados digitales y pagos con Webpay',
-    body: (
+    id: 'pagos',
+    corto: 'Pagos y certificados',
+    titulo: 'Mi pago quedó pendiente o no encuentro mi certificado',
+    cuerpo: (
       <>
-        Tus cálculos, contribuciones climáticas y certificados se sincronizan entre Android, iOS y la web
-        (verificables en el <Link to="/#verificar">buscador público</Link>). Si un pago con Webpay quedó
-        pendiente o necesitas revisar un reembolso, indícanos la fecha aproximada y el correo de tu cuenta.
+        <p>
+          Tus cálculos y certificados son los mismos en Android, iPhone y la web. Puedes buscar cualquier certificado por
+          su número en el <Link to="/#verificar" className="ctv-enlace">verificador público</Link>.
+        </p>
+        <p>
+          Si un pago con Webpay quedó pendiente o quieres un reembolso, escríbenos con la fecha aproximada y el correo de
+          tu cuenta.
+        </p>
+        <Link to={LEGAL_ROUTES.refunds} className="ctv-enlace">Política de reembolsos</Link>
       </>
     ),
-    link: { to: LEGAL_ROUTES.refunds, label: 'Ver Política de Reembolsos' },
   },
   {
     id: 'eliminar-cuenta',
-    title: 'Cómo eliminar tu cuenta y datos (Android, iOS y Web)',
-    highlight: true,
-    body: (
+    corto: 'Eliminar mi cuenta',
+    titulo: 'Quiero eliminar mi cuenta',
+    cuerpo: (
       <>
-        Puedes eliminar tu cuenta en cualquier momento desde la opción <strong>Eliminar cuenta</strong>{' '}
-        dentro de la app móvil Android o iOS (si ingresaste con Apple, la app solicitará reconfirmar con tu
-        Apple ID para revocar el acceso), o enviarnos una solicitud web sin necesidad de abrir la
-        aplicación.
+        <p>
+          Puedes hacerlo desde la app, desde la web o con una solicitud sin iniciar sesión. Si entraste con Apple, la app
+          te pedirá confirmar con tu Apple ID.
+        </p>
+        <Link to="/eliminar-cuenta" className="ctv-enlace">Ver los pasos y qué datos se conservan</Link>
       </>
     ),
-    link: { to: '/eliminar-cuenta', label: 'Solicitar eliminación y ver datos retenidos' },
   },
 ];
 
-const SupportPage: React.FC = () => {
+const SupportPage = () => {
   useSeo(PUBLIC_SEO['/soporte']);
+  const { hash } = useLocation();
+  const pedido = TEMAS.find((t) => `#${t.id}` === hash)?.id;
+  const [abierto, setAbierto] = useState<string | null>(pedido ?? TEMAS[0].id);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!pedido) window.scrollTo(0, 0);
+    else {
+      setAbierto(pedido);
+      document.getElementById(pedido)?.scrollIntoView();
+    }
+  }, [pedido]);
+
+  const irA = (id: string) => {
+    setAbierto(id);
+    const tema = document.getElementById(id);
+    tema?.querySelector('summary')?.focus({ preventScroll: true });
+    tema?.scrollIntoView({ block: 'center' });
+  };
+
+  const heroRef = useGsapReveal<HTMLElement>((root) => {
+    sectionTimeline(root, { scrollTrigger: undefined, delay: 0.1 })
+      .add(tituloVivo(root, '.pi-title'), 0)
+      .add(enterFrom('.pi-lead', 'left', { x: -60 }), 0.3)
+      .add(enterFrom('.sp-atajos button', 'right', { x: 90, stagger: 0.07 }), 0.35);
+  }, []);
+  useDarkHeaderOver(heroRef);
+
+  const temasRef = useGsapReveal<HTMLElement>((root) => {
+    sectionTimeline(root)
+      .add(tituloVivo(root, '.pi-h2'), 0)
+      .add(enterFrom('.pi-pregunta', 'right', { x: 70, stagger: 0.08 }), 0.1);
   }, []);
 
   return (
-    <div className="cp-page">
-      <Header />
-
-      <main className="cp-main">
-        <section className="cp-hero">
-          <div className="cp-container">
-            <Link to="/" className="cp-back-link">
-              <HiArrowLeft aria-hidden="true" /> Volver al inicio
-            </Link>
-
-            <span className="cp-eyebrow">
-              <HiOutlineChatAlt2 aria-hidden="true" /> Centro de Soporte
-            </span>
-
-            <h1 className="cp-title">
-              Soporte y ayuda para la app móvil y la plataforma web.
-            </h1>
-
-            <p className="cp-lead">
-              ¿Tienes algún problema con tu cuenta, tus viajes, tus certificados o tu sesión en la app de{' '}
-              {LEGAL.brand}? Aquí encuentras nuestras guías rápidas y canales directos de atención.
-            </p>
-
-            <div className="cp-meta-cards">
-              <div className="cp-meta-card">
-                <HiOutlineClock className="cp-meta-card__icon" aria-hidden="true" />
-                <div>
-                  <h4>Tiempo de respuesta</h4>
-                  <p>Menos de 24 horas hábiles</p>
-                </div>
-              </div>
-
-              <div className="cp-meta-card">
-                <HiMail className="cp-meta-card__icon" aria-hidden="true" />
-                <div>
-                  <h4>Correo de soporte directo</h4>
-                  <a href={`mailto:${LEGAL.emails.support}?subject=Soporte%20App%20CompensaTuViaje`}>
-                    {LEGAL.emails.support}
-                  </a>
-                </div>
-              </div>
-
-              <div className="cp-meta-card">
-                <HiShieldCheck className="cp-meta-card__icon" aria-hidden="true" />
-                <div>
-                  <h4>Privacidad y cuenta</h4>
-                  <Link to={LEGAL_ROUTES.privacy}>Política de Privacidad</Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="sp-guides-section" aria-labelledby="sp-guides-heading">
-          <div className="cp-container">
-            <div className="sp-guides-header">
-              <h2 id="sp-guides-heading" className="sp-guides-title">
-                Guías rápidas de ayuda
-              </h2>
-              <p className="sp-guides-sub">
-                Soluciones frecuentes para quienes usan la aplicación móvil (Android e iOS) o la plataforma web.
-              </p>
-            </div>
-
-            <div className="sp-guides-grid">
-              {SUPPORT_TOPICS.map((topic) => (
-                <article
-                  key={topic.title}
-                  id={topic.id}
-                  className={`sp-guide-card ${topic.highlight ? 'sp-guide-card--highlight' : ''}`}
-                >
-                  <h3>{topic.title}</h3>
-                  <p>{topic.body}</p>
-                  {topic.link && (
-                    <Link to={topic.link.to} className="sp-guide-card__link">
-                      {topic.link.label} →
-                    </Link>
-                  )}
-                </article>
+    <div className="pi-page">
+      <Header transparentAtTop />
+      <main>
+        <section ref={heroRef} className="pi-hero">
+          <ClipVivo nombre="soporte" className="clip--fondo" portada />
+          <div className="pi-container">
+            <h1 className="pi-title">¿Qué necesitas resolver?</h1>
+            <p className="pi-lead">Ayuda para la app de {LEGAL.brand} en Android y iPhone, y para la web.</p>
+            <div className="sp-atajos">
+              {TEMAS.map((t) => (
+                <button key={t.id} type="button" className="ctv-boton ctv-boton--claro" onClick={() => irA(t.id)}>
+                  {t.corto}
+                </button>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="cp-form-wrapper">
+        <section ref={temasRef} className="pi-section">
+          <div className="pi-container pi-dos">
+            <div>
+              <h2 className="pi-h2">Guías rápidas</h2>
+              <p className="pi-texto">
+                Sobre la huella y los factores, mira las{' '}
+                <Link to="/#faq" className="ctv-enlace">preguntas frecuentes</Link> o la{' '}
+                <Link to="/metodologia" className="ctv-enlace">metodología</Link>.
+              </p>
+            </div>
+            <div>
+              {TEMAS.map((t) => (
+                <details key={t.id} id={t.id} className="pi-pregunta sp-tema" open={abierto === t.id}>
+                  <summary
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setAbierto((id) => (id === t.id ? null : t.id));
+                    }}
+                  >
+                    {t.titulo}
+                  </summary>
+                  <div className="pi-pregunta__cuerpo">{t.cuerpo}</div>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <div className="pi-section--tinted">
           <ContactSection
             defaultSubject="soporte_tecnico"
             contactEmail={LEGAL.emails.support}
             sectionId="formulario-soporte"
-            eyebrow="Soporte Técnico"
-            titleTop="¿Necesitas ayuda"
-            titleAccent="con tu cuenta o la app?"
-            lede="Cuéntanos qué ocurrió en la app móvil (Android o iOS) o en la web (si puedes, indica el correo de tu cuenta y tu dispositivo) y nuestro equipo te responderá en menos de 24 horas hábiles."
+            title="Cuéntanos qué pasó"
+            lede="Dinos qué teléfono usas y qué intentabas hacer. Te respondemos en menos de 24 horas hábiles."
           />
-        </section>
-
-        <section className="cp-faq-link-section">
-          <div className="cp-container">
-            <div className="cp-faq-box">
-              <HiOutlineQuestionMarkCircle className="cp-faq-icon" aria-hidden="true" />
-              <div>
-                <h3>¿Buscas dudas sobre factores DEFRA o certificados?</h3>
-                <p>Revisa las preguntas frecuentes o consulta cómo calculamos las emisiones de cada vuelo.</p>
-              </div>
-              <Link to="/#faq" className="cp-faq-btn">
-                Ver Preguntas Frecuentes
-              </Link>
-            </div>
-          </div>
-        </section>
+        </div>
       </main>
-
       <Footer />
     </div>
   );
 };
 
 export default SupportPage;
-

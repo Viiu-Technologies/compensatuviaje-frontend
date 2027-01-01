@@ -4,51 +4,17 @@ import {
   fetchNews,
   fetchNewsCategories,
   formatNewsDate,
+  getArticleImageUrl,
   type NewsArticle,
   type NewsCategory,
 } from '../services/newsService';
 import NewsletterSignup from '../components/NewsletterSignup';
 import Header from '../components/Header';
+import ClipVivo from '../components/ClipVivo';
 import Footer from '../components/Footer';
+import { useSeo } from '../../../shared/utils/useSeo';
+import '../components/landing/boton.css';
 import './BlogPage.css';
-
-/**
- * Portada editorial de noticias.
- *
- * Estructura:
- *   1. Cabecera compacta con filtros y accesos discretos (Inicio / RSS).
- *   2. Bloque principal asimétrico: destacada (izquierda) + 3 recientes (derecha).
- *   3. Grilla de 3 columnas con zoom suave y reveal de "Por qué importa" al hover.
- *   4. Franja compacta de criterio editorial antes del alta al boletín.
- */
-const FALLBACK_IMAGES = [
-  '/images/blog/regulation.webp',
-  '/images/blog/logistics.webp',
-  '/images/blog/maritime.webp',
-  '/images/blog/forest.webp',
-];
-
-const CATEGORY_FALLBACK_IMAGE: Record<string, string> = {
-  regulacion: '/images/blog/regulation.webp',
-  'esg-reporting': '/images/blog/regulation.webp',
-  financiamiento: '/images/blog/regulation.webp',
-  'transporte-sostenible': '/images/blog/logistics.webp',
-  electromovilidad: '/images/blog/logistics.webp',
-  tecnologia: '/images/blog/logistics.webp',
-  combustibles: '/images/blog/maritime.webp',
-  industria: '/images/blog/maritime.webp',
-  emisiones: '/images/blog/maritime.webp',
-  'mercados-carbono': '/images/blog/forest.webp',
-  'huella-carbono': '/images/blog/forest.webp',
-  descarbonizacion: '/images/blog/forest.webp',
-};
-
-const getArticleImageUrl = (article: NewsArticle, index: number): string => {
-  if (article.image?.url) return article.image.url;
-  const matched = article.categories.find((slug) => CATEGORY_FALLBACK_IMAGE[slug]);
-  if (matched) return CATEGORY_FALLBACK_IMAGE[matched];
-  return FALLBACK_IMAGES[index % FALLBACK_IMAGES.length];
-};
 
 const ArticleMedia = ({
   article,
@@ -58,52 +24,58 @@ const ArticleMedia = ({
   article: NewsArticle;
   index: number;
   variant?: 'feature' | 'rail' | 'card';
-}) => {
-  const showReveal = variant !== 'rail' && Boolean(article.whyItMatters);
-  const src = getArticleImageUrl(article, index);
+}) => (
+  <div className={`blog-media blog-media--${variant}`}>
+    <img
+      src={getArticleImageUrl(article, index)}
+      alt=""
+      width={1200}
+      height={675}
+      loading={variant === 'feature' ? 'eager' : 'lazy'}
+      fetchPriority={variant === 'feature' ? 'high' : undefined}
+      className="blog-media__img"
+    />
+    {article.image?.aiGenerated && variant !== 'rail' && (
+      <span className="blog-media__ai-tag">Imagen hecha con IA</span>
+    )}
+  </div>
+);
 
-  return (
-    <div className={`blog-media blog-media--${variant}`}>
-      <img
-        src={src}
-        alt=""
-        loading={variant === 'feature' ? 'eager' : 'lazy'}
-        className="blog-media__img"
-      />
+const ArticleMeta = ({ article }: { article: NewsArticle }) => (
+  <p className="blog-meta">
+    <span className="blog-meta__fuente">{article.source?.name ?? 'Fuente sin nombre'}</span>
+    {article.publishedAt && <time dateTime={article.publishedAt}>{formatNewsDate(article.publishedAt)}</time>}
+  </p>
+);
 
-      {showReveal && (
-        <div className="blog-media__reveal" aria-hidden="true">
-          <span className="blog-media__reveal-label">Por qué importa</span>
-          <p className="blog-media__reveal-text">{article.whyItMatters}</p>
-        </div>
-      )}
-
-      {article.image?.aiGenerated && variant !== 'rail' && (
-        <span className="blog-media__ai-tag">Imagen IA</span>
-      )}
-    </div>
-  );
+// Fuera de PUBLIC_SEO a propósito: el build escribiría blog/index.html y taparía el HTML que arma el backend.
+const SEO = {
+  title: 'Noticias de emisiones, regulación y transporte',
+  description: 'Resúmenes de noticias sobre regulación, emisiones y logística, hechos con IA y revisados por una persona antes de publicarse.',
+  path: '/blog',
 };
 
 const BlogPage = () => {
+  useSeo(SEO);
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [categories, setCategories] = useState<NewsCategory[]>([]);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
 
     const load = async () => {
-      setLoading(true);
-      const [{ articles: data }, cats] = await Promise.all([
+      setStatus('loading');
+      const [{ articles: data, failed }, cats] = await Promise.all([
         fetchNews({ category: activeCategory ?? undefined, limit: 13 }),
         categories.length ? Promise.resolve(categories) : fetchNewsCategories(),
       ]);
       if (!alive) return;
       setArticles(data);
       if (!categories.length) setCategories(cats);
-      setLoading(false);
+      setStatus(failed ? 'failed' : 'ready');
     };
 
     load();
@@ -111,233 +83,123 @@ const BlogPage = () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCategory]);
+  }, [activeCategory, attempt]);
 
   // Solo se ofrecen las categorías que de verdad tienen artículos.
   const usedCategories = categories.filter((c) =>
     activeCategory ? true : articles.some((a) => a.categories.includes(c.slug))
   );
 
-  const featured = articles[0] ?? null;
-  const railArticles = articles.slice(1, 4);
-  const gridArticles = articles.slice(4);
+  const [featured, ...others] = articles;
+  const railArticles = others.slice(0, 3);
+  const gridArticles = others.slice(3);
 
   return (
     <div className="blog-page">
       <Header />
       <main>
         <section className="blog-masthead">
-          <div className="blog-masthead__top">
-            <div className="blog-masthead__intro">
-              <span className="blog-masthead__eyebrow">Noticias del sector</span>
-              <h1 className="blog-masthead__title">
-                Regulación, emisiones y logística en Chile
-              </h1>
-              <p className="blog-masthead__lead">
-                Resúmenes propios con el impacto real para el transporte y las empresas.
-              </p>
-            </div>
+          <ClipVivo nombre="blog" className="blog-masthead__clip" portada />
+          <h1 className="blog-masthead__title">Noticias que cambian cómo se viaja y se transporta</h1>
+          <p className="blog-masthead__lead">
+            Regulación, emisiones y logística en resúmenes breves. Los redactamos con IA y una persona los revisa
+            antes de publicarlos. También puedes seguirlos por <a href="/blog/feed.xml" className="ctv-enlace">RSS</a>.
+          </p>
 
-            <nav className="blog-masthead__links" aria-label="Accesos rápidos del blog">
-              <Link to="/" className="blog-quiet-link">
-                <span aria-hidden="true">←</span> Volver al inicio
-              </Link>
-              <a
-                href="/blog/feed.xml"
-                target="_blank"
-                rel="noreferrer"
-                className="blog-quiet-link blog-quiet-link--rss"
-              >
-                <span className="blog-rss-dot" aria-hidden="true" />
-                RSS
-              </a>
-            </nav>
-          </div>
-
-          <div className="blog-masthead__bar">
-            {usedCategories.length > 0 ? (
-              <div className="blog-filters" role="tablist" aria-label="Filtrar por categoría">
+          {usedCategories.length > 0 && (
+            <div className="blog-filters" role="group" aria-label="Filtrar por tema">
+              {[{ slug: null, label: 'Todas' }, ...usedCategories].map((c) => (
                 <button
+                  key={c.slug ?? 'todas'}
                   type="button"
-                  role="tab"
-                  aria-selected={activeCategory === null}
-                  onClick={() => setActiveCategory(null)}
-                  className={`blog-filter ${activeCategory === null ? 'blog-filter--active' : ''}`}
+                  aria-pressed={activeCategory === c.slug}
+                  onClick={() => setActiveCategory(c.slug)}
+                  className="blog-filter"
                 >
-                  Todas
+                  {c.label}
                 </button>
-                {usedCategories.map((c) => (
-                  <button
-                    key={c.slug}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeCategory === c.slug}
-                    onClick={() => setActiveCategory(c.slug)}
-                    className={`blog-filter ${activeCategory === c.slug ? 'blog-filter--active' : ''}`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <span />
-            )}
-
-            {!loading && articles.length > 0 && (
-              <span className="blog-masthead__count">
-                {articles.length} {articles.length === 1 ? 'publicación' : 'publicaciones'}
-              </span>
-            )}
-          </div>
-        </section>
-
-        {loading ? (
-          <section className="blog-skeleton-wrap" aria-busy="true" aria-label="Cargando noticias">
-            <div className="blog-lead">
-              <div className="blog-skel blog-skel--feature" />
-              <div className="blog-rail">
-                <div className="blog-skel blog-skel--rail" />
-                <div className="blog-skel blog-skel--rail" />
-                <div className="blog-skel blog-skel--rail" />
-              </div>
-            </div>
-            <div className="blog-list blog-list--compact">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="blog-skel blog-skel--card" />
               ))}
             </div>
-          </section>
-        ) : articles.length > 0 ? (
-          <>
-            {featured && (
-              <section className="blog-lead" aria-label="Noticias destacadas">
-                <article
-                  className={`blog-feature ${railArticles.length === 0 ? 'blog-feature--solo' : ''}`}
-                >
-                  <Link to={`/blog/${featured.slug}`} className="blog-feature__media-link">
-                    <ArticleMedia article={featured} index={0} variant="feature" />
-                  </Link>
-                  <div className="blog-feature__body">
-                    <div className="blog-card__meta">
-                      <span className="blog-card__badge">
-                        {featured.source?.name ?? 'Fuente'}
-                      </span>
-                      <span className="blog-card__date">
-                        {formatNewsDate(featured.publishedAt) || 'Reciente'}
-                      </span>
-                    </div>
-                    <h2 className="blog-feature__title">
-                      <Link to={`/blog/${featured.slug}`}>{featured.title}</Link>
-                    </h2>
-                    <p className="blog-feature__summary">{featured.summary}</p>
-                    <Link to={`/blog/${featured.slug}`} className="blog-card__link">
-                      Leer la ficha <span className="blog-arrow" aria-hidden="true">→</span>
-                    </Link>
-                  </div>
-                </article>
+          )}
+        </section>
 
-                {railArticles.length > 0 && (
-                  <div className="blog-rail">
-                    <p className="blog-rail__label">Últimas publicaciones</p>
-                    {railArticles.map((article, idx) => (
-                      <article
-                        key={article.slug}
-                        className="blog-rail__item"
-                        style={{ animationDelay: `${(idx + 1) * 70}ms` }}
-                      >
-                        <div className="blog-rail__content">
-                          <div className="blog-rail__meta">
-                            <span className="blog-rail__source">
-                              {article.source?.name ?? 'Fuente'}
-                            </span>
-                            <span className="blog-rail__dot" aria-hidden="true">·</span>
-                            <span className="blog-card__date">
-                              {formatNewsDate(article.publishedAt) || 'Reciente'}
-                            </span>
-                          </div>
-                          <h3 className="blog-rail__title">
-                            <Link to={`/blog/${article.slug}`}>{article.title}</Link>
-                          </h3>
-                          <Link to={`/blog/${article.slug}`} className="blog-rail__link">
-                            Leer <span className="blog-arrow" aria-hidden="true">→</span>
-                          </Link>
-                        </div>
-                        <Link
-                          to={`/blog/${article.slug}`}
-                          className="blog-rail__thumb"
-                          aria-label={article.title}
-                        >
-                          <ArticleMedia article={article} index={idx + 1} variant="rail" />
-                        </Link>
-                      </article>
-                    ))}
-                  </div>
+        {status === 'loading' ? (
+          <section className="blog-lead" aria-busy="true">
+            <p className="blog-cargando" role="status">Cargando noticias…</p>
+            <div className="blog-skel blog-skel--feature" />
+            <div className="blog-rail">
+              <div className="blog-skel blog-skel--rail" />
+              <div className="blog-skel blog-skel--rail" />
+              <div className="blog-skel blog-skel--rail" />
+            </div>
+          </section>
+        ) : featured ? (
+          <>
+            <section className="blog-lead" aria-label="Lo más reciente">
+              <article className={`blog-feature blog-nota ${railArticles.length === 0 ? 'blog-feature--solo' : ''}`}>
+                <ArticleMedia article={featured} index={0} variant="feature" />
+                <ArticleMeta article={featured} />
+                <h2 className="blog-feature__title">
+                  <Link to={`/blog/${featured.slug}`} className="blog-nota__link">{featured.title}</Link>
+                </h2>
+                <p className="blog-feature__summary">{featured.summary}</p>
+                {featured.whyItMatters && (
+                  <p className="blog-feature__importa"><strong>Por qué importa:</strong> {featured.whyItMatters}</p>
                 )}
-              </section>
-            )}
+              </article>
+
+              {railArticles.length > 0 && (
+                <div className="blog-rail">
+                  {railArticles.map((article, idx) => (
+                    <article key={article.slug} className="blog-rail__item blog-nota">
+                      <div>
+                        <ArticleMeta article={article} />
+                        <h2 className="blog-rail__title">
+                          <Link to={`/blog/${article.slug}`} className="blog-nota__link">{article.title}</Link>
+                        </h2>
+                      </div>
+                      <ArticleMedia article={article} index={idx + 1} variant="rail" />
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
 
             {gridArticles.length > 0 && (
-              <section className="blog-archive" aria-label="Más noticias">
-                <div className="blog-archive__header">
-                  <h2 className="blog-archive__heading">Más en el archivo</h2>
-                </div>
+              <section className="blog-archive">
+                <h2 className="blog-archive__heading">Notas anteriores</h2>
                 <div className="blog-list blog-list--compact">
                   {gridArticles.map((article, idx) => (
-                    <article
-                      key={article.slug}
-                      className="blog-card"
-                      style={{ animationDelay: `${Math.min(idx, 5) * 60}ms` }}
-                    >
-                      <Link to={`/blog/${article.slug}`} className="blog-card__media-link">
-                        <ArticleMedia article={article} index={idx + 4} variant="card" />
-                      </Link>
-                      <div className="blog-card__body">
-                        <div className="blog-card__meta">
-                          <span className="blog-card__badge">
-                            {article.source?.name ?? 'Fuente'}
-                          </span>
-                          <span className="blog-card__date">
-                            {formatNewsDate(article.publishedAt) || 'Reciente'}
-                          </span>
-                        </div>
-                        <h3 className="blog-card__title">
-                          <Link to={`/blog/${article.slug}`}>{article.title}</Link>
-                        </h3>
-                        <p className="blog-card__description">{article.summary}</p>
-                        <Link to={`/blog/${article.slug}`} className="blog-card__link">
-                          Leer la ficha <span className="blog-arrow" aria-hidden="true">→</span>
-                        </Link>
-                      </div>
+                    <article key={article.slug} className="blog-card blog-nota">
+                      <ArticleMedia article={article} index={idx + 4} variant="card" />
+                      <ArticleMeta article={article} />
+                      <h3 className="blog-card__title">
+                        <Link to={`/blog/${article.slug}`} className="blog-nota__link">{article.title}</Link>
+                      </h3>
+                      <p className="blog-card__description">{article.summary}</p>
                     </article>
                   ))}
                 </div>
               </section>
             )}
           </>
+        ) : status === 'failed' ? (
+          <div className="blog-empty" role="alert">
+            <p>No pudimos cargar las noticias. Revisa tu conexión y prueba otra vez.</p>
+            <button type="button" className="ctv-boton" onClick={() => setAttempt((n) => n + 1)}>Cargar de nuevo</button>
+          </div>
         ) : (
           <div className="blog-empty">
-            <p>
-              {activeCategory
-                ? 'No hay noticias publicadas en esta categoría todavía.'
-                : 'No hay noticias publicadas en este momento. Vuelve a intentarlo en unos minutos.'}
-            </p>
+            {activeCategory ? (
+              <>
+                <p>Todavía no hay noticias de este tema.</p>
+                <button type="button" className="ctv-boton" onClick={() => setActiveCategory(null)}>Ver todas las noticias</button>
+              </>
+            ) : (
+              <p>Todavía no hay noticias publicadas.</p>
+            )}
           </div>
         )}
-
-        <section className="blog-trust" aria-label="Criterio editorial">
-          <div className="blog-trust__item">
-            <span className="blog-trust__label">Revisado antes de publicar</span>
-            <p className="blog-trust__text">
-              Nada sale en automático: cada ficha pasa por revisión humana antes de aparecer aquí.
-            </p>
-          </div>
-          <div className="blog-trust__item">
-            <span className="blog-trust__label">Por qué importa</span>
-            <p className="blog-trust__text">
-              Además del resumen, explicamos la consecuencia práctica para transporte y logística.
-            </p>
-          </div>
-        </section>
 
         <NewsletterSignup />
       </main>

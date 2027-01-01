@@ -59,7 +59,7 @@ const AIRPORTS = {
 } as const;
 
 /** distanceCalculator.calculateHaversine, R = 6371 km. */
-function haversine([lat1, lon1]: readonly number[], [lat2, lon2]: readonly number[]) {
+export function haversine([lat1, lon1]: readonly number[], [lat2, lon2]: readonly number[]) {
   const rad = Math.PI / 180;
   const dLat = (lat2 - lat1) * rad;
   const dLon = (lon2 - lon1) * rad;

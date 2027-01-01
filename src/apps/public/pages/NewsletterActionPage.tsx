@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { confirmSubscription, unsubscribeFromNewsletter } from '../services/newsService';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import ClipVivo from '../components/ClipVivo';
+import '../components/landing/boton.css';
 import './BlogPage.css';
 
 type Action = 'confirm' | 'unsubscribe';
@@ -55,7 +57,7 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
   const titles: Record<Action, Record<string, string>> = {
     confirm: {
       working: 'Confirmando tu suscripción…',
-      ok: '¡Listo! Suscripción confirmada',
+      ok: 'Suscripción confirmada',
       error: 'No pudimos confirmar la suscripción',
     },
     unsubscribe: {
@@ -69,10 +71,11 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
     <div className="blog-page">
       <Header />
       <main>
-        <section className="blog-hero">
-          <div className="blog-hero__panel">
-            <h1 className="blog-hero__title">{titles[action][state]}</h1>
-            <p className="blog-hero__lead">{message}</p>
+        <section className="blog-masthead blog-aviso">
+          <ClipVivo nombre="blog" className="blog-masthead__clip" portada />
+          <div aria-live="polite">
+            <h1 className="blog-masthead__title">{titles[action][state]}</h1>
+            {message && message !== titles[action][state] && <p className="blog-hero__lead">{message}</p>}
 
             {state === 'ok' && action === 'confirm' && (
               <p className="blog-hero__lead">
@@ -97,20 +100,20 @@ const NewsletterActionPage = ({ action }: { action: Action }) => {
             <div className="blog-hero__actions">
               {state === 'ok' && action === 'confirm' ? (
                 <>
-                  <Link to="/calculadora" className="blog-btn">
+                  <Link to="/calculadora" className="ctv-boton">
                     Mide tu huella
                   </Link>
-                  <Link to="/blog" className="blog-btn blog-btn--outline">
+                  <Link to="/blog" className="ctv-boton ctv-boton--linea">
                     Ir a las noticias
                   </Link>
                 </>
               ) : (
-                <Link to="/blog" className="blog-btn">
+                <Link to="/blog" className="ctv-boton">
                   Ir a las noticias
                 </Link>
               )}
-              <Link to="/" className="blog-btn blog-btn--outline">
-                Volver a la landing
+              <Link to="/" className="ctv-boton ctv-boton--linea">
+                Volver al inicio
               </Link>
             </div>
           </div>

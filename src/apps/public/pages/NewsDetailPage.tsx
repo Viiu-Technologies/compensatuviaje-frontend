@@ -2,25 +2,38 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   fetchNewsBySlug,
+  fetchNewsCategories,
   formatNewsDate,
+  getArticleImageUrl,
   type NewsArticleDetail,
+  type NewsCategory,
 } from '../services/newsService';
 import NewsletterSignup from '../components/NewsletterSignup';
+import { gsap, sectionTimeline, useGsapReveal } from '../hooks/useGsapReveal';
+import { scrubThrough } from '../hooks/motion';
+import { tituloVivo } from '../hooks/vida';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import '../components/landing/boton.css';
 import './BlogPage.css';
 
-/**
- * Ficha de una noticia.
- *
- * Publica contenido propio: titular, resumen, puntos clave y "por qué importa".
- * El texto original del medio NUNCA se reproduce — solo se enlaza, con
- * rel="nofollow" para no transferir autoridad a docenas de dominios externos.
- */
+/** Ficha de una noticia. El texto del medio original nunca se reproduce: solo se enlaza, con nofollow. */
 const NewsDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const [article, setArticle] = useState<NewsArticleDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<NewsCategory[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchNewsCategories().then((data) => alive && setCategories(data));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const categoryLabel = (slug: string) =>
+    categories.find((c) => c.slug === slug)?.label ?? slug.replace(/-/g, ' ');
 
   useEffect(() => {
     let alive = true;
@@ -33,8 +46,7 @@ const NewsDetailPage = () => {
       setArticle(data);
       setLoading(false);
 
-      // Metadatos para compartir. Es lo que se puede hacer sin SSR; el shell
-      // renderizado en Express (paso 11) es lo que ven los buscadores.
+      // Los buscadores ven el HTML que arma Express; esto es para quien ya navega.
       if (data) {
         document.title = `${data.title} | CompensaTuViaje`;
         const desc = document.querySelector('meta[name="description"]');
@@ -53,7 +65,8 @@ const NewsDetailPage = () => {
       <div className="blog-page">
         <Header />
         <main>
-          <section className="blog-article">
+          <section className="blog-ficha__cabeza" aria-busy="true">
+            <p className="blog-cargando" role="status">Cargando la noticia…</p>
             <div className="blog-card__placeholder-block blog-card__placeholder-block--title" />
             <div className="blog-card__placeholder-block" />
             <div className="blog-card__placeholder-block" />
@@ -71,8 +84,8 @@ const NewsDetailPage = () => {
         <main>
           <section className="blog-empty">
             <h1>Noticia no encontrada</h1>
-            <p>Puede que se haya archivado o que el enlace sea incorrecto.</p>
-            <Link to="/blog" className="blog-btn">
+            <p>Puede que la hayamos archivado o que el enlace esté mal escrito.</p>
+            <Link to="/blog" className="ctv-boton">
               Ver todas las noticias
             </Link>
           </section>
@@ -82,79 +95,92 @@ const NewsDetailPage = () => {
     );
   }
 
+  return <Ficha article={article} temas={article.categories.map(categoryLabel).join(', ')} />;
+};
+
+const Ficha = ({ article, temas }: { article: NewsArticleDetail; temas: string }) => {
+  const fuente = article.source.name ?? 'Fuente sin nombre';
+  const fichaRef = useGsapReveal<HTMLElement>((root) => {
+    sectionTimeline(root, { scrollTrigger: undefined, delay: 0.05 })
+      .add(tituloVivo(root, '.blog-ficha__title'), 0);
+    const figura = root.querySelector('.blog-ficha__figure');
+    if (figura) {
+      gsap.from(figura, { clipPath: 'inset(0 0 100% 0)', duration: 1, ease: 'power3.inOut', delay: 0.15, clearProps: 'clipPath' });
+      scrubThrough('.blog-ficha__image', figura, { yPercent: -5 }, { yPercent: 5 });
+    }
+    gsap.utils.toArray<HTMLElement>('.blog-ficha__puntos li').forEach((li) => {
+      gsap.from(li, { x: 80, opacity: 0, duration: 0.7, ease: 'power3.out', scrollTrigger: { trigger: li, start: 'top 90%' } });
+    });
+  }, [article.slug]);
+
   return (
     <div className="blog-page">
       <Header />
       <main>
-        <article className="blog-article">
-          <nav className="blog-article__breadcrumb">
-            <Link to="/blog">Noticias</Link>
-            <span aria-hidden="true"> / </span>
-            <span>{article.categories[0] ?? 'Sector'}</span>
-          </nav>
+        <article ref={fichaRef} className="blog-ficha">
+          <header className="blog-ficha__cabeza">
+            <Link to="/blog" className="ctv-enlace blog-ficha__volver">Todas las noticias</Link>
+            <h1 key={article.slug} className="blog-ficha__title">{article.title}</h1>
+          </header>
 
-          <h1 className="blog-article__title">{article.title}</h1>
-
-          <div className="blog-article__meta">
-            <span className="blog-card__badge">{article.source.name ?? 'Fuente'}</span>
-            <time dateTime={article.publishedAt ?? undefined}>
-              {formatNewsDate(article.publishedAt)}
-            </time>
-          </div>
-
-          {article.image && (
-            <figure className="blog-article__figure">
-              <img src={article.image.url} alt="" className="blog-article__image" />
-              {article.image.aiGenerated && (
-                <figcaption className="blog-card__caption">Imagen generada con IA</figcaption>
-              )}
+          {/* Las que no son de IA son tarjetas con el mismo titular: aquí lo repetirían. */}
+          {article.image?.aiGenerated && (
+            <figure className="blog-ficha__figure">
+              <img src={article.image.url} alt="" width={1200} height={675} fetchPriority="high" className="blog-ficha__image" />
+              <figcaption className="blog-media__ai-tag">Imagen hecha con IA</figcaption>
             </figure>
           )}
 
-          {article.summary && <p className="blog-article__summary">{article.summary}</p>}
-
-          {article.keyPoints.length > 0 && (
-            <ul className="blog-article__points">
-              {article.keyPoints.map((p, i) => (
-                <li key={i}>{p}</li>
-              ))}
-            </ul>
-          )}
-
-          {article.whyItMatters && (
-            <aside className="blog-article__why">
-              <strong>Por qué importa</strong>
-              <p>{article.whyItMatters}</p>
-            </aside>
-          )}
-
-          <div className="blog-article__categories">
-            {article.categories.map((c) => (
-              <span key={c} className="blog-card__badge">
-                {c}
-              </span>
-            ))}
+          <div className="blog-ficha__cuerpo">
+            <div className="blog-ficha__lado">
+              <dl className="blog-ficha__datos">
+                <div><dt>Fuente</dt><dd>{fuente}</dd></div>
+                {article.publishedAt && (
+                  <div><dt>Publicada</dt><dd><time dateTime={article.publishedAt}>{formatNewsDate(article.publishedAt)}</time></dd></div>
+                )}
+                {temas && <div><dt>Temas</dt><dd>{temas}</dd></div>}
+              </dl>
+              <a href={article.source.url} className="ctv-boton" target="_blank" rel="nofollow noopener noreferrer">
+                Leer la nota original
+              </a>
+            </div>
+            <div>
+              {article.summary && <p className="blog-ficha__summary">{article.summary}</p>}
+              {article.keyPoints.length > 0 && (
+                <ul className="blog-ficha__puntos">
+                  {article.keyPoints.map((p, i) => (
+                    <li key={i}>{p}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
-          <p className="blog-article__source">
-            Fuente:{' '}
-            <a href={article.source.url} target="_blank" rel="nofollow noopener noreferrer">
-              {article.source.name ?? article.source.url}
-            </a>
-          </p>
+          {article.whyItMatters && (
+            <section className="blog-ficha__importa">
+              <div>
+                <h2>Por qué importa</h2>
+                <p>{article.whyItMatters}</p>
+              </div>
+            </section>
+          )}
         </article>
 
         {article.related.length > 0 && (
-          <section className="blog-list">
-            <h2 className="blog-related__title">También te puede interesar</h2>
-            {article.related.map((r) => (
-              <article key={r.slug} className="blog-card blog-card--text">
-                <div className="blog-card__meta">
-                  <span className="blog-card__badge">{r.source.name ?? 'Fuente'}</span>
-                  <span className="blog-card__date">{formatNewsDate(r.publishedAt)}</span>
+          <section className="blog-list blog-relacionadas">
+            <h2 className="blog-related__title">Sobre el mismo tema</h2>
+            {article.related.slice(0, 3).map((r, i) => (
+              <article key={r.slug} className="blog-card blog-nota">
+                <div className="blog-media">
+                  <img src={getArticleImageUrl(r, i)} alt="" width={600} height={338} loading="lazy" className="blog-media__img" />
+                  {r.image?.aiGenerated && <span className="blog-media__ai-tag">Imagen hecha con IA</span>}
                 </div>
+                <p className="blog-meta">
+                  <span className="blog-meta__fuente">{r.source.name ?? 'Fuente sin nombre'}</span>
+                  {r.publishedAt && <time dateTime={r.publishedAt}>{formatNewsDate(r.publishedAt)}</time>}
+                </p>
                 <h3 className="blog-card__title">
-                  <Link to={`/blog/${r.slug}`}>{r.title}</Link>
+                  <Link to={`/blog/${r.slug}`} className="blog-nota__link">{r.title}</Link>
                 </h3>
                 <p className="blog-card__description">{r.summary}</p>
               </article>

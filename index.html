@@ -60,9 +60,12 @@
          + Inter (texto, --ctv-font-body / --font-sans) + JetBrains Mono (--font-mono).
          Mantener sincronizado con src/apps/public/components/landing/tokens.css
          y src/index.css: una familia declarada en CSS que falte aquí cae a fallback
-         de forma silenciosa. Pesos limitados a los que el código usa realmente. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'; this.onload=null;" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500;600&display=swap" /></noscript>
+         de forma silenciosa. Pesos limitados a los que el código usa realmente.
+         Outfit va como variable (200 a 900): en el inicio el grosor sigue los kg. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@200..900&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'; this.onload=null;" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@200..900&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500;600&display=swap" /></noscript>
+    <!-- Letras de las ciudades en la ventanilla del inicio: solo las de Lima, Miami, Madrid y Punta Arenas. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Limelight&family=Abril+Fatface&family=Big+Shoulders+Display:wght@800&text=LimaMdrPuntAes&display=swap" media="print" onload="this.media='all'; this.onload=null;" />
   </head>
   <body>
     <noscript>

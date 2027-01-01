@@ -1,0 +1,57 @@
+@import './tokens.css';
+
+.cd {
+  position: relative;
+  z-index: calc(var(--ctv-z-sticky) + 1); /* tapa el riel lateral, que aquí se confundiría con las letras */
+  overflow: clip;
+  padding: clamp(28px, 5vw, 64px) 0 76px;
+  background: var(--ctv-brand-bright);
+  color: var(--ctv-brand-deep);
+}
+
+.cd-fila {
+  display: flex;
+  width: max-content;
+  font-family: var(--ctv-font-display);
+  font-size: clamp(3.6rem, 11vw, 10.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.cd-grupo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding-right: 0.5em;
+}
+
+/* Las mismas letras que toma cada ciudad en la ventanilla. */
+.cd-ciudad[data-fuente='LIM'] { font-family: 'Shrikhand', var(--ctv-font-display); font-weight: 400; }
+.cd-ciudad[data-fuente='MIA'] { font-family: 'Limelight', var(--ctv-font-display); font-weight: 400; }
+.cd-ciudad[data-fuente='MAD'] { font-family: 'Abril Fatface', var(--ctv-font-display); font-weight: 400; }
+.cd-ciudad[data-fuente='PUQ'] { font-family: 'Big Shoulders Display', var(--ctv-font-display); font-weight: 800; }
+
+.cd-fila--linea {
+  font-size: clamp(2.2rem, 6vw, 5.6rem);
+  font-weight: 300;
+}
+
+.cd-pausa {
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ctv-brand-deep);
+  border-radius: var(--ctv-radius-md);
+  background: #ffffff;
+  color: var(--ctv-brand-deep);
+  font: 600 0.875rem var(--ctv-font-body);
+  cursor: pointer;
+}
+
+.cd-pausa:hover { background: var(--ctv-canvas-2); }
+.cd-pausa:active { background: var(--ctv-brand-soft); }
+.cd-pausa:focus-visible { outline: 3px solid var(--ctv-brand-deep); outline-offset: 3px; }

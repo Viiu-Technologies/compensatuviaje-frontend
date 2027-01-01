@@ -14,6 +14,7 @@ import AirportPicker from './AirportPicker';
 import type { AirportOption } from '../services/publicApi';
 
 const QUICK_ROUTES = [
+  { origin: 'SCL', destination: 'PUQ', label: 'Santiago → Punta Arenas' },
   { origin: 'SCL', destination: 'LIM', label: 'Santiago → Lima' },
   { origin: 'SCL', destination: 'BUE', label: 'Santiago → Bs. Aires' },
   { origin: 'SCL', destination: 'MIA', label: 'Santiago → Miami' },
@@ -46,31 +47,46 @@ const EcoWatermarkLeaf: React.FC<{ className?: string }> = ({ className = '' }) 
 export type CabinCode = 'economy' | 'premium_economy' | 'business' | 'first';
 
 export interface QuickFlightCalculatorProps {
+  /** Código IATA con el que parte el destino; tiene que estar en POPULAR_AIRPORTS. */
+  initialDestination?: string;
   onCompensationSelect?: (data: EstimateResponse) => void;
   /** Avisa cada cálculo exitoso. La página /calculadora lo usa para mostrar
    *  la versión de la metodología que devolvió el backend; el hero, para que
    *  "Cómo funciona" cuente el mismo vuelo. `cabinCode` va aparte porque la
    *  respuesta no lo incluye. */
   onEstimate?: (data: EstimateResponse, request: { cabinCode: CabinCode }) => void;
-  /** `compact`: card angosta para ir junto a un titular (escena final del hero
-   *  de la landing). Misma lógica y estado; cambia la cabecera y el resultado. */
-  variant?: 'default' | 'compact';
+  /** Avisa que el último cálculo falló: quien muestre el vuelo debe dejar de
+   *  presentarlo como el de la persona. */
+  onError?: () => void;
+  /** `compact`: card angosta para ir junto a un titular (la ventanilla del
+   *  inicio). `barra`: solo los controles, a todo el ancho; el resultado lo
+   *  muestra quien la usa. Misma lógica y estado en las tres. */
+  variant?: 'default' | 'compact' | 'barra';
+  /** Solo en `compact`: el botón principal pasa a ser «Volar esta ruta» y
+   *  «Compensar huella» queda como enlace. */
+  onFly?: () => void;
 }
 
 export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
   onCompensationSelect,
   onEstimate,
+  onError,
   variant = 'default',
+  onFly,
+  initialDestination = 'PUQ',
 }) => {
-  const compact = variant === 'compact';
+  const barra = variant === 'barra';
+  const compact = variant !== 'default';
   const { user } = useAuth();
   const navigate = useNavigate();
   // En una ref para no recrear `calculate` cada vez que el padre re-renderiza.
   const onEstimateRef = useRef(onEstimate);
   onEstimateRef.current = onEstimate;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   const [origin, setOrigin] = useState('SCL');
-  const [destination, setDestination] = useState('LIM');
+  const [destination, setDestination] = useState(initialDestination);
   const [cabinCode, setCabinCode] = useState<CabinCode>('economy');
   const [passengers, setPassengers] = useState(1);
   const [roundTrip, setRoundTrip] = useState(false);
@@ -99,10 +115,22 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
     }
   };
 
+  // Si se cambia el vuelo varias veces seguidas, solo cuenta la última consulta.
+  const lastRequest = useRef(0);
+
   const calculate = useCallback(
     async (orig: string, dest: string, cabin: typeof cabinCode, pax: number, isRound: boolean) => {
+      const request = ++lastRequest.current;
+      const outdated = () => request !== lastRequest.current;
+      // Sin resultado para esta ruta, la cifra de la anterior confundiría.
+      const fail = (message: string) => {
+        setEstimate(null);
+        setError(message);
+        onErrorRef.current?.();
+      };
       if (orig === dest) {
-        setError('El origen y destino no pueden ser el mismo aeropuerto');
+        setLoading(false);
+        fail('El origen y destino no pueden ser el mismo aeropuerto');
         return;
       }
       setError(null);
@@ -117,17 +145,19 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
           roundTrip: isRound,
           userId: user?.id,
         });
+        if (outdated()) return;
 
         if (res.status === 'success') {
           setEstimate(res);
           onEstimateRef.current?.(res, { cabinCode: cabin });
         } else {
-          setError(getErrorMessage(res, 'No pudimos calcular las emisiones de este vuelo. Prueba con otra ruta.'));
+          fail(getErrorMessage(res,'No pudimos calcular las emisiones de este vuelo. Prueba con otra ruta.'));
         }
       } catch (err: any) {
-        setError(getErrorMessage(err, 'No pudimos conectar con la calculadora. Revisa tu conexión e inténtalo de nuevo.'));
+        if (outdated()) return;
+        fail(getErrorMessage(err,'No pudimos conectar con la calculadora. Revisa tu conexión e inténtalo de nuevo.'));
       } finally {
-        setLoading(false);
+        if (!outdated()) setLoading(false);
       }
     },
     [user?.id]
@@ -135,6 +165,10 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
 
   useEffect(() => {
     calculate(origin, destination, cabinCode, passengers, roundTrip);
+    // Al salir de la página, una respuesta pendiente ya no debe cambiar el vuelo.
+    return () => {
+      lastRequest.current++;
+    };
   }, []);
 
   const handleSwapAirports = () => {
@@ -168,10 +202,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
     calculate(origin, destination, cabinCode, passengers, val);
   };
 
-  // Todo lo que muestra el panel sale del backend de la calculadora. Antes el
-  // precio era US$25/t fijo (el cobro real es en CLP y depende del proyecto),
-  // los árboles usaban otra fórmula (kg ÷ 22) y, mientras cargaba, se veía un
-  // resultado inventado (308,5 kg, 2.453 km).
+  // Todo lo que muestra el panel sale del backend: el cobro es en CLP y depende del proyecto.
   const emissions = estimate?.emissions;
   const pricing = estimate?.pricing ?? null;
   const trees = estimate?.equivalencies?.trees;
@@ -179,14 +210,8 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
     new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
 
   /**
-   * Lleva el vuelo recien calculado a la calculadora B2C, que ya sabe leer
-   * estos parametros (mismo contrato que usa "Mis Viajes").
-   *
-   * Antes, este boton hacia scroll a #proyectos y las tarjetas de esa seccion
-   * enlazaban de vuelta a #calculadora: el usuario quedaba dando vueltas por
-   * la landing sin llegar nunca a compensar. /b2c/calculator esta protegida,
-   * asi que quien no tenga sesion pasa por login y vuelve aqui con sus datos
-   * intactos (B2CProtectedRoute guarda el destino en state.from).
+   * Mismos parámetros que usa "Mis Viajes". Sin sesión, B2CProtectedRoute pasa por
+   * el login y vuelve con estos datos (state.from).
    */
   const buildCompensationUrl = useCallback(() => {
     const params = new URLSearchParams({
@@ -211,7 +236,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
 
   return (
     <div
-      className={`qfc-card${compact ? ' qfc-card--compact' : ''}`}
+      className={`qfc-card${compact ? ' qfc-card--compact' : ''}${barra ? ' qfc-card--barra' : ''}`}
       aria-label="Calculadora de emisiones de vuelos"
     >
       {/* Fondo ambiental sutil con marcas de agua orgánicas no invasivas */}
@@ -226,7 +251,7 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
       <div className="qfc-header">
         {compact ? (
           <div className="qfc-header-info">
-            <span className="qfc-header-title">Huella de tu vuelo</span>
+            <span className="qfc-header-title">{barra ? 'Tu vuelo' : 'Huella de tu vuelo'}</span>
           </div>
         ) : (
           <div className="qfc-header-info">
@@ -314,20 +339,20 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
               value={cabinCode}
               onChange={handleCabinChange}
             >
-              <option value="economy">Clase Económica</option>
-              <option value="premium_economy">Premium Economy</option>
-              <option value="business">Business / Ejecutiva</option>
-              <option value="first">Primera Clase</option>
+              <option value="economy">Económica</option>
+              <option value="premium_economy">Premium economy</option>
+              <option value="business">Ejecutiva</option>
+              <option value="first">Primera clase</option>
             </select>
             <HiChevronDown className="qfc-select-icon" aria-hidden="true" />
           </div>
         </div>
 
         <div className="qfc-config-block qfc-config-block--pax">
-          <label className="qfc-config-label">
+          <span className="qfc-config-label">
             {!compact && <FaUsers aria-hidden="true" />}
             {compact ? 'Pasajeros' : 'Número de pasajeros'}
-          </label>
+          </span>
           <div className="qfc-stepper">
             <button
               type="button"
@@ -355,9 +380,9 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
       </div>
 
       {/* ── Rutas Frecuentes / Sugeridas (Barra limpia y espaciosa) ── */}
-      {!compact && (
+      {(!compact || barra) && (
       <div className="qfc-quick-routes-bar">
-        <span className="qfc-routes-label">Rutas frecuentes:</span>
+        <span className="qfc-routes-label">{barra ? 'Desde Santiago a' : 'Rutas frecuentes:'}</span>
         <div className="qfc-routes-list">
           {QUICK_ROUTES.map((r) => {
             const isActive = origin === r.origin && destination === r.destination;
@@ -367,8 +392,10 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
                 type="button"
                 className={`qfc-route-chip ${isActive ? 'qfc-route-chip--active' : ''}`}
                 onClick={() => handleQuickRoute(r.origin, r.destination)}
+                aria-label={barra ? r.label.replace('→', 'a') : undefined}
+                aria-pressed={isActive}
               >
-                {r.label}
+                {barra ? r.label.split('→ ')[1] : r.label}
               </button>
             );
           })}
@@ -384,48 +411,62 @@ export const QuickFlightCalculator: React.FC<QuickFlightCalculatorProps> = ({
         </div>
       )}
 
-      {compact ? (
+      {barra ? (
+        <p className="qfc-oculto" role="status">
+          {loading
+            ? 'Calculando la huella de tu vuelo'
+            : !error && emissions && `Huella: ${emissions.kgCO2e.toLocaleString('es-CL')} kg CO₂e`}
+        </p>
+      ) : compact ? (
         <>
           {/* ── Resultado compacto: huella y aporte en una fila, botón debajo ── */}
-          <div className={`qfc-compact-result${loading ? ' qfc-impact-panel--loading' : ''}`}>
-            <div className="qfc-compact-metric">
-              <span className="qfc-compact-caption">Huella calculada</span>
-              <div className="qfc-metric-value-row">
-                <span className="qfc-metric-number">
-                  {emissions ? emissions.kgCO2e.toLocaleString('es-CL') : '—'}
-                </span>
-                <span className="qfc-metric-unit">kg CO₂e</span>
-              </div>
-              <span className="qfc-compact-sub">
-                {emissions
-                  ? `${emissions.tonCO2e.toLocaleString('es-CL', { maximumFractionDigits: 2 })} t`
-                  : roundTrip ? 'Ida y vuelta' : 'Solo ida'}
-                {estimate?.meta?.distanceKmTotal
-                  ? ` · ${Math.round(estimate.meta.distanceKmTotal).toLocaleString('es-CL')} km`
-                  : ''}
-              </span>
-            </div>
-            {pricing && (
-              <div className="qfc-compact-price">
-                <span className="qfc-compact-caption">Aporte</span>
-                <div className="qfc-price-row">
-                  <span className="qfc-price-amount">{fmtCLP(pricing.fromTotalCLP)}</span>
-                  <span className="qfc-price-currency">CLP</span>
+          <div
+            className={`qfc-compact-result${loading ? ' qfc-impact-panel--loading' : ''}`}
+            aria-live="polite"
+            aria-busy={loading}
+          >
+            {emissions ? (
+              <>
+                <div className="qfc-compact-metric">
+                  <div className="qfc-metric-value-row">
+                    <span className="qfc-metric-number">{emissions.kgCO2e.toLocaleString('es-CL')}</span>
+                    <span className="qfc-metric-unit">kg CO₂e</span>
+                  </div>
+                  {estimate?.meta?.distanceKmTotal ? (
+                    <span className="qfc-compact-sub">
+                      en {Math.round(estimate.meta.distanceKmTotal).toLocaleString('es-CL')} km
+                    </span>
+                  ) : null}
                 </div>
-              </div>
+                {pricing && (
+                  <div className="qfc-compact-price">
+                    <span className="qfc-price-amount">{fmtCLP(pricing.fromTotalCLP)}</span>
+                    <span className="qfc-compact-sub">aporte mínimo</span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <span className="qfc-compact-sub">
+                {loading ? 'Calculando la huella de tu vuelo' : 'Elige una ruta para calcular su huella'}
+              </span>
             )}
           </div>
 
-          <button type="button" className="qfc-compensate-btn" onClick={handleCompensateClick}>
-            <span>Compensar huella</span>
-            <HiArrowRight aria-hidden="true" />
-          </button>
+          {onFly ? (
+            <div className="qfc-compact-actions">
+              <button type="button" className="qfc-compensate-btn" onClick={onFly} disabled={loading || !estimate}>
+                Volar esta ruta
+              </button>
+              <Link className="qfc-compact-link" to={buildCompensationUrl()}>Compensar huella</Link>
+            </div>
+          ) : (
+            <button type="button" className="qfc-compensate-btn" onClick={handleCompensateClick}>
+              Compensar huella
+            </button>
+          )}
 
           <p className="qfc-compact-note">
-            Certificado verificable por número · factor{' '}
-            <Link to="/metodologia" style={{ color: 'inherit', textDecoration: 'underline' }}>
-              {emissions?.methodology ?? 'DEFRA'}
-            </Link>
+            Factores <Link to="/metodologia">{emissions?.methodology ?? 'DEFRA'}</Link>. Certificado verificable.
           </p>
         </>
       ) : (
