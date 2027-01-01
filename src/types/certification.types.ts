@@ -44,9 +44,9 @@ export type CertAdminDecision = 'approved' | 'rejected' | null;
  * Cada dimensión evalúa un aspecto del proyecto
  */
 export interface CertScoreDetails {
-  scoreB: number; // Biodiversidad - Impacto en ecosistemas
-  scoreD: number; // Desarrollo social - Beneficios comunitarios
-  scoreE: number; // Estándares ambientales - Cumplimiento normativo
+  scoreB: number; // Impacto ambiental
+  scoreD: number; // Adicionalidad
+  scoreE: number; // Medición
 }
 
 /**
@@ -140,7 +140,7 @@ export interface CertHistoryResponse {
 }
 
 /**
- * Respuesta de GET /api/partner/projects/:id/certification/:evalId
+ * Respuesta de GET /api/partner/certification/:evalId
  * Detalle completo de una evaluación específica
  */
 export interface CertDetailResponse extends CertificationEvaluation {
@@ -208,6 +208,16 @@ export const CERT_LEVEL_LABELS: Record<NonNullable<CertificationLevel>, string> 
   'PLATA': 'Plata'
 };
 
+/** Otros resultados que guarda la evaluación automática y que no son un nivel de certificación. */
+const OTHER_LEVEL_LABELS: Record<string, string> = {
+  'BRONCE': 'Bronce',
+  'NO CERTIFICA': 'No certifica',
+  'CONDICIONADO / REVISIÓN MANUAL': 'Condicionado a revisión manual',
+};
+
+export const certLevelLabel = (level: string | null): string =>
+  level ? ({ ...CERT_LEVEL_LABELS, ...OTHER_LEVEL_LABELS } as Record<string, string>)[level] ?? level : 'Sin nivel';
+
 export const CERT_LEVEL_COLORS: Record<NonNullable<CertificationLevel>, string> = {
   'PLATINO IMPACTO': '!bg-purple-100 !text-purple-800 !border-purple-300',
   'ORO': '!bg-yellow-100 !text-yellow-800 !border-yellow-300',
@@ -273,19 +283,19 @@ export const CERT_STATUS_BADGES: Record<string, CertBadgeConfig> = {
 
 export const SCORE_LABELS: Record<keyof CertScoreDetails, { label: string; icon: string; description: string }> = {
   scoreB: {
-    label: 'Biodiversidad',
+    label: 'Impacto ambiental',
     icon: '🌱',
-    description: 'Impacto en ecosistemas y biodiversidad'
+    description: 'Si el documento muestra la situación de partida y las métricas del proyecto.'
   },
   scoreD: {
-    label: 'Desarrollo Social',
+    label: 'Adicionalidad',
     icon: '👥',
-    description: 'Beneficios para comunidades locales'
+    description: 'Si el impacto existe solo gracias al proyecto.'
   },
   scoreE: {
-    label: 'Estándares Ambientales',
+    label: 'Medición',
     icon: '🌍',
-    description: 'Cumplimiento de normativas ambientales'
+    description: 'Si explica cómo se mide y se comprueba el resultado.'
   }
 };
 

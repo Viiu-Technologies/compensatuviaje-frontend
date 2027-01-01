@@ -142,13 +142,12 @@ const B2BDashboard: React.FC = () => {
     <ViewHeaderContext.Provider value={setHeader}>
       <PanelShell
         tone="paper"
-        tiles="pairs"
+        pairs
         wide={WIDE.includes(activeTab)}
         groups={groups}
         activeId={activeTab}
         homeTo={HOME}
         onLogout={handleLogout}
-        storageKey="b2bSidebarCollapsed"
         bottomIds={['panel', 'manifiestos', 'proyectos']}
         title={activeTab === 'panel' ? user?.companyName || 'Resumen' : active.label}
         subtitle={activeTab === 'panel' ? INDUSTRY_LABEL[companyType] : user?.companyName}
