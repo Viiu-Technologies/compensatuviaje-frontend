@@ -4,13 +4,15 @@ import { McpConnectTrigger } from '../../../shared/components/McpConnectTrigger'
 import { useViewHeader } from '../../../shared/components/panel/viewHeader';
 import type { PartnerStats } from '../../../types/partner.types';
 import { byUrgency, cycleOf, NEEDS_PARTNER, type ProjectInCycle } from '../ciclo';
+import Dinero from '../components/Dinero';
 import Estacas from '../components/Estacas';
 import Parcela, { plotData } from '../components/Parcela';
+import ProjectPhoto from '../components/ProjectPhoto';
 import { usePartnerContext } from '../context/PartnerContext';
-import { monthName, monthSteps, nextStepOf, startPath } from '../resumen';
+import { monthSteps, nextStepOf, startPath } from '../resumen';
 import { getProjectEvidence } from '../services/evidenceApi';
 import { getPartnerProjects, getPartnerSettlements, getPartnerStats, type PartnerSettlementsData } from '../services/partnerApi';
-import { btn, cx, ErrorState, fmtCLP, fmtDate, fmtInt, fmtKgAuto, H2, Skeleton } from '../ui';
+import { btn, cx, ErrorState, fmtInt, fmtKgAuto, H2, Skeleton } from '../ui';
 
 /** El máximo que entrega la API por página. */
 const PAGE = 50;
@@ -43,74 +45,6 @@ const loadSummary = async (): Promise<SummaryData> => {
     money: valueOf(money),
     stats: valueOf(stats),
   };
-};
-
-/** La foto más reciente que subió el partner. */
-const ProjectPhoto: React.FC<{ item: ProjectInCycle }> = ({ item }) => {
-  const [failed, setFailed] = useState(false);
-  const photo = [...(item.evidences ?? [])]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .flatMap((e) => e.files)
-    .find((f) => f.fileType === 'photo');
-  const src = photo && (photo.thumbnailUrl || photo.signedUrl || photo.storageUrl);
-  const box = 'h-20 w-24 flex-shrink-0 rounded-sm sm:w-28';
-  return src && !failed ? (
-    <img src={src} alt={`Última evidencia de ${item.project.name}`} width={112} height={80} loading="lazy" decoding="async" onError={() => setFailed(true)} className={cx(box, 'object-cover')} />
-  ) : (
-    <span className={cx(box, 'grid place-items-center border border-dashed border-gray-400 px-2 text-center text-xs text-gray-600')}>
-      {failed ? 'Foto no disponible' : 'Sin evidencia aún'}
-    </span>
-  );
-};
-
-const Money: React.FC<{ money: PartnerSettlementsData | null; onRetry: () => void }> = ({ money, onRetry }) => {
-  if (!money) {
-    return (
-      <section>
-        <h2 className={H2}>No pudimos cargar tus pagos</h2>
-        <button type="button" onClick={onRetry} className={cx(btn.secondary, 'mt-3')}>Reintentar</button>
-      </section>
-    );
-  }
-  const { summary, settlements } = money;
-  const pending = settlements.filter((s) => s.status === 'pending');
-  const last = settlements.filter((s) => s.status === 'paid' && s.paidAt).sort((a, b) => b.paidAt!.localeCompare(a.paidAt!))[0];
-  if (!settlements.length && !summary.unsettledAmount) {
-    return (
-      <section>
-        <h2 className={H2}>Todavía no hay ventas que pagarte</h2>
-        <p className="m-0 mt-2 max-w-[60ch] text-base text-gray-600">Cuando se vendan unidades de tus proyectos, aquí verás cuánto te debemos y cuándo te pagamos.</p>
-      </section>
-    );
-  }
-  const rows = [
-    { label: 'Vendido y aún sin liquidar', value: summary.unsettledAmount },
-    ...(last ? [{ label: `Último pago, el ${fmtDate(last.paidAt)}`, value: last.partnerAmountOwed }] : []),
-    { label: 'Pagado en total', value: summary.totalPaid },
-  ];
-  return (
-    <section aria-labelledby="ptr-pagos" className="grid gap-6 lg:grid-cols-12 lg:gap-10">
-      <div className="lg:col-span-5">
-        <h2 id="ptr-pagos" className="m-0 text-2xl font-semibold leading-tight tabular-nums text-gray-900 sm:text-3xl">
-          {summary.totalPending > 0 ? <>Te debemos {fmtCLP(summary.totalPending)}</> : 'No tienes pagos pendientes'}
-        </h2>
-        <p className="m-0 mt-2 text-base text-gray-600">
-          {pending.length === 1 && `Es la liquidación de ${monthName(pending[0].periodMonth)}, emitida y aún sin transferir.`}
-          {pending.length > 1 && `Son ${pending.length} liquidaciones emitidas y aún sin transferir.`}
-          {pending.length === 0 && 'Todas tus liquidaciones emitidas están pagadas.'}
-        </p>
-        <Link to="/partner/payments" className={cx(btn.secondary, 'mt-4')}>Ver mis pagos</Link>
-      </div>
-      <dl className="m-0 divide-y divide-gray-200 border-y border-gray-200 lg:col-span-7">
-        {rows.map((r) => (
-          <div key={r.label} className="flex items-baseline justify-between gap-4 py-3">
-            <dt className="text-base text-gray-700">{r.label}</dt>
-            <dd className="m-0 flex-shrink-0 text-base font-semibold tabular-nums text-gray-900">{fmtCLP(r.value)}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
 };
 
 /** Resumen del partner: qué hacer ahora, cuánto se le debe y cómo van sus proyectos. */
@@ -150,7 +84,7 @@ const PartnerDashboard: React.FC = () => {
   const retry = () => { void refetch(); load(); };
   if (!onboarding || !kybStatus) return <ErrorState title="No pudimos cargar el estado de tu cuenta" onRetry={retry} />;
 
-  const money = <Money money={data.money} onRetry={load} />;
+  const money = <Dinero money={data.money} onRetry={load} link />;
   if (!data.projects) {
     return (
       <div className="flex flex-col gap-12">
