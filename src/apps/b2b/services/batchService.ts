@@ -130,12 +130,13 @@ export interface FlightRoute {
 }
 
 /**
- * GET /api/b2b/reports/routes
+ * GET /api/b2b/reports/routes?batchId=
  * Tramos con coordenadas y emisiones por mes. batchesWithoutDetail: planillas
  * antiguas que suman en el total, pero no guardaron cada vuelo.
+ * Con batchId, solo los de esa planilla.
  */
-export const getFlightRoutes = async (): Promise<{ routes: FlightRoute[]; batchesWithoutDetail: number }> => {
-  return api.get('/b2b/reports/routes');
+export const getFlightRoutes = async (batchId?: string): Promise<{ routes: FlightRoute[]; batchesWithoutDetail: number }> => {
+  return api.get('/b2b/reports/routes', { params: batchId ? { batchId } : undefined });
 };
 
 /**

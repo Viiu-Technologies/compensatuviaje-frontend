@@ -68,7 +68,8 @@ const UploadResult: React.FC<{ result: UploadBatchResult }> = ({ result }) => {
         </table>
       )}
 
-      {result.errors?.length > 0 && (
+      {/* Si entró alguna fila, los errores se ven junto al mapa de la planilla. */}
+      {!ok && result.errors?.length > 0 && (
         <div className="mt-5">
           <h3 className="m-0 mb-1 text-sm font-semibold text-gray-900">Filas con error</h3>
           <RowErrors errors={result.errors} />

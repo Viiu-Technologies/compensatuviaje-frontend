@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FaExclamationCircle } from 'react-icons/fa';
 import { getBatchDetail, listBatches, type BatchStatus, type UploadBatch, type UploadBatchDetail, type UploadBatchResult } from '../../services/batchService';
 import { Badge, btn, Card, cx, ErrorState, fmtDate, fmtInt, inputCls, labelCls, Skeleton, type Tone } from '../../ui';
+import PlanillaMap from '../manifests/PlanillaMap';
 import UploadPanel from '../manifests/UploadPanel';
 import UploadResult, { RowErrors } from '../manifests/UploadResult';
 import { useViewHeader } from '../panelHeader';
@@ -54,6 +55,9 @@ const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [filter, setFilter] = useState('all');
+  /** Planilla que se ve en el mapa; sin elegir, la última procesada. */
+  const [mappedId, setMappedId] = useState<string | null>(null);
+  const mapRef = useRef<HTMLHeadingElement>(null);
   const report = useEmissionsReport();
   const totalRef = useRef<HTMLDivElement>(null);
   const pickRef = useRef<HTMLButtonElement>(null);
@@ -95,6 +99,7 @@ const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
 
   const onUploaded = (r: UploadBatchResult) => {
     setResult(r);
+    if (r.status === 'done') setMappedId(r.batchId);
     load();
   };
 
@@ -109,7 +114,13 @@ const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
   }
   if (failed) return <ErrorState title="No pudimos cargar tus planillas" onRetry={() => { setLoading(true); load(); }} />;
 
-  const problems = batches.filter((b) => b.status === 'failed' || failedRows(b) > 0 || undatedOf(details[b.id]) > 0);
+  const mapped = done.find((b) => b.id === mappedId) ?? done[0];
+  const showOnMap = (id: string) => {
+    setMappedId(id);
+    mapRef.current?.focus({ preventScroll: true });
+    mapRef.current?.closest('section')?.scrollIntoView({ block: 'start' });
+  };
+  const problems = batches.filter((b) => b.id !== mapped?.id && (b.status === 'failed' || failedRows(b) > 0 || undatedOf(details[b.id]) > 0));
   const statuses = (Object.keys(STATUS) as BatchStatus[]).filter((s) => batches.some((b) => b.status === s));
   const visible = filter === 'all' ? batches : batches.filter((b) => b.status === filter);
 
@@ -172,9 +183,13 @@ const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
 
       {result && <UploadResult key={result.batchId} result={result} />}
 
+      {mapped && (
+        <PlanillaMap batch={mapped} errors={details[mapped.id]?.metrics?.errors ?? []} undated={undatedOf(details[mapped.id])} headingRef={mapRef} />
+      )}
+
       {problems.length > 0 && (
         <section aria-labelledby="m-fix" className="grid gap-5 lg:grid-cols-[16rem_1fr] lg:gap-10">
-          <SectionTitle id="m-fix">Por corregir</SectionTitle>
+          <SectionTitle id="m-fix">Otras planillas por corregir</SectionTitle>
           <div>
             <ul className="m-0 list-none divide-y divide-gray-200 border-y border-gray-200 p-0">
               {problems.map((b) => <ProblemRow key={b.id} batch={b} detail={details[b.id]} />)}
@@ -208,6 +223,7 @@ const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
                 <th scope="col" className="ctv-num">Con error</th>
                 <th scope="col" className="ctv-num">Emisiones</th>
                 <th scope="col">Estado</th>
+                <th scope="col"><span className="sr-only">Mapa</span></th>
               </tr>
             </thead>
             <tbody>
@@ -221,6 +237,13 @@ const ManifestView: React.FC<{ onNavigate?: (tab: string) => void }> = () => {
                     <td data-label="Con error" className="ctv-num">{b.metrics ? fmtInt(failedRows(b)) : 'Sin dato'}</td>
                     <td data-label="Emisiones" className="ctv-num font-semibold text-gray-900">{b.metrics?.totalTonsCO2e != null ? tco2(b.metrics.totalTonsCO2e) : 'Sin dato'}</td>
                     <td data-label="Estado"><Badge tone={st.tone}>{st.label}</Badge></td>
+                    <td className="sm:text-right">
+                      {b.status === 'done' && (
+                        <button type="button" aria-pressed={b.id === mapped?.id} onClick={() => showOnMap(b.id)} className={cx(btn.ghost, '!px-0 whitespace-nowrap underline')}>
+                          Ver en el mapa<span className="sr-only">: {b.filename}</span>
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
